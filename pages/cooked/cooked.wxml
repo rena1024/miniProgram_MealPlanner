@@ -1,0 +1,54 @@
+<!--pages/cooked/cooked.wxml-->
+<wxs module="utils">
+  var formatDate = function(timestamp) {
+    var date = getDate(timestamp);
+    var now = getDate();
+    var diff = now.getTime() - date.getTime();
+    var days = Math.floor(diff / (1000 * 60 * 60 * 24));
+    
+    if (days === 0) return '今天';
+    if (days === 1) return '昨天';
+    if (days < 7) return days + '天前';
+    
+    return (date.getMonth() + 1) + '月' + date.getDate() + '日';
+  };
+  
+  module.exports = {
+    formatDate: formatDate
+  };
+</wxs>
+
+<view class="container">
+  <view class="header">
+    <text class="title">做过的菜</text>
+    <text class="count">共 {{cooked.length}} 个菜谱</text>
+  </view>
+
+  <view class="list" wx:if="{{cooked.length > 0}}">
+    <view class="item-wrapper" wx:for="{{cooked}}" wx:key="name">
+      <scroll-view class="item-scroll" scroll-x="true" enable-flex="true">
+        <view class="item-container">
+          <view class="recipe-card" bindtap="onRecipeTap" data-name="{{item.name}}">
+            <view class="recipe-info">
+              <text class="recipe-name">{{item.title || item.name}}</text>
+              <view class="recipe-meta">
+                <text class="meta-item">🍳 做过 {{item.count || 1}} 次</text>
+                <text class="meta-item">{{utils.formatDate(item.cookedAt)}}</text>
+              </view>
+            </view>
+            <view class="recipe-tags" wx:if="{{item.tags && item.tags.length > 0}}">
+              <text class="tag" wx:for="{{item.tags}}" wx:for-item="tagItem" wx:key="*this">{{tagItem}}</text>
+            </view>
+          </view>
+          <view class="delete-btn" catchtap="onDeleteTap" data-name="{{item.name}}">删除</view>
+        </view>
+      </scroll-view>
+    </view>
+  </view>
+
+  <view class="empty" wx:else>
+    <text class="empty-icon">🍳</text>
+    <text class="empty-text">还没有做过任何菜</text>
+    <text class="empty-hint">在菜谱详情页标记为做过</text>
+  </view>
+</view>

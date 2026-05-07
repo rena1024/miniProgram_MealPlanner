@@ -1,0 +1,172 @@
+/* pages/recipe-detail/index.wxss */
+.container {
+  padding-bottom: 120rpx; /* Space for action bar */
+  background-color: #f8f8f8;
+  padding-left: 0;
+  padding-right: 0;
+  padding-top: 0;
+}
+
+.loading {
+  text-align: center;
+  padding: 100rpx 30rpx;
+  color: #999;
+  font-size: 28rpx;
+}
+
+.header {
+  background-color: #fff;
+  padding: 40rpx 30rpx;
+  margin-bottom: 20rpx;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.title {
+  font-size: 40rpx;
+  font-weight: bold;
+  color: #333;
+  display: block;
+  margin-bottom: 20rpx;
+}
+
+.tags {
+  margin-bottom: 20rpx;
+}
+
+.tag {
+  background-color: #f0f0f0;
+  color: #666;
+  font-size: 24rpx;
+  padding: 6rpx 16rpx;
+  border-radius: 30rpx;
+  margin-right: 10rpx;
+}
+
+.difficulty {
+  font-size: 28rpx;
+  color: #999;
+  margin-bottom: 10rpx;
+}
+
+.meta-info {
+  display: flex;
+  gap: 30rpx;
+}
+
+.meta-item {
+  font-size: 26rpx;
+  color: #666;
+}
+
+.section {
+  background-color: #fff;
+  padding: 30rpx;
+  margin-bottom: 20rpx;
+  margin-left: 30rpx;
+  margin-right: 30rpx;
+  border-radius: 20rpx;
+  box-shadow: 0 2rpx 10rpx rgba(0,0,0,0.03);
+}
+
+.section-full-width {
+  background-color: #fff;
+  padding: 30rpx;
+  margin-bottom: 20rpx;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.section-title {
+  font-size: 32rpx;
+  font-weight: bold;
+  margin-bottom: 30rpx;
+  border-left: 8rpx solid #FF6B6B;
+  padding-left: 20rpx;
+}
+
+.ingredient-item {
+  display: flex;
+  justify-content: space-between;
+  padding: 20rpx 0;
+  border-bottom: 1rpx solid #f5f5f5;
+}
+
+.ing-name {
+  font-size: 30rpx;
+  color: #333;
+}
+
+.ing-status {
+  font-size: 28rpx;
+}
+
+.ing-status.has {
+  color: #28a745;
+}
+
+.ing-status.missing {
+  color: #dc3545;
+}
+
+.btn-shopping {
+  margin-top: 30rpx;
+  background-color: #FFF3CD;
+  color: #856404;
+  font-size: 28rpx;
+}
+
+.empty-hint {
+  text-align: center;
+  padding: 40rpx 0;
+  color: #999;
+  font-size: 26rpx;
+}
+
+.step-item {
+  display: flex;
+  margin-bottom: 30rpx;
+}
+
+.step-num {
+  width: 50rpx;
+  height: 50rpx;
+  background-color: #FF6B6B;
+  color: #fff;
+  border-radius: 50%;
+  text-align: center;
+  line-height: 50rpx;
+  font-size: 28rpx;
+  margin-right: 20rpx;
+  flex-shrink: 0;
+}
+
+.step-text {
+  font-size: 30rpx;
+  color: #333;
+  line-height: 1.6;
+}
+
+.action-bar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background-color: #fff;
+  padding: 20rpx;
+  display: flex;
+  box-shadow: 0 -2rpx 10rpx rgba(0,0,0,0.05);
+}
+
+.btn-action {
+  flex: 1;
+  margin: 0 10rpx;
+  font-size: 30rpx;
+  background-color: #f8f8f8;
+  color: #666;
+}
+
+.btn-action.active {
+  background-color: #FF6B6B;
+  color: #fff;
+}

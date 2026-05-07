@@ -1,0 +1,172 @@
+<!--pages/ocr-review/index.wxml-->
+<view class="container">
+  
+  <!-- STEP 1: Select Text Lines -->
+  <block wx:if="{{step === 1}}">
+    <view class="header">
+      <view class="header-top">
+        <text class="title">选择识别内容</text>
+        <view class="select-all-btn" bindtap="onToggleSelectAll">
+          <text>全选/取消</text>
+        </view>
+      </view>
+      <text class="subtitle">请勾选需要添加的物品名称</text>
+    </view>
+
+    <scroll-view scroll-y class="items-list">
+      <view class="item-card" wx:for="{{rawLines}}" wx:key="index" bindtap="onToggleLine" data-index="{{index}}">
+        <!-- Checkbox -->
+        <view class="checkbox-container">
+          <view class="checkbox {{item.selected ? 'checked' : ''}}">
+            <text wx:if="{{item.selected}}">✓</text>
+          </view>
+        </view>
+        
+        <!-- Raw Text -->
+        <view class="item-content">
+          <text class="raw-text">{{item.text}}</text>
+        </view>
+      </view>
+    </scroll-view>
+
+    <view class="bottom-actions">
+      <button class="btn btn-cancel" bindtap="onCancel">取消</button>
+      <button class="btn btn-confirm" bindtap="onProceedToReview">下一步</button>
+    </view>
+  </block>
+
+  <!-- STEP 2: Review Parsed Items -->
+  <block wx:if="{{step === 2}}">
+    <view class="header-with-location">
+      <view class="header-info">
+        <text class="title">确认识别结果</text>
+        <text class="subtitle">共识别 {{items.length}} 个物品</text>
+      </view>
+      
+      <!-- Location Dropdown -->
+      <view class="location-compact">
+        <text class="location-label">存放位置</text>
+        <view class="location-dropdown-wrapper">
+          <view class="location-trigger" bindtap="toggleLocationDropdown">
+            <text>{{locations[locationIndex].name}}</text>
+            <text class="arrow {{isLocationDropdownOpen ? 'up' : 'down'}}">▾</text>
+          </view>
+          
+          <!-- Dropdown Options -->
+          <view class="location-dropdown" wx:if="{{isLocationDropdownOpen}}">
+            <view class="location-option {{index === locationIndex ? 'active' : ''}}" 
+                  wx:for="{{locations}}" 
+                  wx:key="id" 
+                  bindtap="selectLocationOption" 
+                  data-index="{{index}}">
+              {{item.name}}
+              <text wx:if="{{index === locationIndex}}">✓</text>
+            </view>
+          </view>
+          
+          <!-- Mask to close dropdown -->
+          <view class="dropdown-mask" wx:if="{{isLocationDropdownOpen}}" bindtap="closeLocationDropdown"></view>
+        </view>
+      </view>
+    </view>
+
+    <!-- Items List -->
+    <scroll-view scroll-y class="items-list">
+      <view class="item-card" wx:for="{{items}}" wx:for-index="itemIndex" wx:key="index">
+        <!-- Item Details -->
+        <view class="item-content">
+          <!-- Name Input with Checkbox -->
+          <view class="form-row">
+            <view class="checkbox-container" bindtap="onToggleItem" data-index="{{itemIndex}}">
+              <view class="checkbox {{item.selected ? 'checked' : ''}}">
+                <text wx:if="{{item.selected}}">✓</text>
+              </view>
+            </view>
+            <text class="field-label">名称</text>
+            <input class="input" value="{{item.name}}" bindinput="onNameInput" data-index="{{itemIndex}}" placeholder="物品名称" />
+          </view>
+
+          <!-- Quantity Input -->
+          <view class="form-row">
+            <text class="field-label">数量</text>
+            <input class="input small" type="digit" value="{{item.quantity}}" bindinput="onQuantityInput" data-index="{{itemIndex}}" />
+            <view class="unit-dropdown-wrapper">
+              <view class="unit-trigger" bindtap="toggleUnitDropdown" data-index="{{itemIndex}}">
+                <text>{{item.unit}}</text>
+                <text class="arrow {{item.isUnitDropdownOpen ? 'up' : 'down'}}">▾</text>
+              </view>
+              
+              <!-- Dropdown Options -->
+              <view class="unit-dropdown" wx:if="{{item.isUnitDropdownOpen}}">
+                <view class="unit-option {{unit === item.unit ? 'active' : ''}}" 
+                      wx:for="{{units}}" 
+                      wx:for-item="unit"
+                      wx:key="*this" 
+                      catchtap="selectUnitOption" 
+                      data-item-index="{{itemIndex}}"
+                      data-unit="{{unit}}">
+                  {{unit}}
+                  <text wx:if="{{unit === item.unit}}">✓</text>
+                </view>
+              </view>
+              
+              <!-- Mask to close dropdown -->
+              <view class="dropdown-mask" wx:if="{{item.isUnitDropdownOpen}}" bindtap="closeUnitDropdown"></view>
+            </view>
+          </view>
+
+          <!-- Expiration Date -->
+          <view class="form-row">
+            <text class="field-label">过期时间</text>
+            <picker mode="date" value="{{item.expireDate}}" start="{{today}}" bindchange="onDateChange" data-index="{{itemIndex}}">
+              <view class="picker-inline">
+                {{item.expireDate}}
+              </view>
+            </picker>
+          </view>
+
+          <!-- Category Dropdown -->
+          <view class="form-row">
+            <text class="field-label">分类</text>
+            <view class="category-dropdown-wrapper">
+              <view class="category-trigger" bindtap="toggleCategoryDropdown" data-index="{{itemIndex}}">
+                <text>{{item.categoryIcon}} {{item.category}}</text>
+                <text class="arrow {{item.isCategoryDropdownOpen ? 'up' : 'down'}}">▾</text>
+              </view>
+              
+              <!-- Dropdown Options -->
+              <view class="category-dropdown" wx:if="{{item.isCategoryDropdownOpen}}">
+                <view class="category-option {{categories[catIndex].name === item.category ? 'active' : ''}}" 
+                      wx:for="{{categories}}" 
+                      wx:for-item="cat"
+                      wx:for-index="catIndex"
+                      wx:key="id" 
+                      bindtap="selectCategoryOption" 
+                      data-item-index="{{itemIndex}}"
+                      data-category-index="{{catIndex}}">
+                  {{cat.icon}} {{cat.name}}
+                  <text wx:if="{{cat.name === item.category}}">✓</text>
+                </view>
+              </view>
+              
+              <!-- Mask to close dropdown -->
+              <view class="dropdown-mask" wx:if="{{item.isCategoryDropdownOpen}}" bindtap="closeCategoryDropdown"></view>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <!-- Empty State -->
+      <view class="empty-state" wx:if="{{items.length === 0}}">
+        <text>未识别到物品</text>
+        <text class="hint">请返回重新扫描或手动添加</text>
+      </view>
+    </scroll-view>
+
+    <!-- Bottom Actions -->
+    <view class="bottom-actions">
+      <button class="btn btn-cancel" bindtap="onBackToSelect">上一步</button>
+      <button class="btn btn-confirm" bindtap="onConfirm">确认添加</button>
+    </view>
+  </block>
+</view>

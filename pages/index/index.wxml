@@ -1,0 +1,59 @@
+<!--index.wxml-->
+<wxs src="../../utils/utils.wxs" module="utils" />
+<view class="container">
+  <!-- Header Status -->
+  <view class="status-bar expired" wx:if="{{expiredCount > 0}}" bindtap="goToInventory" data-type="expired">
+    <text>⚠️ 有 {{expiredCount}} 样东西已过期，建议清理并补货！</text>
+  </view>
+  <view class="status-bar" wx:if="{{expiringCount > 0}}" bindtap="goToInventory" data-type="urgent">
+    <text>⚠️ 库存里有 {{expiringCount}} 样东西快过期了，尽快吃掉哦！</text>
+  </view>
+
+  <!-- Shake to Decide -->
+  <view class="shake-section" bindtap="onShake">
+    <image class="shake-icon {{isShaking ? 'shaking' : ''}}" src="../../assets/shake-hamburger-outline.png" mode="aspectFit"></image>
+    <text class="shake-text">摇一摇，决定今天吃什么吧😋</text>
+  </view>
+
+  <!-- Nearby Food Entry -->
+  <view class="nearby-section" bindtap="goToNearby">
+    <text class="nearby-title">🎡 附近吃啥？</text>
+    <text class="nearby-desc">转盘决定去哪吃</text>
+  </view>
+
+  <!-- Filter Section -->
+  <view class="section-title">今天想吃点什么？</view>
+  
+  <!-- Cuisine Selector -->
+  <view class="cuisine-selector">
+    <view class="cuisine-btn {{cuisineFilter === 'all' ? 'active' : ''}}" bindtap="onCuisineSelect" data-type="all">全部</view>
+    <view class="cuisine-btn {{cuisineFilter === '中餐' ? 'active' : ''}}" bindtap="onCuisineSelect" data-type="中餐">中餐</view>
+    <view class="cuisine-btn {{cuisineFilter === '西餐' ? 'active' : ''}}" bindtap="onCuisineSelect" data-type="西餐">西餐</view>
+  </view>
+
+  <!-- Tag Cloud -->
+  <view class="tag-cloud">
+    <block wx:for="{{tags}}" wx:key="*this">
+      <view class="tag-item {{utils.includes(selectedTags, item) ? 'active' : ''}}" bindtap="onTagToggle" data-tag="{{item}}">
+        {{item}}
+      </view>
+    </block>
+  </view>
+
+  <!-- Daily Recommendation -->
+  <view class="section-title">为你推荐</view>
+  <view class="recipe-list" wx:if="{{recipeHistory.length > 0}}">
+    <view class="recipe-card" wx:for="{{recipeHistory}}" wx:key="title" bindtap="goToDetail" data-name="{{item.title}}">
+      <view class="recipe-header">
+        <text class="recipe-title">{{item.title}}</text>
+        <view class="recipe-tags-inline" wx:if="{{item.tags && item.tags.length > 0}}">
+          <text class="tag" wx:for="{{item.tags}}" wx:for-item="tagItem" wx:key="*this">{{tagItem}}</text>
+        </view>
+      </view>
+      <text class="recipe-desc" wx:if="{{item.missingCount !== undefined}}">缺 {{item.missingCount}} 样食材</text>
+    </view>
+  </view>
+  <view class="empty-state" wx:else>
+    <text>摇一摇，开始推荐美食吧！</text>
+  </view>
+</view>

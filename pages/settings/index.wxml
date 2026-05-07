@@ -1,0 +1,75 @@
+<!--pages/settings/index.wxml-->
+<view class="container">
+  <view class="section">
+    <view class="section-title">搜索范围</view>
+    <view class="radius-options">
+      <view 
+        class="radius-item {{radius === 1000 ? 'active' : ''}}" 
+        bindtap="onRadiusChange" 
+        data-value="1000">1km</view>
+      <view 
+        class="radius-item {{radius === 2000 ? 'active' : ''}}" 
+        bindtap="onRadiusChange" 
+        data-value="2000">2km</view>
+      <view 
+        class="radius-item {{radius === 3000 ? 'active' : ''}}" 
+        bindtap="onRadiusChange" 
+        data-value="3000">3km</view>
+      <view 
+        class="radius-item {{radius === 5000 ? 'active' : ''}}" 
+        bindtap="onRadiusChange" 
+        data-value="5000">5km</view>
+    </view>
+  </view>
+
+  <view class="section">
+    <view class="section-title">自动刷新</view>
+    <view class="slider-container">
+      <text class="label">每抽取 {{refreshThreshold}} 次后刷新列表</text>
+      <slider 
+        min="1" 
+        max="10" 
+        value="{{refreshThreshold}}" 
+        activeColor="#FF6B6B" 
+        bindchange="onRefreshThresholdChange" 
+        show-value/>
+    </view>
+  </view>
+
+  <view class="section">
+    <view class="section-title">推荐记录数量</view>
+    <view class="slider-container">
+      <text class="label">保留最近 {{historyLimit}} 条推荐记录</text>
+      <slider 
+        min="1" 
+        max="10" 
+        value="{{historyLimit}}" 
+        activeColor="#FF6B6B" 
+        bindchange="onHistoryLimitChange" 
+        show-value/>
+    </view>
+  </view>
+
+  <view class="section">
+    <view class="section-header">
+      <view class="section-title">自定义列表模式</view>
+      <switch checked="{{customListMode}}" color="#FF6B6B" bindchange="onCustomListModeChange"/>
+    </view>
+    <view class="section-desc">开启后将使用下方输入的列表进行抽取，不再搜索附近餐厅。</view>
+    
+    <view class="custom-list-area" wx:if="{{customListMode}}">
+      <textarea 
+        class="custom-textarea" 
+        value="{{customListText}}" 
+        placeholder="{{placeholderText}}" 
+        maxlength="-1" 
+        bindinput="onCustomListInput"
+      />
+      <view class="hint">已识别 {{customItemsCount}} 个选项</view>
+    </view>
+  </view>
+
+  <view class="footer">
+    <button class="btn-save" bindtap="goBack">完成</button>
+  </view>
+</view>

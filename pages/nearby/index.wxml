@@ -1,0 +1,62 @@
+<view class="container">
+  <view class="header">
+    <text class="title">今天吃什么，喵～</text>
+    <text class="subtitle">转盘帮你做决定</text>
+    <view class="settings-btn" bindtap="goToSettings">🐾</view>
+  </view>
+
+  <!-- Turntable Area -->
+  <view class="turntable-container">
+    <view class="turntable-wrapper">
+      <!-- The Wheel -->
+      <view class="wheel" style="transform: rotate({{rotation}}deg); transition: transform {{duration}}s cubic-bezier(0.2, 0.8, 0.3, 1);">
+        <view class="sector" 
+              wx:for="{{restaurants}}" 
+              wx:key="id" 
+              style="transform: rotate({{item.angle}}deg); clip-path: {{item.clipPath}};">
+          <view class="sector-inner" style="transform: rotate({{textRotation}}deg);">
+            <text class="sector-text">{{item.name}}</text>
+          </view>
+        </view>
+      </view>
+      
+      <!-- The Pointer -->
+      <view class="pointer"></view>
+    </view>
+  </view>
+
+  <!-- Control Area -->
+  <view class="controls">
+    <button class="spin-btn" bindtap="startSpin" disabled="{{isSpinning}}">
+      {{isSpinning ? '抽取中...' : '开始抽取'}}
+    </button>
+    <button class="search-nearby-btn" bindtap="searchNearby">
+      🔍 寻找附近美食
+    </button>
+    <view class="location-info" bindtap="viewLocation">
+      <text>📍 {{locationStatus}}</text>
+    </view>
+    <view class="restaurant-count">
+      <text>找到 {{allRestaurants.length}} 家餐厅（每次显示 {{restaurants.length}} 家）</text>
+    </view>
+    <Button class="reset-btn" wx:if="{{locationStatus !== '默认推荐'}}" bindtap="resetToDefault">
+      🔄 返回默认列表
+    </Button>
+  </view>
+
+  <!-- Result Modal -->
+  <view class="modal-mask" wx:if="{{showResult}}" bindtap="closeResult">
+    <view class="modal-content" catchtap="stopProp">
+      <view class="modal-header">🎉 决定就是你了！</view>
+      <view class="result-info">
+        <text class="result-name">{{selectedRestaurant.name}}</text>
+        <text class="result-type">{{selectedRestaurant.type}}</text>
+        <text class="result-dist">距离 {{selectedRestaurant.distance}}</text>
+      </view>
+      <view class="modal-actions">
+        <button class="modal-btn confirm" bindtap="closeResult">这就去吃</button>
+        <button class="modal-btn retry" bindtap="retrySpin">再抽一次</button>
+      </view>
+    </view>
+  </view>
+</view>

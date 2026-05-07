@@ -1,0 +1,47 @@
+<!--pages/my/my.wxml-->
+<view class="container">
+  <!-- Header -->
+  <view class="header">
+    <button class="avatar-wrapper" open-type="chooseAvatar" bind:chooseavatar="onChooseAvatar">
+      <image class="avatar" src="{{userInfo.avatarUrl || 'https://mmbiz.qpic.cn/mmbiz/icTdbqWNOwNRna42FI242Lcia07jQodd2FJGIYQfG0LAJGFxM4FbnQP6yfMxBgJ0F3YRqJCJ1aPAK2dQagdusBZg/0'}}"></image>
+    </button>
+    <input type="nickname" class="username" placeholder="请输入昵称" value="{{userInfo.nickName}}" bind:change="onInputNickname" />
+    <text class="user-desc">享受每一餐的美好</text>
+  </view>
+
+  <!-- Stats -->
+  <view class="stats">
+    <view class="stat-item">
+      <text class="stat-num">{{favoriteCount}}</text>
+      <text class="stat-label">收藏</text>
+    </view>
+    <view class="stat-item">
+      <text class="stat-num">{{cookedCount}}</text>
+      <text class="stat-label">做过</text>
+    </view>
+    <view class="stat-item">
+      <text class="stat-num">{{shoppingCount}}</text>
+      <text class="stat-label">待购</text>
+    </view>
+  </view>
+
+  <!-- Menu List -->
+  <view class="menu-section">
+    <view class="menu-item" wx:for="{{menuItems}}" wx:key="type" bindtap="onMenuTap" data-type="{{item.type}}">
+      <view class="menu-left">
+        <text class="menu-icon">{{item.icon}}</text>
+        <view class="menu-text">
+          <text class="menu-title">{{item.title}}</text>
+          <text class="menu-desc">{{item.desc}}</text>
+        </view>
+      </view>
+      <text class="menu-arrow">›</text>
+    </view>
+  </view>
+
+  <!-- About -->
+  <view class="about">
+    <text class="about-text">iChi饭搭子 v1.0.0</text>
+    <text class="about-text">让每一餐都充满惊喜 🍱</text>
+  </view>
+</view>

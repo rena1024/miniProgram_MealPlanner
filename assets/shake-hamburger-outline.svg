@@ -1,0 +1,26 @@
+<svg width="120" height="120" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Top Bun -->
+  <path d="M30 40C30 32 40 25 60 25C80 25 90 32 90 40" stroke="#FF6B6B" stroke-width="3" stroke-linecap="round"/>
+  <line x1="28" y1="43" x2="92" y2="43" stroke="#FF6B6B" stroke-width="3" stroke-linecap="round"/>
+  
+  <!-- Sesame Seeds -->
+  <circle cx="45" cy="34" r="1.5" fill="#FF6B6B"/>
+  <circle cx="60" cy="32" r="1.5" fill="#FF6B6B"/>
+  <circle cx="75" cy="35" r="1.5" fill="#FF6B6B"/>
+  
+  <!-- Lettuce Layer -->
+  <path d="M28 50C28 50 32 48 40 48C48 48 52 50 60 50C68 50 72 48 80 48C88 48 92 50 92 50" stroke="#FF6B6B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  
+  <!-- Cheese -->
+  <line x1="30" y1="58" x2="90" y2="58" stroke="#FF6B6B" stroke-width="3" stroke-linecap="round"/>
+  
+  <!-- Patty -->
+  <ellipse cx="60" cy="68" rx="32" ry="8" stroke="#FF6B6B" stroke-width="3" fill="none"/>
+  
+  <!-- Tomato -->
+  <line x1="32" y1="78" x2="88" y2="78" stroke="#FF6B6B" stroke-width="2.5" stroke-linecap="round"/>
+  
+  <!-- Bottom Bun -->
+  <line x1="28" y1="85" x2="92" y2="85" stroke="#FF6B6B" stroke-width="3" stroke-linecap="round"/>
+  <path d="M30 88C30 93 40 97 60 97C80 97 90 93 90 88" stroke="#FF6B6B" stroke-width="3" stroke-linecap="round"/>
+</svg>

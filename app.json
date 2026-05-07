@@ -1,0 +1,68 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/inventory/inventory",
+    "pages/my/my",
+    "pages/recipe-detail/index",
+    "pages/favorites/favorites",
+    "pages/cooked/cooked",
+    "pages/shopping/shopping",
+    "pages/add-item/index",
+    "pages/ocr-review/index",
+    "pages/nearby/index",
+    "pages/settings/index"
+  ],
+  "window": {
+    "backgroundTextStyle": "light",
+    "navigationBarBackgroundColor": "#fff",
+    "navigationBarTitleText": "iChi饭搭子",
+    "navigationBarTextStyle": "black"
+  },
+  "requiredPrivateInfos": [
+    "chooseLocation"
+  ],
+  "tabBar": {
+    "color": "#999999",
+    "selectedColor": "#FF6B6B",
+    "backgroundColor": "#ffffff",
+    "list": [
+      {
+        "pagePath": "pages/index/index",
+        "text": "吃啥",
+        "iconPath": "assets/tab-home.png",
+        "selectedIconPath": "assets/tab-home-active.png"
+      },
+      {
+        "pagePath": "pages/nearby/index",
+        "text": "附近",
+        "iconPath": "assets/tab-nearby.png",
+        "selectedIconPath": "assets/tab-nearby-active.png"
+      },
+      {
+        "pagePath": "pages/inventory/inventory",
+        "text": "库存",
+        "iconPath": "assets/tab-fridge.png",
+        "selectedIconPath": "assets/tab-fridge-active.png"
+      },
+      {
+        "pagePath": "pages/my/my",
+        "text": "我的",
+        "iconPath": "assets/tab-my.png",
+        "selectedIconPath": "assets/tab-my-active.png"
+      }
+    ]
+  },
+  "permission": {
+    "scope.userLocation": {
+      "desc": "你的位置将用于查找附近的餐厅"
+    },
+    "scope.camera": {
+      "desc": "需要使用你的摄像头进行拍照识别"
+    },
+    "scope.album": {
+      "desc": "需要访问你的相册选择图片"
+    }
+  },
+  "sitemapLocation": "sitemap.json",
+  "lazyCodeLoading": "requiredComponents"
+}

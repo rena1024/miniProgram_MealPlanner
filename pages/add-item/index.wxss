@@ -1,0 +1,116 @@
+/* pages/add-item/index.wxss */
+.container {
+  padding: 30rpx;
+  background-color: #f8f8f8;
+}
+
+.form-group {
+  background-color: #fff;
+  border-radius: 16rpx;
+  padding: 0 30rpx;
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 40rpx;
+}
+
+.form-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 30rpx 0;
+  border-bottom: 1rpx solid #eee;
+}
+
+.form-item:last-child {
+  border-bottom: none;
+}
+
+.label {
+  font-size: 30rpx;
+  color: #333;
+  width: 160rpx;
+}
+
+.input {
+  flex: 1;
+  text-align: right;
+  font-size: 30rpx;
+}
+
+.picker {
+  font-size: 30rpx;
+  color: #666;
+}
+
+.btn-save {
+  background-color: #FF6B6B;
+  color: #fff;
+  border-radius: 40rpx;
+  width: 100%;
+  font-size: 32rpx;
+  padding: 10rpx 0;
+}
+
+/* Dropdown Styles */
+.dropdown-container {
+  position: relative;
+  flex: 1;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.dropdown-trigger {
+  display: flex;
+  align-items: center;
+  font-size: 30rpx;
+  color: #666;
+  padding: 10rpx 0;
+}
+
+.arrow {
+  margin-left: 10rpx;
+  font-size: 24rpx;
+  transition: transform 0.3s;
+}
+
+.arrow.up {
+  transform: rotate(180deg);
+}
+
+.dropdown-list {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  width: 300rpx;
+  background-color: #fff;
+  box-shadow: 0 4rpx 20rpx rgba(0,0,0,0.1);
+  border-radius: 12rpx;
+  padding: 10rpx 0;
+  z-index: 100;
+  max-height: 400rpx;
+  overflow-y: auto;
+}
+
+.dropdown-option {
+  padding: 20rpx 30rpx;
+  font-size: 28rpx;
+  color: #333;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.dropdown-option.active {
+  color: #FF6B6B;
+  background-color: #fff9f9;
+}
+
+.dropdown-mask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0,0,0,0);
+  z-index: 90;
+}

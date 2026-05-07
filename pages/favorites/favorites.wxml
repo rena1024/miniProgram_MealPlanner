@@ -1,0 +1,35 @@
+<!--pages/favorites/favorites.wxml-->
+<view class="container">
+  <view class="header">
+    <text class="title">我的收藏</text>
+    <text class="count">共 {{favorites.length}} 个菜谱</text>
+  </view>
+
+  <view class="list" wx:if="{{favorites.length > 0}}">
+    <view class="item-wrapper" wx:for="{{favorites}}" wx:key="name">
+      <scroll-view class="item-scroll" scroll-x="true" enable-flex="true">
+        <view class="item-container">
+          <view class="recipe-card" bindtap="onRecipeTap" data-name="{{item.name}}">
+            <view class="recipe-info">
+              <text class="recipe-name">{{item.title || item.name}}</text>
+              <view class="recipe-meta">
+                <text wx:if="{{item.time}}" class="meta-item">⏱️ {{item.time}}分钟</text>
+                <text wx:if="{{item.calories}}" class="meta-item">🔥 {{item.calories}}卡</text>
+              </view>
+            </view>
+            <view class="recipe-tags" wx:if="{{item.tags && item.tags.length > 0}}">
+              <text class="tag" wx:for="{{item.tags}}" wx:for-item="tagItem" wx:key="*this">{{tagItem}}</text>
+            </view>
+          </view>
+          <view class="delete-btn" catchtap="onDeleteTap" data-name="{{item.name}}">删除</view>
+        </view>
+      </scroll-view>
+    </view>
+  </view>
+
+  <view class="empty" wx:else>
+    <text class="empty-icon">❤️</text>
+    <text class="empty-text">还没有收藏任何菜谱</text>
+    <text class="empty-hint">在菜谱详情页点击收藏按钮</text>
+  </view>
+</view>

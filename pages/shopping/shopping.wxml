@@ -1,0 +1,36 @@
+<!--pages/shopping/shopping.wxml-->
+<view class="container">
+  <view class="header">
+    <text class="title">购物清单</text>
+    <text class="count">待购 {{uncheckedCount}} 样</text>
+  </view>
+
+  <view class="actions" wx:if="{{items.length > 0}}">
+    <button class="btn-clear" bindtap="onClearChecked">清除已购买</button>
+  </view>
+
+  <view class="list" wx:if="{{items.length > 0}}">
+    <view class="item {{item.checked ? 'checked' : ''}}" wx:for="{{items}}" wx:key="id">
+      <view class="item-left" bindtap="onToggleCheck" data-id="{{item.id}}">
+        <view class="checkbox {{item.checked ? 'checked' : ''}}">
+          <text wx:if="{{item.checked}}">✓</text>
+        </view>
+        <view class="item-info">
+          <text>
+            <text class="item-name">{{item.name}}</text>
+            <text class="item-recipes" wx:if="{{item.recipes && item.recipes.length > 0}}"> (用于: {{item.recipesDisplay}})</text>
+          </text>
+        </view>
+      </view>
+      <view class="item-remove" bindtap="onRemove" data-id="{{item.id}}" catchtap="onRemove">
+        <text>×</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="empty" wx:else>
+    <text class="empty-icon">🛒</text>
+    <text class="empty-text">购物清单是空的</text>
+    <text class="empty-hint">在菜谱详情页添加缺失的食材</text>
+  </view>
+</view>

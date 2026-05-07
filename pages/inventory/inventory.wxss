@@ -1,0 +1,402 @@
+/* pages/inventory/inventory.wxss */
+.container {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background-color: #f8f8f8;
+}
+
+.tabs {
+  display: flex;
+  justify-content: space-around;
+  background-color: #fff;
+  padding: 20rpx 0;
+  border-bottom: 1rpx solid #eee;
+}
+
+.tab-item {
+  padding: 0 40rpx;
+  text-align: center;
+  font-size: 30rpx;
+  color: #666;
+  padding-bottom: 10rpx;
+  position: relative;
+}
+
+.tab-item.active {
+  color: #FF6B6B;
+  font-weight: bold;
+}
+
+.tab-item.active::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 40rpx;
+  height: 4rpx;
+  background-color: #FF6B6B;
+  border-radius: 2rpx;
+}
+
+.sort-bar {
+  background-color: #fff;
+  padding: 10rpx 30rpx;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1rpx solid #f5f5f5;
+  position: relative;
+  z-index: 10;
+}
+
+.filter-group {
+  display: flex;
+  gap: 16rpx;
+}
+
+.filter-btn {
+  font-size: 24rpx;
+  padding: 6rpx 16rpx;
+  border-radius: 24rpx;
+  background-color: #f5f5f5;
+  color: #666;
+  border: 1rpx solid #eee;
+  min-width: 100rpx;
+  text-align: center;
+}
+
+.filter-btn.active.expired {
+  background-color: #FF4D4F;
+  color: #fff;
+  border-color: #FF4D4F;
+}
+
+.filter-btn.active.urgent {
+  background-color: #FFC107;
+  color: #fff;
+  border-color: #FFC107;
+}
+
+.manage-btn {
+  font-size: 28rpx;
+  color: #FF6B6B;
+  padding: 10rpx 20rpx;
+}
+
+/* Checkbox Styles */
+.checkbox-container {
+  margin-right: 20rpx;
+}
+
+.checkbox {
+  width: 40rpx;
+  height: 40rpx;
+  border: 2rpx solid #ccc;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.checkbox.checked {
+  background-color: #FF6B6B;
+  border-color: #FF6B6B;
+}
+
+.checkbox text {
+  color: #fff;
+  font-size: 24rpx;
+}
+
+/* Bottom Bar */
+.bottom-bar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background-color: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 15rpx;
+  padding: 20rpx;
+  box-shadow: 0 -2rpx 10rpx rgba(0, 0, 0, 0.1);
+  padding-bottom: calc(20rpx + env(safe-area-inset-bottom));
+  z-index: 100;
+}
+
+.selection-info {
+  font-size: 26rpx;
+  color: #666;
+  text-align: center;
+}
+
+.action-buttons {
+  display: flex;
+  gap: 15rpx;
+  justify-content: space-between;
+}
+
+.action-btn {
+  flex: 1;
+  height: 80rpx;
+  line-height: 80rpx;
+  text-align: center;
+  border-radius: 40rpx;
+  font-size: 30rpx;
+  color: #fff;
+}
+
+.action-btn.select-all {
+  background-color: #4CAF50;
+}
+
+.action-btn.edit {
+  background-color: #2196F3;
+}
+
+.action-btn.delete {
+  background-color: #f44336;
+}
+
+/* Modal Styles */
+.modal-mask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0,0,0,0.5);
+  z-index: 90;
+}
+
+.modal-container {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background-color: #fff;
+  border-radius: 24rpx 24rpx 0 0;
+  z-index: 100;
+  padding-bottom: 40rpx;
+}
+
+.modal-header {
+  padding: 30rpx;
+  text-align: center;
+  font-size: 32rpx;
+  font-weight: bold;
+  border-bottom: 1rpx solid #eee;
+  position: relative;
+}
+
+.close-btn {
+  position: absolute;
+  right: 30rpx;
+  top: 30rpx;
+  color: #999;
+  font-size: 40rpx;
+  line-height: 1;
+}
+
+.modal-content {
+  padding: 30rpx;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.modal-option {
+  padding: 20rpx;
+  border-bottom: 1rpx solid #f8f8f8;
+  font-size: 30rpx;
+  text-align: center;
+}
+
+.modal-input {
+  border: 1rpx solid #ddd;
+  padding: 20rpx;
+  border-radius: 8rpx;
+  margin-bottom: 20rpx;
+}
+
+.modal-btn {
+  background-color: #FF6B6B;
+  color: #fff;
+}
+
+.sort-trigger {
+  font-size: 26rpx;
+  color: #666;
+  display: flex;
+  align-items: center;
+  padding: 10rpx 0;
+  min-width: 280rpx;
+  flex-shrink: 0;
+}
+
+.arrow {
+  margin-left: 8rpx;
+  transition: transform 0.3s;
+}
+
+.arrow.up {
+  transform: rotate(180deg);
+}
+
+.sort-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 30rpx;
+  background-color: #fff;
+  box-shadow: 0 4rpx 20rpx rgba(0,0,0,0.1);
+  border-radius: 8rpx;
+  padding: 10rpx 0;
+  z-index: 100;
+  min-width: 240rpx;
+}
+
+.sort-option {
+  padding: 20rpx 30rpx;
+  font-size: 28rpx;
+  color: #333;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.sort-option.active {
+  color: #FF6B6B;
+  background-color: #fff9f9;
+}
+
+.dropdown-mask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0,0,0,0);
+  z-index: 90;
+}
+
+.inventory-list {
+  flex: 1;
+  padding: 20rpx;
+}
+
+.empty-tip {
+  text-align: center;
+  color: #999;
+  margin-top: 100rpx;
+  font-size: 28rpx;
+}
+
+.item-wrapper {
+  margin-bottom: 20rpx;
+  background-color: #fff;
+  border-radius: 16rpx;
+  overflow: hidden;
+  box-shadow: 0 2rpx 10rpx rgba(0,0,0,0.02);
+}
+
+.item-movable-area {
+  width: 100%;
+  height: 160rpx; /* Fixed height for simplicity, adjust if needed */
+  background-color: #fff;
+}
+
+.item-movable-view {
+  height: 100%;
+  display: flex;
+  align-items: center;
+}
+
+.item-card {
+  width: 100vw; /* Full width */
+  height: 100%;
+  box-sizing: border-box;
+  background-color: #fff;
+  padding: 30rpx;
+  /* Remove margin/radius/shadow from here as wrapper handles it */
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.delete-btn {
+  width: 140rpx;
+  height: 100%;
+  background-color: #FF4D4F;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 30rpx;
+  font-weight: 500;
+}
+
+.item-header {
+  display: flex;
+  align-items: center;
+  margin-bottom: 8rpx;
+}
+
+.item-name {
+  font-size: 32rpx;
+  font-weight: 500;
+  color: #333;
+  margin-right: 16rpx;
+}
+
+.category-tag {
+  font-size: 22rpx;
+  color: #666;
+  background-color: #f0f0f0;
+  padding: 2rpx 10rpx;
+  border-radius: 8rpx;
+}
+
+.item-quantity {
+  font-size: 26rpx;
+  color: #999;
+}
+
+.expire-tag {
+  font-size: 24rpx;
+  color: #666;
+  background-color: #f0f0f0;
+  padding: 6rpx 16rpx;
+  border-radius: 8rpx;
+}
+
+.expire-tag.urgent {
+  color: #fff;
+  background-color: #FFC107; /* Yellow for almost expired */
+}
+
+.expire-tag.expired {
+  color: #fff;
+  background-color: #FF4D4F; /* Red for expired */
+}
+
+.fab {
+  position: fixed;
+  bottom: 60rpx;
+  right: 40rpx;
+  width: 100rpx;
+  height: 100rpx;
+  background-color: #FF6B6B;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8rpx 20rpx rgba(255, 107, 107, 0.4);
+}
+
+.fab-icon {
+  color: #fff;
+  font-size: 60rpx;
+  line-height: 1;
+  margin-top: -8rpx;
+}
