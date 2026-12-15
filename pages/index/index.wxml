@@ -103,6 +103,11 @@
     <button wx:else class="fridge" bindtap="inventory">
       <text class="emoji">🥕</text><view class="grow">添加手边的食材<view class="sub">记下食材，让饭搭子帮你搭配</view></view>去库存 ›
     </button>
+    <button wx:if="{{shoppingPending || shoppingPurchased}}" class="fridge shopping-todo" bindtap="shopping">
+      <text class="emoji">🛒</text>
+      <view class="grow">购物清单<view class="sub">待购 {{shoppingPending}} 样{{shoppingPurchased ? ' · 已购待处理 ' + shoppingPurchased + ' 项' : ''}}</view></view>
+      <text>{{shoppingPurchased ? '去复核入库' : '去清单'}} ›</text>
+    </button>
     <block wx:if="{{history.length}}">
       <view class="below">最近推荐</view>
       <button class="line" wx:for="{{history}}" wx:key="title" data-id="{{item.id}}" data-name="{{item.title}}" bindtap="detail">

@@ -157,7 +157,11 @@ Page({
         if (!this.recipe) return;
         const items = recipeContent.ingredientItemsFor(this.recipe);
         const { stock, issues } = analyzeStock(inventoryService.getItems());
-        const shoppingNames = new Set(shoppingListService.getItems().map(item => normalize(item.name)));
+        const shoppingNames = new Set(
+            shoppingListService.getItems()
+                .filter(item => item.status === 'pending')
+                .map(item => normalize(item.name))
+        );
         const have = [];
         const missing = [];
         const confirm = [];

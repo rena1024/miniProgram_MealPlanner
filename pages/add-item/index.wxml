@@ -80,85 +80,89 @@
       <view wx:if="{{isRecent}}" class="recent-tip">已从最近添加带入，可修改后再保存</view>
       <view class="form-item">
         <text class="label">名称</text>
-        <input class="input" placeholder="请输入食材名称" value="{{name}}" bindinput="onNameInput" bindblur="onNameBlur"/>
+        <view class="control">
+          <input class="field-input" placeholder="请输入食材名称" value="{{name}}" bindinput="onNameInput" bindblur="onNameBlur"/>
+        </view>
       </view>
 
       <view class="form-item">
         <text class="label">数量记录</text>
-        <view class="mode-toggle">
-          <button class="{{quantityMode === 'exact' ? 'active' : ''}}" data-mode="exact" bindtap="setQuantityMode">具体数量</button>
-          <button class="{{quantityMode === 'presence' ? 'active' : ''}}" data-mode="presence" bindtap="setQuantityMode">只记有无</button>
+        <view class="control">
+          <view class="mode-toggle">
+            <button class="{{quantityMode === 'exact' ? 'active' : ''}}" data-mode="exact" bindtap="setQuantityMode">具体数量</button>
+            <button class="{{quantityMode === 'presence' ? 'active' : ''}}" data-mode="presence" bindtap="setQuantityMode">只记有无</button>
+          </view>
         </view>
       </view>
 
       <view wx:if="{{quantityMode === 'exact'}}" class="form-item">
         <text class="label">数量</text>
-        <input class="input" type="digit" placeholder="请输入数量" value="{{quantity}}" bindinput="onQuantityInput"/>
+        <view class="control">
+          <input class="field-input" type="digit" placeholder="请输入数量" value="{{quantity}}" bindinput="onQuantityInput"/>
+        </view>
       </view>
 
       <view wx:if="{{quantityMode === 'presence'}}" class="form-item">
         <text class="label">状态</text>
-        <text class="presence-note">有 · 数量未记录（不会默认填 1）</text>
+        <view class="control">
+          <text class="presence-note">有 · 数量未记录（不会默认填 1）</text>
+        </view>
       </view>
 
-      <view wx:if="{{quantityMode === 'exact'}}" class="form-item" style="z-index: 20;">
+      <view wx:if="{{quantityMode === 'exact'}}" class="form-item form-item-options">
         <text class="label">单位</text>
-        <view class="dropdown-container">
-          <view class="dropdown-trigger" bindtap="toggleUnitDropdown">
-            <text>{{units[unitIndex]}}</text>
-            <text class="arrow {{isUnitDropdownOpen ? 'up' : 'down'}}">▾</text>
-          </view>
-          <view class="dropdown-list" wx:if="{{isUnitDropdownOpen}}">
-            <view class="dropdown-option {{index === unitIndex ? 'active' : ''}}" wx:for="{{units}}" wx:key="*this" bindtap="selectUnit" data-index="{{index}}">
-              <text>{{item}}</text>
-              <text wx:if="{{index === unitIndex}}">✓</text>
-            </view>
+        <view class="control">
+          <view class="option-grid">
+            <button wx:for="{{unitLabels}}" wx:key="*this" class="option-chip {{index === unitIndex ? 'active' : ''}}" data-index="{{index}}" bindtap="selectUnit">{{item}}</button>
           </view>
         </view>
-        <view class="dropdown-mask" wx:if="{{isUnitDropdownOpen}}" bindtap="closeUnitDropdown"></view>
       </view>
 
-      <view class="form-item" style="z-index: 10;">
+      <view class="form-item form-item-options">
         <text class="label">分类</text>
-        <view class="dropdown-container">
-          <view class="dropdown-trigger" bindtap="toggleCategoryDropdown">
-            <text>{{categories[categoryIndex].icon}} {{categories[categoryIndex].name}}</text>
-            <text class="arrow {{isCategoryDropdownOpen ? 'up' : 'down'}}">▾</text>
-          </view>
-          <view class="dropdown-list" wx:if="{{isCategoryDropdownOpen}}">
-            <view class="dropdown-option {{index === categoryIndex ? 'active' : ''}}" wx:for="{{categories}}" wx:key="id" bindtap="selectCategory" data-index="{{index}}">
-              <text>{{item.icon}} {{item.name}}</text>
-              <text wx:if="{{index === categoryIndex}}">✓</text>
-            </view>
+        <view class="control">
+          <view class="option-grid">
+            <button wx:for="{{categories}}" wx:key="id" class="option-chip {{index === categoryIndex ? 'active' : ''}}" data-index="{{index}}" bindtap="selectCategory">{{item.icon}} {{item.name}}</button>
           </view>
         </view>
-        <view class="dropdown-mask" wx:if="{{isCategoryDropdownOpen}}" bindtap="closeCategoryDropdown"></view>
       </view>
 
-      <view class="form-item" style="z-index: 5;">
-        <text class="label">位置</text>
-        <view class="dropdown-container">
-          <view class="dropdown-trigger" bindtap="toggleLocationDropdown">
-            <text>{{locations[locationIndex].name}}</text>
-            <text class="arrow {{isLocationDropdownOpen ? 'up' : 'down'}}">▾</text>
-          </view>
-          <view class="dropdown-list" wx:if="{{isLocationDropdownOpen}}">
-            <view class="dropdown-option {{index === locationIndex ? 'active' : ''}}" wx:for="{{locations}}" wx:key="id" bindtap="selectLocation" data-index="{{index}}">
-              <text>{{item.name}}</text>
-              <text wx:if="{{index === locationIndex}}">✓</text>
-            </view>
+      <view class="form-item form-item-options">
+        <text class="label">存放位置</text>
+        <view class="control">
+          <view class="option-grid location-grid">
+            <button wx:for="{{locations}}" wx:key="id" class="option-chip location-chip {{index === locationIndex ? 'active' : ''}}" data-index="{{index}}" bindtap="selectLocation">{{item.name}}</button>
           </view>
         </view>
-        <view class="dropdown-mask" wx:if="{{isLocationDropdownOpen}}" bindtap="closeLocationDropdown"></view>
       </view>
 
-      <view class="form-item">
-        <text class="label">过期时间</text>
-        <view class="date-wrap">
-          <picker mode="date" value="{{date}}" bindchange="onDateChange">
-            <view class="picker">{{date}}</view>
-          </picker>
-          <text wx:if="{{dateEstimated}}" class="estimate-tag">估算日期，可修改</text>
+      <view class="form-item form-item-options">
+        <view class="label-col">
+          <text class="label">过期时间</text>
+          <text wx:if="{{dateEstimated}}" class="estimate-tag">估算日期</text>
+        </view>
+        <view class="control">
+          <button class="date-trigger {{datePickerOpen ? 'open' : ''}}" bindtap="onToggleDatePicker">
+            <text class="date-trigger-text">{{date}}</text>
+            <text class="date-arrow">▾</text>
+          </button>
+          <view wx:if="{{datePickerOpen}}" class="date-panel">
+            <picker-view class="date-picker-view" indicator-style="height: 88rpx;" value="{{datePickerValue}}" bindchange="onDatePickerChange">
+              <picker-view-column>
+                <view wx:for="{{dateYearOptions}}" wx:for-item="option" wx:key="*this" class="date-picker-item">{{option}}</view>
+              </picker-view-column>
+              <picker-view-column>
+                <view wx:for="{{dateMonthOptions}}" wx:for-item="option" wx:key="*this" class="date-picker-item">{{option}}</view>
+              </picker-view-column>
+              <picker-view-column>
+                <view wx:for="{{dateDayOptions}}" wx:for-item="option" wx:key="*this" class="date-picker-item">{{option}}</view>
+              </picker-view-column>
+            </picker-view>
+            <view class="date-panel-foot">
+              <text class="ui-muted">{{dateEstimated ? '按名称估算，请确认' : '已手动确认'}}</text>
+              <button class="date-done-btn" bindtap="onCloseDatePicker">完成</button>
+            </view>
+          </view>
         </view>
       </view>
     </view>

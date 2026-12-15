@@ -1,0 +1,183 @@
+<!--pages/purchase-review/index.wxml-->
+<view class="ui-page purchase-page">
+  <block wx:if="{{mode === 'review'}}">
+    <view class="review-mode">
+      <view class="review-head">
+        <text class="ui-page-title">确认入库</text>
+        <text class="ui-muted head-sub">{{summary}}</text>
+      </view>
+
+      <view wx:if="{{banner}}" class="ui-banner ui-banner-{{banner.type}} review-banner">
+        <text>{{banner.text}}</text>
+        <view wx:if="{{bannerActionText}}" class="ui-banner-actions">
+          <button class="ui-banner-action" bindtap="onBannerAction">{{bannerActionText}}</button>
+        </view>
+      </view>
+
+      <view class="review-hint">
+        <text wx:if="{{awaitingSync}}">当前库存已写入，字段已锁定；继续只更新清单，不会重复入库。</text>
+        <block wx:else>
+          <text>取消勾选暂不入库；“跳过非食材”不写入库存。</text>
+          <text wx:if="{{hasEstimatedDates}}">日期为按名称估算，请按实际购买情况确认。</text>
+        </block>
+      </view>
+
+      <scroll-view scroll-y class="purchase-scroll">
+        <view wx:if="{{drafts.length === 0}}" class="ui-empty">
+          <text class="ui-empty-icon">🧾</text>
+          <text class="ui-empty-title">没有已购待处理食材</text>
+          <text class="ui-empty-hint">先在购物清单勾选已买食材，再回来统一复核入库。</text>
+          <button class="ui-btn ui-btn-primary empty-btn" bindtap="onBackToShopping">返回购物清单</button>
+        </view>
+
+        <view wx:for="{{drafts}}" wx:key="key" class="draft-card {{item.skip ? 'skipped' : ''}} {{!item.skip && !item.selected ? 'unselected' : ''}} {{item.errors.length || item.saveError ? 'has-error' : ''}}">
+          <view class="draft-top">
+            <button class="draft-check {{item.selected && !item.skip ? 'checked' : ''}}" data-index="{{index}}" bindtap="onToggleSelected" disabled="{{item.skip || locked}}" aria-label="{{item.selected ? '取消本次入库' : '纳入本次入库'}}">{{item.selected && !item.skip ? '✓' : ''}}</button>
+            <input class="name-input" value="{{item.name}}" data-index="{{index}}" bindinput="onNameInput" disabled="{{item.skip || locked}}" placeholder="食材名称"/>
+            <button class="skip-link" data-index="{{index}}" bindtap="onSkipTap" disabled="{{locked}}">{{item.skip ? '恢复入库' : '跳过非食材'}}</button>
+          </view>
+          <view class="tag-row draft-tags">
+            <block wx:if="{{item.recipes.length}}">
+              <text class="ui-tag ui-tag-blue" wx:for="{{item.recipes}}" wx:for-item="recipeName" wx:key="*this">{{recipeName}}</text>
+            </block>
+            <text wx:else class="ui-tag">自由添加</text>
+            <text wx:if="{{item.legacyChecked}}" class="ui-tag ui-tag-warn">旧数据</text>
+            <text wx:if="{{item.skip}}" class="ui-tag">无需入库</text>
+            <text wx:else class="ui-tag ui-tag-orange">待复核入库</text>
+          </view>
+
+          <view wx:if="{{item.skip}}" class="skip-note">
+            无需入库：{{item.skipReason}}。不会新增库存，清单记录为「无需入库」；点右上角可恢复入库。
+          </view>
+          <block wx:else>
+            <view class="field-row">
+              <text class="field-label">记录方式</text>
+              <view class="mode-toggle">
+                <button class="{{item.quantityMode === 'exact' ? 'active' : ''}}" data-index="{{index}}" data-mode="exact" bindtap="setMode" disabled="{{locked}}">具体数量</button>
+                <button class="{{item.quantityMode === 'presence' ? 'active presence' : ''}}" data-index="{{index}}" data-mode="presence" bindtap="setMode" disabled="{{locked}}">只记有无</button>
+              </view>
+            </view>
+
+            <block wx:if="{{item.quantityMode === 'exact'}}">
+              <view class="field-row">
+                <text class="field-label">数量</text>
+                <input class="field-input qty-input" type="digit" value="{{item.quantity}}" data-index="{{index}}" bindinput="onQuantityInput" disabled="{{locked}}" placeholder="数量"/>
+              </view>
+              <view class="option-block">
+                <text class="option-label">单位</text>
+                <view class="option-grid">
+                  <button wx:for="{{item.unitOptions}}" wx:for-item="unitOption" wx:key="value" class="option-chip {{item.unit === unitOption.value ? 'active' : ''}}" data-index="{{index}}" data-unit="{{unitOption.value}}" bindtap="onSelectUnit" disabled="{{locked}}">{{unitOption.label}}</button>
+                </view>
+              </view>
+            </block>
+            <view wx:elif="{{item.quantityMode === 'presence'}}" class="field-row">
+              <text class="field-label">数量</text>
+              <text class="presence-text">有 · 数量未记录（不默认填 1）</text>
+            </view>
+            <view wx:else class="field-row">
+              <text class="field-label">数量</text>
+              <text class="unknown-text">待确认：清单未写清数量，直接保存按「只记有无」记录</text>
+            </view>
+
+            <view class="field-row">
+              <text class="field-label">存放位置</text>
+              <view class="inline-options">
+                <button wx:for="{{locationOptions}}" wx:for-item="loc" wx:key="id" class="inline-option {{item.location === loc.id ? 'active' : ''}}" data-index="{{index}}" data-location="{{loc.id}}" bindtap="onSelectLocation" disabled="{{locked}}">{{loc.name}}</button>
+              </view>
+            </view>
+            <view class="field-row">
+              <text class="field-label">到期日期</text>
+              <button class="date-trigger {{datePickerIndex === index ? 'open' : ''}}" data-index="{{index}}" bindtap="onToggleDatePicker" disabled="{{locked}}">
+                <text class="date-trigger-text">{{item.date || '请选择日期'}}</text>
+                <text class="field-arrow">▾</text>
+              </button>
+            </view>
+            <view wx:if="{{datePickerIndex === index}}" class="date-panel">
+              <picker-view class="date-picker-view" indicator-style="height: 88rpx;" value="{{item.datePickerValue}}" bindchange="onDatePickerChange" data-index="{{index}}">
+                <picker-view-column>
+                  <view wx:for="{{item.dateYearOptions}}" wx:for-item="option" wx:key="*this" class="date-picker-item">{{option}}</view>
+                </picker-view-column>
+                <picker-view-column>
+                  <view wx:for="{{item.dateMonthOptions}}" wx:for-item="option" wx:key="*this" class="date-picker-item">{{option}}</view>
+                </picker-view-column>
+                <picker-view-column>
+                  <view wx:for="{{item.dateDayOptions}}" wx:for-item="option" wx:key="*this" class="date-picker-item">{{option}}</view>
+                </picker-view-column>
+              </picker-view>
+              <view class="date-panel-foot">
+                <text class="ui-muted">{{item.dateEstimated ? '按名称估算，请确认' : '已手动确认'}}</text>
+                <button class="date-done-btn" data-index="{{index}}" bindtap="onCloseDatePicker">完成</button>
+              </view>
+            </view>
+          </block>
+
+          <view wx:for="{{item.errors}}" wx:for-item="error" wx:key="*this" class="draft-error">{{error}}</view>
+          <view wx:if="{{item.saveError}}" class="draft-error save-error">{{item.saveError}}</view>
+        </view>
+      </scroll-view>
+
+      <view wx:if="{{drafts.length}}" class="purchase-footer ui-safe-bottom">
+        <view class="footer-info">
+          <text class="footer-title">{{footerTitle}}</text>
+          <text class="footer-sub">{{footerSub}}</text>
+        </view>
+        <button class="ui-btn ui-btn-primary footer-primary" disabled="{{primaryDisabled}}" bindtap="onPrimary">{{primaryText}}</button>
+      </view>
+    </view>
+  </block>
+
+  <block wx:else>
+    <scroll-view scroll-y class="purchase-scroll result-scroll">
+      <view class="result-hero">
+        <image class="result-logo" src="/assets/home/logo.png" mode="aspectFit"/>
+        <text class="result-title">{{result.skipped ? '处理完成' : '入库成功'}}</text>
+        <text class="ui-muted">库存与清单已按本次确认更新</text>
+      </view>
+
+      <view wx:if="{{result.defaultedNotice}}" class="ui-banner">{{result.defaultedNotice}}</view>
+
+      <view class="stat-row">
+        <view class="stat-card success">
+          <text class="stat-num">{{result.applied}}</text>
+          <text class="stat-label">成功入库</text>
+        </view>
+        <view class="stat-card skip">
+          <text class="stat-num">{{result.skipped}}</text>
+          <text class="stat-label">无需入库</text>
+        </view>
+        <view class="stat-card fail">
+          <text class="stat-num">0</text>
+          <text class="stat-label">失败</text>
+        </view>
+      </view>
+
+      <view class="result-section-head">
+        <text class="ui-section-title">本次记录</text>
+        <text class="ui-muted">已按确认更新</text>
+      </view>
+      <view class="record-card">
+        <view wx:for="{{result.records}}" wx:key="key" class="record-row">
+          <view class="record-icon {{item.statusType}}">{{item.statusType === 'success' ? '✓' : '–'}}</view>
+          <view class="record-main">
+            <view class="record-name-line">
+              <text class="record-name">{{item.name}}</text>
+              <text class="ui-tag {{item.statusType === 'success' ? 'ui-tag-green' : ''}}">{{item.statusText}}</text>
+            </view>
+            <view class="record-detail">{{item.detailText}}</view>
+            <view class="record-meta">{{item.sourceText}}</view>
+          </view>
+        </view>
+      </view>
+
+      <view wx:if="{{result.remainingNotice}}" class="ui-banner ui-banner-error result-note">{{result.remainingNotice}}</view>
+      <view class="ui-banner ui-banner-success result-note">{{result.todoNotice}}</view>
+
+      <view class="result-actions">
+        <button class="ui-btn ui-btn-primary" bindtap="onViewInventory">查看库存</button>
+        <view wx:if="{{result.recipeActions.length}}" class="recipe-tip ui-muted">回到来源菜谱会按最新库存重新计算缺料：</view>
+        <button wx:for="{{result.recipeActions}}" wx:key="name" class="ui-btn" data-name="{{item.name}}" bindtap="onBackToRecipe">{{item.label}}</button>
+        <button class="ui-btn ui-btn-ghost" bindtap="onBackToShopping">{{result.backLabel}}</button>
+      </view>
+    </scroll-view>
+  </block>
+</view>

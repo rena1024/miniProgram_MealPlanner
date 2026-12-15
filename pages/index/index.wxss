@@ -101,6 +101,7 @@ button[disabled] { color: inherit; background: transparent; }
 .fridge, .line, .warning { width: 100%; text-align: left; justify-content: flex-start; }
 .fridge, .warning { padding: 24rpx; border-radius: 32rpx; background: #f1f4e6; color: #395334; }
 .warning { background: #fff0e8; color: #b63819; margin-bottom: 18rpx; }
+.shopping-todo { margin-top: 16rpx; background: #fff8ea; color: #7a4b14; }
 .emoji { font-size: 54rpx; margin-right: 18rpx; }
 .grow { min-width: 0; flex: 1; font-size: 30rpx; font-weight: 600; margin-right: 12rpx; overflow-wrap: anywhere; }
 .sub { margin-top: 7rpx; }

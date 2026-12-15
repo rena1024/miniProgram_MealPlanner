@@ -3,6 +3,7 @@ const inventoryService = require('../../services/inventory');
 const { getItemState, normalize } = require('../../services/ingredient-match');
 const recipeService = require('../../services/recipes');
 const util = require('../../utils/util');
+const { displayUnit } = require('../../utils/units');
 
 Page({
     data: {
@@ -33,22 +34,37 @@ Page({
         this.manageSelected = new Set();
         this.scrollTop = 0;
         this.lastListScrollTop = 0;
+        this.fabScrollAnchor = 0;
         this.loadData();
     },
 
-    onInventoryScroll(e) {
-        const top = e && e.detail ? (e.detail.scrollTop || 0) : 0;
-        const last = this.lastListScrollTop || 0;
+    updateFabVisibility(rawTop) {
+        const top = Math.max(0, Number(rawTop) || 0);
+        // 以“上一次切换显隐时的位置”为锚点累计滚动距离，避免平滑滚动或触控板连续小幅事件时每帧位移不足阈值而不隐藏。
+        const anchor = Number.isFinite(this.fabScrollAnchor) ? this.fabScrollAnchor : 0;
+        if (top <= 20) {
+            this.fabScrollAnchor = top;
+            if (!this.data.fabVisible) this.setData({ fabVisible: true });
+            return;
+        }
         let visible = this.data.fabVisible;
-        if (top <= 20) visible = true;
-        else if (top - last > 8) visible = false;
-        else if (last - top > 8) visible = true;
-        this.lastListScrollTop = top;
+        if (visible && top - anchor > 8) {
+            visible = false;
+            this.fabScrollAnchor = top;
+        } else if (!visible && anchor - top > 8) {
+            visible = true;
+            this.fabScrollAnchor = top;
+        }
         if (visible !== this.data.fabVisible) this.setData({ fabVisible: visible });
+    },
+
+    onInventoryScroll(e) {
+        this.updateFabVisibility(e && e.detail ? e.detail.scrollTop : 0);
     },
 
     onShow() {
         this.lastListScrollTop = 0;
+        this.fabScrollAnchor = 0;
         if (!this.data.fabVisible) this.setData({ fabVisible: true });
         const app = getApp();
         if (app.globalData.inventoryFilter) {
@@ -73,13 +89,23 @@ Page({
     },
 
     onPageScroll(e) {
-        this.scrollTop = e.scrollTop || 0;
+        this.scrollTop = e && e.scrollTop !== undefined ? e.scrollTop : 0;
+        this.updateFabVisibility(this.scrollTop);
+    },
+
+    resetPageScroll() {
+        this.scrollTop = 0;
+        this.lastListScrollTop = 0;
+        this.fabScrollAnchor = 0;
+        if (typeof wx.pageScrollTo === 'function') {
+            wx.pageScrollTo({ scrollTop: 0, duration: 0 });
+        }
     },
 
     switchMode(e) {
         const mode = e.currentTarget.dataset.mode;
         if (mode === this.data.mode) return;
-        this.lastListScrollTop = 0;
+        this.resetPageScroll();
         this.setData({
             mode,
             isSelectionMode: false,
@@ -239,7 +265,7 @@ Page({
         const selectedIds = Array.from(this.manageSelected);
         if (selectedIds.length === 0) return;
         wx.showActionSheet({
-            itemList: ['修改分类', '修改位置', '修改过期时间', '修改数量'],
+            itemList: ['修改分类', '修改位置', '修改过期时间'],
             success: (res) => {
                 this.handleBatchEdit(res.tapIndex, selectedIds);
             }
@@ -314,24 +340,6 @@ Page({
         else this.failBatchEdit();
     },
 
-    onBatchQuantityInput(e) {
-        this.setData({ batchQuantity: e.detail.value });
-    },
-
-    confirmBatchEditQuantity() {
-        const quantity = parseInt(this.data.batchQuantity);
-        if (!quantity || quantity <= 0) return;
-
-        const ids = this.data.batchEditIds;
-        let ok = true;
-        ids.forEach(id => {
-            if (!inventoryService.updateItem(id, { quantity })) ok = false;
-        });
-
-        if (ok) this.finishBatchEdit();
-        else this.failBatchEdit();
-    },
-
     finishBatchEdit() {
         wx.showToast({ title: '修改成功' });
         this.setData({ showBatchModal: false });
@@ -346,7 +354,7 @@ Page({
 
     switchTab(e) {
         const tab = e.currentTarget.dataset.tab;
-        this.lastListScrollTop = 0;
+        this.resetPageScroll();
         this.setData({
             currentTab: tab,
             isSortDropdownOpen: false,
@@ -427,7 +435,7 @@ Page({
             let quantityText;
             if (presence) quantityText = '有 · 数量未记录';
             else if (quantityMissing) quantityText = '数量未知';
-            else quantityText = `${quantity}${item.unit ? ' ' + item.unit : ''}`;
+            else quantityText = `${quantity}${item.unit ? ' ' + displayUnit(item.unit) : ''}`;
             const selectable = state.status === 'available';
             let disabledReason = '';
             if (!selectable) {

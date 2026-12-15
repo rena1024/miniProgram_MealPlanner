@@ -43,22 +43,16 @@
       <view class="detail-scroll">
         <view class="detail-top">
           <view class="title-block">
-            <text class="ui-page-title food-title">{{recipeText.title}}</text>
-            <view class="tags" wx:if="{{recipeText.tags && recipeText.tags.length}}">
-              <text class="ui-tag" wx:for="{{recipeText.tags}}" wx:key="*this">{{item}}</text>
+            <view class="title-line">
+              <text class="ui-page-title food-title">{{recipeText.title}}</text>
+              <view class="tags" wx:if="{{recipeText.tags && recipeText.tags.length}}">
+                <text class="ui-tag" wx:for="{{recipeText.tags}}" wx:key="*this">{{item}}</text>
+              </view>
             </view>
           </view>
           <button class="fav-btn {{isFavorite ? 'active' : ''}}" bindtap="onToggleFavorite" aria-label="{{isFavorite ? '取消收藏' : '收藏'}}">
             <image class="fav-icon" src="/assets/home/{{isFavorite ? 'liked' : 'heart'}}.png"/>
           </button>
-        </view>
-
-        <view wx:if="{{banner}}" class="ui-banner ui-banner-{{banner.type}}">
-          <text>{{banner.text}}</text>
-          <view wx:if="{{banner.actions}}" class="ui-banner-actions">
-            <button class="ui-banner-action" bindtap="goShopping">去购物清单</button>
-            <button class="ui-banner-action" bindtap="continueReading">继续看做法</button>
-          </view>
         </view>
 
         <view class="hero ui-card">
@@ -178,6 +172,12 @@
       </view>
 
       <view class="detail-footer ui-safe-bottom">
+        <view wx:if="{{banner}}" class="ui-banner ui-banner-{{banner.type}} footer-banner">
+          <text class="footer-banner-text">{{banner.text}}</text>
+          <view wx:if="{{banner.actions}}" class="ui-banner-actions footer-banner-actions">
+            <button class="ui-banner-action" bindtap="goShopping">去购物清单</button>
+          </view>
+        </view>
         <button wx:if="{{hasSteps}}"
           class="ui-btn {{canStart ? 'ui-btn-confirm' : 'ui-btn-primary'}} {{primaryType === 'add' && addCount === 0 ? 'ui-btn-disabled' : ''}}"
           disabled="{{!primaryType || (primaryType === 'add' && addCount === 0)}}"

@@ -4,7 +4,7 @@
 .draft-page { height: 100vh; display: flex; flex-direction: column; padding: 0 38rpx; box-sizing: border-box; }
 .draft-head { padding: 28rpx 0 12rpx; display: flex; flex-direction: column; gap: 8rpx; flex-shrink: 0; }
 .select-hint { font-size: 22rpx; color: #8a7d71; margin: 12rpx 0 0; flex-shrink: 0; }
-.draft-scroll { flex: 1; min-height: 0; margin-top: 12rpx; padding-bottom: 20rpx; }
+.draft-scroll { flex: 1; height: 0; min-height: 0; margin-top: 12rpx; padding-bottom: 20rpx; }
 .draft-card { background: #fff; border: 1rpx solid #eee7dd; border-radius: 28rpx; padding: 22rpx; margin-bottom: 18rpx; }
 .draft-card.unselected { opacity: .58; background: #faf7f2; }
 .draft-card.has-error { border-color: #f0b6a3; }
@@ -27,6 +27,69 @@
 .mode-toggle button.active.presence { background: #327450; border-color: #327450; }
 .presence-text { flex: 1; font-size: 23rpx; color: #395334; padding: 11rpx 14rpx; border-radius: 14rpx; background: #f1f4e6; }
 .unknown-text { flex: 1; font-size: 23rpx; color: #8a5a00; padding: 11rpx 14rpx; border-radius: 14rpx; background: #fff3d8; }
+.option-block { margin-top: 14rpx; }
+.option-label { display: block; margin-bottom: 8rpx; font-size: 23rpx; color: #786e64; }
+.option-grid { display: flex; flex-wrap: wrap; gap: 10rpx; }
+.option-chip {
+  min-height: 54rpx;
+  margin: 0;
+  padding: 0 16rpx;
+  border-radius: 14rpx;
+  border: 1rpx solid #e9e2d8;
+  background-color: #ffffff;
+  color: #6d5c4d;
+  font-size: 22rpx;
+  font-weight: 550;
+  line-height: 1.2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.option-chip::after { border: none; }
+.option-chip.active { background-color: #fff0e8; border-color: #ffb197; color: #b5391c; font-weight: 700; }
+.location-grid { flex-wrap: nowrap; }
+.location-chip { flex: 1; min-width: 0; padding: 0 8rpx; }
+.date-trigger {
+  flex: 1;
+  min-width: 0;
+  min-height: 62rpx;
+  margin: 0;
+  padding: 0 16rpx;
+  border-radius: 14rpx;
+  border: 1rpx solid #e9e2d8;
+  background-color: #ffffff;
+  color: #30231e;
+  font-size: 24rpx;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8rpx;
+}
+.date-trigger::after { border: none; }
+.date-trigger.open { border-color: #ffb197; background-color: #fffaf6; }
+.date-trigger-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.date-arrow { color: #8a7d71; font-size: 20rpx; flex-shrink: 0; }
+.date-panel { margin-top: 10rpx; padding: 10rpx 12rpx 12rpx; border-radius: 18rpx; background-color: #f8f5ef; }
+.date-picker-view { width: 100%; height: 264rpx; }
+.date-picker-item { line-height: 88rpx; height: 88rpx; text-align: center; font-size: 26rpx; color: #30231e; }
+.date-panel-foot { display: flex; align-items: center; justify-content: space-between; gap: 12rpx; margin-top: 8rpx; }
+.date-done-btn {
+  min-height: 52rpx;
+  margin: 0;
+  padding: 0 22rpx;
+  border-radius: 14rpx;
+  background-color: #327450;
+  color: #ffffff;
+  font-size: 23rpx;
+  font-weight: 650;
+  line-height: 1.2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.date-done-btn::after { border: none; }
+
 .draft-warning { margin-top: 10rpx; font-size: 22rpx; color: #8a5a00; line-height: 1.5; }
 .draft-error { margin-top: 10rpx; font-size: 22rpx; color: #a83a1c; line-height: 1.5; }
 .bottom-actions { display: flex; gap: 16rpx; padding: 16rpx 0 calc(18rpx + env(safe-area-inset-bottom)); flex-shrink: 0; }

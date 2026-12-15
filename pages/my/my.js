@@ -83,7 +83,7 @@ Page({
             // Load counts from services
             const favoriteCount = favoritesService.getCount();
             const cookedCount = cookedService.getCount();
-            const shoppingCount = shoppingListService.getUncheckedCount();
+            const shoppingCount = shoppingListService.getPendingCount();
 
             this.setData({
                 favoriteCount,

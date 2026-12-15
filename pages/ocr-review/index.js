@@ -2,8 +2,12 @@
 const inventoryService = require('../../services/inventory');
 const inventoryDraft = require('../../services/inventory-draft');
 const ocrService = require('../../services/ocr');
+const { buildDatePickerState, dateFromPickerValue } = require('../../utils/date-picker');
+const { optionsWithCurrent } = require('../../utils/units');
 
 const CATEGORIES = ['蔬菜', '肉类', '水果', '乳制品', '零食', '调料', '其他'];
+const CATEGORY_ICONS = { '蔬菜': '🥬', '肉类': '🥩', '水果': '🍎', '乳制品': '🥛', '零食': '🍪', '调料': '🧂', '其他': '📦' };
+const UNITS = ['个', '枚', '根', '只', '片', '块', '颗', '把', '盒', '袋', '瓶', '包', 'g', 'kg', '斤', 'ml', 'l'];
 const LOCATIONS = [
     { id: 'fridge_cold', name: '冷藏' },
     { id: 'fridge_freeze', name: '冷冻' },
@@ -16,6 +20,7 @@ function cloneDrafts(drafts) {
         const category = draft.category || categoryInfo.name;
         const location = draft.location || 'fridge_cold';
         const unit = draft.unit || '';
+        const unitOptions = optionsWithCurrent(UNITS, unit);
         return {
             key: 'draft_' + index,
             selected: true,
@@ -25,9 +30,10 @@ function cloneDrafts(drafts) {
             quantityMode: draft.quantityMode || 'unknown',
             quantity: draft.quantity !== null && draft.quantity !== undefined ? String(draft.quantity) : '',
             unit,
-            unitIndex: Math.max(0, ['个', '根', '只', '盒', '袋', '瓶', '包', 'g', 'kg', '斤', 'ml', 'l'].indexOf(unit)),
+            unitOptions,
+            unitIndex: Math.max(0, unitOptions.findIndex(option => option.value === unit)),
             category,
-            categoryIcon: draft.categoryIcon || categoryInfo.icon,
+            categoryIcon: CATEGORY_ICONS[category] || draft.categoryIcon || categoryInfo.icon,
             categoryIndex: Math.max(0, CATEGORIES.indexOf(category)),
             location,
             locationIndex: Math.max(0, LOCATIONS.findIndex(item => item.id === location)),
@@ -45,8 +51,9 @@ function cloneDrafts(drafts) {
 Page({
     data: {
         drafts: [],
-        units: ['个', '根', '只', '盒', '袋', '瓶', '包', 'g', 'kg', '斤', 'ml', 'l'],
+        units: UNITS,
         categories: CATEGORIES,
+        categoryOptions: CATEGORIES.map(name => ({ name, icon: CATEGORY_ICONS[name] })),
         locations: LOCATIONS,
         locationNames: LOCATIONS.map(item => item.name),
         today: '',
@@ -54,7 +61,12 @@ Page({
         summary: '',
         banner: null,
         selectedCount: 0,
-        failedCount: 0
+        failedCount: 0,
+        datePickerIndex: -1,
+        dateYearOptions: [],
+        dateMonthOptions: [],
+        dateDayOptions: [],
+        datePickerValue: []
     },
 
     onLoad(options) {
@@ -82,6 +94,7 @@ Page({
             drafts: prepared,
             source: source || '草稿复核',
             today,
+            datePickerIndex: -1,
             summary: `共 ${prepared.length} 条草稿；来源：${source || '草稿复核'}。请核对名称、数量或只记有无，以及估算日期。`
         });
         this.refreshCounts();
@@ -137,40 +150,80 @@ Page({
         this.setData({ drafts });
     },
 
-    onUnitChange(e) {
+    onSelectUnit(e) {
         const index = Number(e.currentTarget.dataset.index);
-        const unitIndex = Number(e.detail.value);
-        const drafts = this.data.drafts.slice();
-        drafts[index] = { ...drafts[index], unit: this.data.units[unitIndex], unitIndex, errors: [], saveError: '' };
-        this.setData({ drafts });
-    },
-
-    onDateChange(e) {
-        const index = Number(e.currentTarget.dataset.index);
-        const drafts = this.data.drafts.slice();
-        drafts[index] = { ...drafts[index], date: e.detail.value, dateEstimated: false, errors: [], saveError: '' };
-        this.setData({ drafts });
-    },
-
-    onCategoryChange(e) {
-        const index = Number(e.currentTarget.dataset.index);
-        const categoryIndex = Number(e.detail.value);
+        const unit = e.currentTarget.dataset.unit || '';
         const drafts = this.data.drafts.slice();
         drafts[index] = {
             ...drafts[index],
-            category: CATEGORIES[categoryIndex],
-            categoryIcon: ocrService.getCategoryInfo(ocrService.detectCategory(drafts[index].name || '')).icon,
+            unit,
+            unitIndex: Math.max(0, (drafts[index].unitOptions || []).findIndex(option => option.value === unit)),
+            errors: [],
+            saveError: ''
+        };
+        this.setData({ drafts });
+    },
+
+    onSelectCategory(e) {
+        const index = Number(e.currentTarget.dataset.index);
+        const category = e.currentTarget.dataset.category;
+        const categoryIndex = CATEGORIES.indexOf(category);
+        if (categoryIndex < 0) return;
+        const drafts = this.data.drafts.slice();
+        drafts[index] = {
+            ...drafts[index],
+            category,
+            categoryIcon: CATEGORY_ICONS[category] || drafts[index].categoryIcon,
             categoryIndex
         };
         this.setData({ drafts });
     },
 
-    onLocationChange(e) {
+    onSelectLocation(e) {
         const index = Number(e.currentTarget.dataset.index);
-        const locationIndex = Number(e.detail.value);
+        const location = e.currentTarget.dataset.location;
+        const locationIndex = LOCATIONS.findIndex(item => item.id === location);
+        if (locationIndex < 0) return;
         const drafts = this.data.drafts.slice();
-        drafts[index] = { ...drafts[index], locationIndex, location: LOCATIONS[locationIndex].id, errors: [], saveError: '' };
+        drafts[index] = { ...drafts[index], locationIndex, location, errors: [], saveError: '' };
         this.setData({ drafts });
+    },
+
+    onToggleDatePicker(e) {
+        const index = Number(e.currentTarget.dataset.index);
+        if (this.data.datePickerIndex === index) {
+            this.setData({ datePickerIndex: -1 });
+            return;
+        }
+        const draft = this.data.drafts[index];
+        if (!draft) return;
+        const state = buildDatePickerState(draft.date);
+        this.setData({ datePickerIndex: index, ...state });
+    },
+
+    onDatePickerChange(e) {
+        const index = this.data.datePickerIndex;
+        if (index < 0) return;
+        const next = dateFromPickerValue(this.data, e.detail.value);
+        const drafts = this.data.drafts.slice();
+        drafts[index] = {
+            ...drafts[index],
+            date: next.date,
+            dateEstimated: false,
+            errors: [],
+            saveError: ''
+        };
+        this.setData({
+            drafts,
+            dateYearOptions: next.dateYearOptions,
+            dateMonthOptions: next.dateMonthOptions,
+            dateDayOptions: next.dateDayOptions,
+            datePickerValue: next.datePickerValue
+        });
+    },
+
+    onCloseDatePicker() {
+        this.setData({ datePickerIndex: -1 });
     },
 
     onSave() {
@@ -257,7 +310,7 @@ Page({
         } else {
             banner = { type: 'success', text: `成功保存 ${savedCount} 项。${defaultHint}` };
         }
-        this.setData({ drafts: remaining, banner });
+        this.setData({ drafts: remaining, banner, datePickerIndex: -1 });
         this.refreshCounts();
 
         if (savedDefaultedCount) {

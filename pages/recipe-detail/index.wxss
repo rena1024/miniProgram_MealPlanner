@@ -14,7 +14,7 @@
 }
 
 .detail-scroll {
-  padding: 28rpx 38rpx 220rpx;
+  padding: 28rpx 38rpx 320rpx;
   box-sizing: border-box;
 }
 
@@ -26,8 +26,9 @@
 }
 
 .title-block { flex: 1; min-width: 0; }
-.food-title { display: block; overflow-wrap: anywhere; }
-.tags { display: flex; flex-wrap: wrap; gap: 10rpx; margin-top: 14rpx; }
+.title-line { display: flex; align-items: baseline; flex-wrap: wrap; gap: 10rpx 12rpx; }
+.food-title { display: inline; overflow-wrap: anywhere; min-width: 0; max-width: 100%; }
+.tags { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8rpx; margin-top: 0; }
 
 .fav-btn {
   width: 76rpx;
@@ -205,6 +206,10 @@
   background-color: #fffdf9;
   border-top: 1rpx solid #f0e8dc;
 }
+.footer-banner { display: flex; align-items: center; gap: 12rpx; margin-bottom: 12rpx; padding: 16rpx 20rpx; border-radius: 22rpx; font-size: 23rpx; }
+.footer-banner-text { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.45; }
+.footer-banner-actions { margin-top: 0; flex-wrap: nowrap; flex-shrink: 0; gap: 14rpx; }
+.footer-banner-actions .ui-banner-action { font-size: 23rpx; white-space: nowrap; }
 .footer-note { margin-top: 10rpx; text-align: center; color: #8a7d71; font-size: 22rpx; line-height: 1.5; }
 
 /* 做饭模式 */

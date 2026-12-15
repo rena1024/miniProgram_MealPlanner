@@ -1,7 +1,9 @@
 @import "../../styles/theme.wxss";
 
 /* pages/inventory/inventory.wxss */
-.inventory-page { height: 100vh; display: flex; flex-direction: column; padding: 0 38rpx; box-sizing: border-box; }
+.inventory-page { min-height: 100vh; display: flex; flex-direction: column; padding: 0 38rpx calc(24rpx + env(safe-area-inset-bottom)); box-sizing: border-box; }
+.inventory-page.has-cook-footer { padding-bottom: calc(180rpx + env(safe-area-inset-bottom)); }
+.inventory-page.has-selection-bar { padding-bottom: calc(210rpx + env(safe-area-inset-bottom)); }
 .page-head { display: flex; align-items: center; justify-content: space-between; gap: 20rpx; padding: 28rpx 0 12rpx; flex-shrink: 0; }
 .head-sub { margin-top: 6rpx; }
 .add-top-btn { min-height: 64rpx; padding: 0 22rpx; border-radius: 32rpx; background: #eb502c; color: #fff; font-size: 24rpx; font-weight: 700; }
@@ -27,7 +29,8 @@
 .cook-notice { display: flex; align-items: center; justify-content: space-between; gap: 12rpx; margin-top: 18rpx; padding: 22rpx 24rpx; border-radius: 32rpx; background: #f1f4e6; color: #395334; font-size: 24rpx; line-height: 1.55; flex-shrink: 0; }
 .link-btn { color: #b5391c; font-size: 24rpx; font-weight: 650; padding: 4rpx; background: transparent; flex-shrink: 0; }
 
-.inventory-list { flex: 1; min-height: 0; margin-top: 16rpx; }
+/* 列表随页面自然滚动占满剩余高度，不再使用内部 scroll-view，避免原生层高度约束导致底部留白。 */
+.inventory-list { flex: 1; margin-top: 16rpx; }
 .inventory-card { background: #ffffff; border: 1rpx solid #efe5d6; border-radius: 48rpx; box-shadow: 0 8rpx 30rpx #6933000b; padding: 0 24rpx; overflow: hidden; }
 .item-card { display: flex; align-items: center; gap: 16rpx; padding: 24rpx 0; border-bottom: 1rpx solid #eee7dd; }
 .item-card:last-child { border-bottom: none; }
@@ -78,14 +81,13 @@ button.primary-action[disabled] {
 .modal-header .ui-modal-title { margin-bottom: 0; }
 .close-btn { font-size: 40rpx; color: #8a7d71; padding: 0 8rpx; }
 .modal-option { padding: 24rpx 0; border-bottom: 1rpx solid #eee7dd; font-size: 28rpx; }
-.modal-input { width: 100%; height: 80rpx; padding: 0 22rpx; border-radius: 20rpx; background: #f2eee8; box-sizing: border-box; margin-bottom: 18rpx; }
 
 .results-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 60; background: #fffcf6; display: flex; flex-direction: column; }
 .results-head { display: flex; align-items: center; justify-content: space-between; gap: 16rpx; padding: 24rpx 38rpx 12rpx; flex-shrink: 0; }
 .back-btn { min-height: 60rpx; padding: 0 20rpx; border-radius: 30rpx; background: #f4eee5; color: #5f5147; font-size: 24rpx; font-weight: 650; display: inline-flex; align-items: center; }
 .back-btn::after { border: none; }
 .results-title { flex: 1; text-align: center; font-size: 32rpx; font-weight: 750; }
-.results-scroll { flex: 1; min-height: 0; padding: 0 38rpx 40rpx; box-sizing: border-box; }
+.results-scroll { flex: 1; height: 0; min-height: 0; padding: 0 38rpx 40rpx; box-sizing: border-box; }
 .results-summary { padding-top: 12rpx; }
 .selected-tags { display: flex; flex-wrap: wrap; gap: 8rpx; margin: 10rpx 0; }
 .notice { padding: 16rpx 20rpx; border-radius: 24rpx; background: #f6f1e8; color: #6d5c4d; font-size: 22rpx; line-height: 1.55; }
@@ -101,7 +103,9 @@ button.primary-action[disabled] {
 .match-miss { display: block; font-size: 22rpx; color: #b5391c; margin-top: 4rpx; }
 
 @media (max-width: 365px) {
-  .inventory-page { padding-left: 24rpx; padding-right: 24rpx; }
+  .inventory-page { padding-left: 24rpx; padding-right: 24rpx; padding-bottom: calc(24rpx + env(safe-area-inset-bottom)); }
+  .inventory-page.has-cook-footer { padding-bottom: calc(180rpx + env(safe-area-inset-bottom)); }
+  .inventory-page.has-selection-bar { padding-bottom: calc(210rpx + env(safe-area-inset-bottom)); }
   .cook-footer, .bottom-bar { padding-left: 24rpx; padding-right: 24rpx; }
   .results-head, .results-scroll { padding-left: 24rpx; padding-right: 24rpx; }
 }

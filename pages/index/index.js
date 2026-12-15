@@ -4,6 +4,7 @@ const location = require('../../services/location');
 const outing = require('../../services/outing-session');
 const turntableSettings = require('../../services/turntable-settings');
 const storeFavorites = require('../../services/store-favorites');
+const shoppingListService = require('../../services/shopping-list');
 const { greeting, artwork, stockInfo, expiry, summary, card } = require('./home');
 
 function toast(title) {
@@ -30,6 +31,7 @@ Page({
         sheet: '', draftTags: [], draftCuisine: 'all', keyword: '', rows: [], more: false,
         stockSize: 0, urgentLabel: '', useCount: 0, expired: 0, urgentCount: 0,
         unknownDate: 0, unknownQuantity: 0,
+        shoppingPending: 0, shoppingPurchased: 0,
         place: '', locating: false, locationError: '', outSource: 'food'
     },
 
@@ -75,6 +77,7 @@ Page({
             history: history.map(r => ({ id: r.id || '', title: r.title, art: artwork(r.title) }))
         });
         this.refreshStock();
+        this.refreshShopping();
         if (this.data.sheet === 'list' || this.data.sheet === 'search') {
             if (!this.data.stockSize) this.setData({ match: 0 });
             this.loadList();
@@ -159,6 +162,24 @@ Page({
             this.places = outing.getActiveCandidates('food');
         }
         this.setData({ outSource: 'food', place: '', locationError: '', locating: false });
+    },
+
+    refreshShopping() {
+        try {
+            this.setData({
+                shoppingPending: shoppingListService.getPendingCount(),
+                shoppingPurchased: shoppingListService.getPurchasedCount()
+            });
+        } catch (err) {
+            console.warn('购物清单待办读取失败', err && (err.message || err.errMsg));
+        }
+    },
+
+    shopping() {
+        wx.navigateTo({
+            url: '/pages/shopping/shopping',
+            fail: () => toast('无法打开购物清单')
+        });
     },
 
     refreshStock() {

@@ -41,9 +41,12 @@
       <view wx:if="{{item.quantityMode === 'exact'}}" class="draft-row">
         <text class="field-label">数量</text>
         <input class="draft-input" type="digit" value="{{item.quantity}}" data-index="{{idx}}" bindinput="onQuantityInput" placeholder="数量"/>
-        <picker class="draft-picker" mode="selector" range="{{units}}" value="{{item.unitIndex}}" data-index="{{idx}}" bindchange="onUnitChange">
-          <view class="picker-value">{{item.unit || '单位'}} ▾</view>
-        </picker>
+      </view>
+      <view wx:if="{{item.quantityMode === 'exact'}}" class="option-block">
+        <text class="option-label">单位</text>
+        <view class="option-grid">
+          <button wx:for="{{item.unitOptions}}" wx:for-item="unitOption" wx:key="value" class="option-chip {{item.unit === unitOption.value ? 'active' : ''}}" data-index="{{idx}}" data-unit="{{unitOption.value}}" bindtap="onSelectUnit">{{unitOption.label}}</button>
+        </view>
       </view>
 
       <view wx:if="{{item.quantityMode === 'presence'}}" class="draft-row">
@@ -58,20 +61,41 @@
 
       <view class="draft-row">
         <text class="field-label">过期时间</text>
-        <picker class="draft-picker flex1" mode="date" value="{{item.date}}" start="{{today}}" data-index="{{idx}}" bindchange="onDateChange">
-          <view class="picker-value">{{item.date}} ▾</view>
-        </picker>
+        <button class="date-trigger {{datePickerIndex === idx ? 'open' : ''}}" data-index="{{idx}}" bindtap="onToggleDatePicker">
+          <text class="date-trigger-text">{{item.date}}</text>
+          <text class="date-arrow">▾</text>
+        </button>
+      </view>
+      <view wx:if="{{datePickerIndex === idx}}" class="date-panel">
+        <picker-view class="date-picker-view" indicator-style="height: 88rpx;" value="{{datePickerValue}}" bindchange="onDatePickerChange">
+          <picker-view-column>
+            <view wx:for="{{dateYearOptions}}" wx:for-item="option" wx:key="*this" class="date-picker-item">{{option}}</view>
+          </picker-view-column>
+          <picker-view-column>
+            <view wx:for="{{dateMonthOptions}}" wx:for-item="option" wx:key="*this" class="date-picker-item">{{option}}</view>
+          </picker-view-column>
+          <picker-view-column>
+            <view wx:for="{{dateDayOptions}}" wx:for-item="option" wx:key="*this" class="date-picker-item">{{option}}</view>
+          </picker-view-column>
+        </picker-view>
+        <view class="date-panel-foot">
+          <text class="ui-muted">{{item.dateEstimated ? '按名称估算，请确认' : '已手动确认'}}</text>
+          <button class="date-done-btn" bindtap="onCloseDatePicker">完成</button>
+        </view>
       </view>
 
-      <view class="draft-row">
-        <text class="field-label">分类</text>
-        <picker class="draft-picker flex1" mode="selector" range="{{categories}}" value="{{item.categoryIndex}}" data-index="{{idx}}" bindchange="onCategoryChange">
-          <view class="picker-value">{{item.categoryIcon}} {{item.category}} ▾</view>
-        </picker>
-        <text class="field-label small-label">位置</text>
-        <picker class="draft-picker flex1" mode="selector" range="{{locationNames}}" value="{{item.locationIndex}}" data-index="{{idx}}" bindchange="onLocationChange">
-          <view class="picker-value">{{locationNames[item.locationIndex]}} ▾</view>
-        </picker>
+      <view class="option-block">
+        <text class="option-label">分类</text>
+        <view class="option-grid">
+          <button wx:for="{{categoryOptions}}" wx:for-item="cat" wx:key="name" class="option-chip {{item.category === cat.name ? 'active' : ''}}" data-index="{{idx}}" data-category="{{cat.name}}" bindtap="onSelectCategory">{{cat.icon}} {{cat.name}}</button>
+        </view>
+      </view>
+
+      <view class="option-block">
+        <text class="option-label">存放位置</text>
+        <view class="option-grid location-grid">
+          <button wx:for="{{locations}}" wx:for-item="loc" wx:key="id" class="option-chip location-chip {{item.location === loc.id ? 'active' : ''}}" data-index="{{idx}}" data-location="{{loc.id}}" bindtap="onSelectLocation">{{loc.name}}</button>
+        </view>
       </view>
 
       <view wx:for="{{item.confirmReasons}}" wx:for-item="reason" wx:key="*this" class="draft-warning">{{reason}}</view>

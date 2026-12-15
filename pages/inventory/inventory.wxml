@@ -1,5 +1,5 @@
 <!--pages/inventory/inventory.wxml-->
-<view class="ui-page inventory-page">
+<view class="ui-page inventory-page {{mode === 'cook' ? 'has-cook-footer' : ''}} {{mode === 'manage' && isSelectionMode ? 'has-selection-bar' : ''}}">
   <view class="page-head">
     <view>
       <text class="ui-page-title">我的冰箱</text>
@@ -35,7 +35,7 @@
     <button wx:if="{{cookSelectedCount}}" class="link-btn" bindtap="clearCookSelection">清空</button>
   </view>
 
-  <scroll-view scroll-y class="inventory-list" bindscroll="onInventoryScroll" style="padding-bottom: {{mode === 'cook' ? '150rpx' : (isSelectionMode ? '170rpx' : '120rpx')}}">
+  <view class="inventory-list">
     <view wx:if="{{items.length === 0}}" class="ui-empty">
       <text class="ui-empty-icon">🧺</text>
       <text class="ui-empty-title">当前分类下没有食材</text>
@@ -71,7 +71,7 @@
         <button wx:if="{{mode === 'manage' && !isSelectionMode}}" class="delete-btn" data-id="{{item.id}}" catchtap="onDeleteTap">删除</button>
       </view>
     </view>
-  </scroll-view>
+  </view>
 
   <view wx:if="{{mode === 'cook'}}" class="cook-footer">
     <view class="footer-info">
@@ -114,10 +114,6 @@
         <picker mode="date" bindchange="confirmBatchEditDate">
           <button class="ui-btn ui-btn-ghost">选择新日期</button>
         </picker>
-      </view>
-      <view wx:if="{{batchEditType === 3}}">
-        <input type="number" placeholder="输入新数量" bindinput="onBatchQuantityInput" class="modal-input"/>
-        <button class="ui-btn ui-btn-primary" bindtap="confirmBatchEditQuantity">确定</button>
       </view>
     </view>
   </view>

@@ -296,6 +296,116 @@ test('库存页区分管理与选食材做菜，过期/零数量/未知项不可
     assert.equal(page.data.manageSelectedCount, 0);
 });
 
+test('添加与复核页的单位、分类、位置、日期均使用页内选项与页内日期选择', () => {
+    inventory.items = [];
+    app.globalData = {};
+    const addPage = createPage(addConfig);
+    addPage.onLoad({});
+    addPage.onSelectMethod({ currentTarget: { dataset: { method: 'manual' } } });
+    addPage.onNameInput({ detail: { value: '鸡蛋' } });
+    addPage.onQuantityInput({ detail: { value: '6' } });
+    addPage.selectUnit({ currentTarget: { dataset: { index: 8 } } });
+    addPage.selectCategory({ currentTarget: { dataset: { index: 2 } } });
+    addPage.selectLocation({ currentTarget: { dataset: { index: 2 } } });
+    assert.equal(addPage.data.units[addPage.data.unitIndex], '盒');
+    assert.ok(addPage.data.unitLabels.includes('G') && addPage.data.unitLabels.includes('KG') && addPage.data.unitLabels.includes('ML') && addPage.data.unitLabels.includes('L'));
+    assert.equal(addPage.data.categories[addPage.data.categoryIndex].name, '水果');
+    assert.equal(addPage.data.locations[addPage.data.locationIndex].id, 'room');
+    addPage.onToggleDatePicker();
+    assert.equal(addPage.data.datePickerOpen, true);
+    assert.equal(addPage.data.dateYearOptions.length >= 5, true);
+    addPage.onDatePickerChange({ detail: { value: addPage.data.datePickerValue } });
+    assert.equal(addPage.data.dateEstimated, false);
+    addPage.onCloseDatePicker();
+    assert.equal(addPage.data.datePickerOpen, false);
+
+    app.globalData.reviewDrafts = draftService.buildDrafts(['鸡蛋6个'], '多行文本');
+    app.globalData.reviewSource = '多行文本';
+    store.inventory_data = [];
+    const reviewPage = createPage(ocrConfig);
+    reviewPage.onLoad({ location: 'fridge_cold' });
+    assert.equal(reviewPage.data.drafts.length, 1);
+    assert.equal(reviewPage.data.datePickerIndex, -1);
+    assert.equal(reviewPage.data.drafts[0].unitOptions.find(option => option.value === 'g').label, 'G');
+    reviewPage.onSelectUnit({ currentTarget: { dataset: { index: 0, unit: '盒' } } });
+    reviewPage.onSelectCategory({ currentTarget: { dataset: { index: 0, category: '肉类' } } });
+    reviewPage.onSelectLocation({ currentTarget: { dataset: { index: 0, location: 'room' } } });
+    assert.equal(reviewPage.data.drafts[0].unit, '盒');
+    assert.equal(reviewPage.data.drafts[0].category, '肉类');
+    assert.equal(reviewPage.data.drafts[0].location, 'room');
+    reviewPage.onToggleDatePicker({ currentTarget: { dataset: { index: 0 } } });
+    assert.equal(reviewPage.data.datePickerIndex, 0);
+    assert.equal(Array.isArray(reviewPage.data.datePickerValue), true);
+    const nextValue = reviewPage.data.datePickerValue.slice();
+    nextValue[2] = 0;
+    reviewPage.onDatePickerChange({ detail: { value: nextValue } });
+    assert.equal(reviewPage.data.drafts[0].dateEstimated, false);
+    assert.match(reviewPage.data.drafts[0].date, /-01$/);
+    reviewPage.onCloseDatePicker();
+    assert.equal(reviewPage.data.datePickerIndex, -1);
+});
+
+test('库存批量编辑不再提供数量修改，保留分类、位置和日期', () => {
+    inventory.items = [stockItem('番茄', 2), stockItem('姜', 3, { quantityMode: 'presence', quantity: null, unit: '' })];
+    const page = createPage(inventoryConfig);
+    page.scrollTop = 0;
+    page.onLoad();
+    page.manageSelected = new Set(['inv_番茄', 'inv_姜']);
+    let sheetItems = null;
+    global.wx.showActionSheet = options => { sheetItems = options.itemList.slice(); };
+    page.onBatchEdit();
+    assert.deepEqual(sheetItems, ['修改分类', '修改位置', '修改过期时间']);
+    assert.equal(sheetItems.includes('修改数量'), false);
+    assert.equal(typeof page.confirmBatchEditQuantity, 'undefined');
+    assert.equal(typeof page.onBatchQuantityInput, 'undefined');
+
+    // 批量修改分类/位置仍可用，并保留“只记有无”的数量模式。
+    page.handleBatchEdit(1, ['inv_番茄', 'inv_姜']);
+    page.confirmBatchEdit({ currentTarget: { dataset: { value: { id: 'fridge_freeze' } } } });
+    assert.equal(inventory.getItems().every(item => item.location === 'fridge_freeze'), true);
+    const ginger = inventory.getItems().find(item => item.name === '姜');
+    assert.equal(ginger.quantityMode, 'presence');
+    assert.equal(ginger.quantity, null);
+});
+
+test('库存页悬浮按钮在连续小幅滚动时累计距离隐藏，向上滚动恢复', () => {
+    inventory.items = [stockItem('番茄', 2), stockItem('鸡蛋', 3), stockItem('葱', 4)];
+    const page = createPage(inventoryConfig);
+    page.cookSelected = new Set();
+    page.manageSelected = new Set();
+    page.scrollTop = 0;
+    page.onLoad();
+    assert.equal(page.data.fabVisible, true);
+
+    // 模拟触控板/平滑滚动：每次事件位移很小，但累计超过阈值后应隐藏。
+    [5, 10, 15, 20, 24, 28, 33].forEach(top => {
+        page.onInventoryScroll({ detail: { scrollTop: top } });
+    });
+    assert.equal(page.data.fabVisible, false);
+    // 继续向下滚动保持隐藏。
+    page.onInventoryScroll({ detail: { scrollTop: 40 } });
+    assert.equal(page.data.fabVisible, false);
+    // 向上累计超过阈值后恢复。
+    [38, 35, 32, 29, 26, 23, 20].forEach(top => {
+        page.onInventoryScroll({ detail: { scrollTop: top } });
+    });
+    assert.equal(page.data.fabVisible, true);
+    // 回到顶部附近也一定可见。
+    page.onInventoryScroll({ detail: { scrollTop: 120 } });
+    assert.equal(page.data.fabVisible, false);
+    page.onInventoryScroll({ detail: { scrollTop: 10 } });
+    assert.equal(page.data.fabVisible, true);
+
+    // 页面级滚动同样驱动悬浮按钮显隐，并记录恢复位置。
+    page.onPageScroll({ scrollTop: 100 });
+    assert.equal(page.data.fabVisible, false);
+    assert.equal(page.scrollTop, 100);
+    page.onPageScroll({ scrollTop: 40 });
+    assert.equal(page.data.fabVisible, true);
+    page.onPageScroll({ scrollTop: 10 });
+    assert.equal(page.data.fabVisible, true);
+});
+
 test('添加页多行文本解析后进入统一草稿复核，小票失败可保留已确认草稿', () => {
     store.inventory_data = [];
     inventory.items = [];

@@ -3,37 +3,158 @@
   <view class="page-head">
     <view>
       <text class="ui-page-title">购物清单</text>
-      <view class="ui-muted head-sub">待购 {{uncheckedCount}} 样 · 共 {{items.length}} 样</view>
+      <view class="ui-muted head-sub">待购 {{counts.pending}} 样 · 已购待处理 {{counts.purchased}} 项 · 共 {{counts.total}} 项</view>
     </view>
-    <button wx:if="{{items.length}}" class="ui-btn ui-btn-ghost ui-btn-small" bindtap="onClearChecked">清除已购</button>
+    <button wx:if="{{counts.processed + counts.skipped}}" class="ui-btn ui-btn-ghost ui-btn-small clear-btn" bindtap="onClearCompleted">清理已处理</button>
   </view>
 
-  <view class="note-card info">本轮待购与来源合并已接通；勾选已购只改变清单状态，不会自动入库，入库流程在第 4 轮实现。</view>
+  <view wx:if="{{banner}}" class="ui-banner ui-banner-{{banner.type}}">{{banner.text}}</view>
 
-  <view wx:if="{{items.length}}" class="shopping-list">
-    <view class="shopping-row {{item.checked ? 'checked' : ''}}" wx:for="{{items}}" wx:key="id">
-      <button class="shopping-check {{item.checked ? 'checked' : ''}}" data-id="{{item.id}}" bindtap="onToggleCheck" aria-label="{{item.checked ? '标记为未购' : '标记为已购'}}">{{item.checked ? '✓' : ''}}</button>
-      <view class="shopping-main">
-        <view class="shopping-name-line">
-          <text class="shopping-name">{{item.name}}</text>
-          <text wx:if="{{item.amountText}}" class="shopping-amount">{{item.amountText}}</text>
-        </view>
-        <view class="source-row">
-          <text class="ui-muted">来自：</text>
-          <block wx:if="{{item.recipes.length}}">
-            <text class="ui-tag ui-tag-blue" wx:for="{{item.recipes}}" wx:for-item="recipeName" wx:key="*this">{{recipeName}}</text>
-          </block>
-          <text wx:elif="{{item.checked}}" class="ui-muted">已购待处理（不自动入库）</text>
-          <text wx:else class="ui-muted">自由添加</text>
-        </view>
-      </view>
-      <button class="remove-btn" data-id="{{item.id}}" bindtap="onRemove">×</button>
+  <view wx:if="{{recoverable}}" class="ui-banner ui-banner-error">
+    <text>{{recoverable.text}}</text>
+    <view class="ui-banner-actions">
+      <button class="ui-banner-action" bindtap="onContinueOperation">{{recoverable.actionLabel}}</button>
     </view>
   </view>
 
-  <view wx:else class="ui-empty">
+  <view class="note-card info">勾选已买只进入「已购待处理」，不会自动写入库存；确认复核后才新增库存。已处理记录不能通过取消勾选回退库存。</view>
+
+  <view wx:if="{{items.length === 0}}" class="ui-empty">
     <text class="ui-empty-icon">🛒</text>
     <text class="ui-empty-title">购物清单是空的</text>
-    <text class="ui-empty-hint">在菜谱详情页选择缺少的食材，再批量加入清单。</text>
+    <text class="ui-empty-hint">在菜谱详情页选择缺少的食材，或点击下方“自由添加食材”。</text>
+  </view>
+
+  <block wx:else>
+    <view wx:if="{{pendingItems.length}}" class="group">
+      <view class="group-head">
+        <text class="ui-section-title">待购（{{pendingItems.length}}）</text>
+        <text class="ui-muted group-hint">勾选已买后变为已购待处理</text>
+      </view>
+      <view class="shopping-row" wx:for="{{pendingItems}}" wx:key="id">
+        <button class="shopping-check" data-id="{{item.id}}" bindtap="onToggleCheck" aria-label="标记为已购"></button>
+        <view class="shopping-main">
+          <view class="shopping-name-line">
+            <text class="shopping-name">{{item.name}}</text>
+            <text wx:if="{{item.amountText}}" class="shopping-amount">{{item.amountText}}</text>
+          </view>
+          <view class="tag-row">
+            <block wx:if="{{item.recipes.length}}">
+              <text class="ui-tag ui-tag-blue" wx:for="{{item.recipes}}" wx:for-item="recipeName" wx:key="*this">{{recipeName}}</text>
+            </block>
+            <text wx:else class="ui-tag">自由添加</text>
+            <text wx:if="{{item.isLegacy}}" class="ui-tag ui-tag-warn">旧数据</text>
+          </view>
+        </view>
+        <button class="remove-btn" data-id="{{item.id}}" bindtap="onRemove" aria-label="删除{{item.name}}">×</button>
+      </view>
+    </view>
+
+    <button class="add-free-btn" bindtap="onAddFree">＋ 自由添加食材</button>
+
+    <view wx:if="{{purchasedItems.length}}" class="group">
+      <view class="group-head">
+        <text class="ui-section-title">已购待处理（{{purchasedItems.length}}）</text>
+        <text class="ui-muted group-hint">复核确认后才写入库存</text>
+      </view>
+      <view class="shopping-row" wx:for="{{purchasedItems}}" wx:key="id">
+        <button class="shopping-check checked" data-id="{{item.id}}" bindtap="onToggleCheck" aria-label="取消已购">✓</button>
+        <view class="shopping-main">
+          <view class="shopping-name-line">
+            <text class="shopping-name">{{item.name}}</text>
+            <text wx:if="{{item.amountText}}" class="shopping-amount">{{item.amountText}}</text>
+          </view>
+          <view class="tag-row">
+            <block wx:if="{{item.recipes.length}}">
+              <text class="ui-tag ui-tag-blue" wx:for="{{item.recipes}}" wx:for-item="recipeName" wx:key="*this">{{recipeName}}</text>
+            </block>
+            <text wx:else class="ui-tag">自由添加</text>
+            <text wx:if="{{item.isLegacy}}" class="ui-tag ui-tag-warn">旧数据</text>
+            <text class="ui-tag ui-tag-orange">已购待处理</text>
+          </view>
+          <view class="item-meta">{{item.metaText}}</view>
+        </view>
+        <button class="remove-btn" data-id="{{item.id}}" bindtap="onRemove" aria-label="删除{{item.name}}">×</button>
+      </view>
+    </view>
+
+    <view wx:if="{{processedItems.length}}" class="group">
+      <view class="group-head">
+        <text class="ui-section-title">已入库（{{processedItems.length}}）</text>
+        <text class="ui-muted group-hint">库存已有对应食材</text>
+      </view>
+      <view class="shopping-row processed" wx:for="{{processedItems}}" wx:key="id">
+        <view class="shopping-check-static done">✓</view>
+        <view class="shopping-main">
+          <view class="shopping-name-line">
+            <text class="shopping-name done-name">{{item.name}}</text>
+            <text wx:if="{{item.amountText}}" class="shopping-amount">{{item.amountText}}</text>
+          </view>
+          <view class="tag-row">
+            <block wx:if="{{item.recipes.length}}">
+              <text class="ui-tag ui-tag-blue" wx:for="{{item.recipes}}" wx:for-item="recipeName" wx:key="*this">{{recipeName}}</text>
+            </block>
+            <text wx:else class="ui-tag">自由添加</text>
+            <text wx:if="{{item.isLegacy}}" class="ui-tag ui-tag-warn">旧数据</text>
+            <text class="ui-tag ui-tag-green">已入库</text>
+          </view>
+          <view class="item-meta">{{item.metaText}}</view>
+        </view>
+        <button class="remove-btn" data-id="{{item.id}}" bindtap="onRemove" aria-label="删除{{item.name}}">×</button>
+      </view>
+    </view>
+
+    <view wx:if="{{skippedItems.length}}" class="group">
+      <view class="group-head">
+        <text class="ui-section-title">无需入库（{{skippedItems.length}}）</text>
+        <text class="ui-muted group-hint">非食材等仅保留清单记录</text>
+      </view>
+      <view class="shopping-row skipped" wx:for="{{skippedItems}}" wx:key="id">
+        <view class="shopping-check-static">–</view>
+        <view class="shopping-main">
+          <view class="shopping-name-line">
+            <text class="shopping-name skipped-name">{{item.name}}</text>
+            <text wx:if="{{item.amountText}}" class="shopping-amount">{{item.amountText}}</text>
+          </view>
+          <view class="tag-row">
+            <block wx:if="{{item.recipes.length}}">
+              <text class="ui-tag ui-tag-blue" wx:for="{{item.recipes}}" wx:for-item="recipeName" wx:key="*this">{{recipeName}}</text>
+            </block>
+            <text wx:else class="ui-tag">自由添加</text>
+            <text wx:if="{{item.isLegacy}}" class="ui-tag ui-tag-warn">旧数据</text>
+            <text class="ui-tag">无需入库</text>
+          </view>
+          <view class="item-meta">{{item.metaText}}</view>
+        </view>
+        <button class="remove-btn" data-id="{{item.id}}" bindtap="onRemove" aria-label="删除{{item.name}}">×</button>
+      </view>
+    </view>
+  </block>
+
+  <view class="review-footer ui-safe-bottom">
+    <view class="footer-info">
+      <text class="footer-title">{{counts.purchased ? '已购待处理 ' + counts.purchased + ' 项' : '待购 ' + counts.pending + ' 样'}}</text>
+      <text class="footer-sub">{{counts.purchased ? '确认复核后才改变库存' : '勾选已买食材后可统一复核入库'}}</text>
+    </view>
+    <button class="ui-btn ui-btn-primary review-btn" disabled="{{counts.purchased === 0}}" bindtap="onOpenReview">统一复核入库（{{counts.purchased}}）</button>
+  </view>
+
+  <view wx:if="{{showAddSheet}}" class="ui-modal-mask" bindtap="onCloseAdd">
+    <view class="ui-modal-panel add-panel" catchtap="stopPropagation">
+      <text class="ui-modal-title">自由添加食材</text>
+      <view class="ui-modal-text">不需要来源菜谱；相同名称且单位兼容的待购项会合并，单位冲突保留独立行。</view>
+      <input class="sheet-input" value="{{addName}}" bindinput="onAddNameInput" placeholder="例如：牛奶"/>
+      <view class="sheet-row">
+        <input class="sheet-input flex1" type="digit" value="{{addAmount}}" bindinput="onAddAmountInput" placeholder="数量（可不填）"/>
+      </view>
+      <view class="sheet-unit-label">单位</view>
+      <view class="sheet-units">
+        <button wx:for="{{addUnitLabels}}" wx:key="*this" class="unit-chip {{addUnitIndex === index ? 'active' : ''}}" data-index="{{index}}" bindtap="onAddUnitSelect">{{item}}</button>
+      </view>
+      <view class="sheet-actions">
+        <button class="ui-btn ui-btn-ghost" bindtap="onCloseAdd">取消</button>
+        <button class="ui-btn ui-btn-primary" bindtap="onSubmitAdd">加入待购</button>
+      </view>
+    </view>
   </view>
 </view>

@@ -1,6 +1,8 @@
 // pages/add-item/index.js
 const inventoryService = require('../../services/inventory');
 const inventoryDraft = require('../../services/inventory-draft');
+const { buildDatePickerState, dateFromPickerValue } = require('../../utils/date-picker');
+const { displayUnit, unitLabelOptions } = require('../../utils/units');
 
 function pad2(value) { return String(value).padStart(2, '0'); }
 function localDate(date) {
@@ -17,6 +19,7 @@ Page({
         quantityMode: 'exact',
         quantity: '',
         units: ['个', '斤', 'kg', 'g', 'ml', 'l', '包', '瓶', '盒', '袋'],
+        unitLabels: unitLabelOptions(['个', '斤', 'kg', 'g', 'ml', 'l', '包', '瓶', '盒', '袋']),
         unitIndex: 0,
         categories: [
             { id: 'vegetable', name: '蔬菜', icon: '🥬' },
@@ -39,9 +42,11 @@ Page({
         dateEstimated: false,
         editId: null,
         isRecent: false,
-        isCategoryDropdownOpen: false,
-        isUnitDropdownOpen: false,
-        isLocationDropdownOpen: false
+        datePickerOpen: false,
+        dateYearOptions: [],
+        dateMonthOptions: [],
+        dateDayOptions: [],
+        datePickerValue: []
     },
 
     onLoad(options) {
@@ -142,7 +147,8 @@ Page({
                 dateEstimated: false,
                 unitIndex: 0,
                 categoryIndex: 6,
-                locationIndex: 0
+                locationIndex: 0,
+                datePickerOpen: false
             });
             wx.setNavigationBarTitle({ title: '手动录入' });
             return;
@@ -169,7 +175,7 @@ Page({
                     icon: item.categoryIcon || '🥬',
                     quantityText: item.quantityMode === 'presence'
                         ? '有 · 数量未记录'
-                        : `${item.quantity !== undefined && item.quantity !== null ? item.quantity : '数量未知'}${item.unit ? ' ' + item.unit : ''}`
+                        : `${item.quantity !== undefined && item.quantity !== null ? item.quantity : '数量未知'}${item.unit ? ' ' + displayUnit(item.unit) : ''}`
                 }));
             this.setData({ mode: 'recent', recentItems, fromEntry: true });
             wx.setNavigationBarTitle({ title: '最近添加' });
@@ -206,7 +212,8 @@ Page({
             locationIndex: locIndex >= 0 ? locIndex : 0,
             categoryIndex: catIndex >= 0 ? catIndex : 0,
             date: dateStr,
-            dateEstimated: false
+            dateEstimated: false,
+            datePickerOpen: false
         });
         wx.setNavigationBarTitle({ title: '最近添加' });
     },
@@ -216,7 +223,7 @@ Page({
             wx.navigateBack();
             return;
         }
-        this.setData({ mode: 'entry', fromEntry: false, isRecent: false, editId: null });
+        this.setData({ mode: 'entry', fromEntry: false, isRecent: false, editId: null, datePickerOpen: false });
         wx.setNavigationBarTitle({ title: '添加食材' });
     },
 
@@ -235,7 +242,7 @@ Page({
         const days = inventoryService.autoDetectShelfLife(name);
         const date = new Date();
         date.setDate(date.getDate() + days);
-        this.setData({ date: localDate(date), dateEstimated: true });
+        this.setData({ date: localDate(date), dateEstimated: true, datePickerOpen: false });
         wx.showToast({
             title: `已自动推算保质期: ${days}天`,
             icon: 'none',
@@ -273,38 +280,41 @@ Page({
         this.setData({ quantity: e.detail.value });
     },
 
-    toggleUnitDropdown() {
-        this.setData({ isUnitDropdownOpen: !this.data.isUnitDropdownOpen });
-    },
-    closeUnitDropdown() {
-        this.setData({ isUnitDropdownOpen: false });
-    },
     selectUnit(e) {
-        this.setData({ unitIndex: e.currentTarget.dataset.index, isUnitDropdownOpen: false });
+        this.setData({ unitIndex: Number(e.currentTarget.dataset.index) });
     },
 
-    toggleCategoryDropdown() {
-        this.setData({ isCategoryDropdownOpen: !this.data.isCategoryDropdownOpen });
-    },
-    closeCategoryDropdown() {
-        this.setData({ isCategoryDropdownOpen: false });
-    },
     selectCategory(e) {
-        this.setData({ categoryIndex: e.currentTarget.dataset.index, isCategoryDropdownOpen: false });
+        this.setData({ categoryIndex: Number(e.currentTarget.dataset.index) });
     },
 
-    toggleLocationDropdown() {
-        this.setData({ isLocationDropdownOpen: !this.data.isLocationDropdownOpen });
-    },
-    closeLocationDropdown() {
-        this.setData({ isLocationDropdownOpen: false });
-    },
     selectLocation(e) {
-        this.setData({ locationIndex: e.currentTarget.dataset.index, isLocationDropdownOpen: false });
+        this.setData({ locationIndex: Number(e.currentTarget.dataset.index) });
     },
 
-    onDateChange(e) {
-        this.setData({ date: e.detail.value, dateEstimated: false });
+    onToggleDatePicker() {
+        if (this.data.datePickerOpen) {
+            this.setData({ datePickerOpen: false });
+            return;
+        }
+        const state = buildDatePickerState(this.data.date);
+        this.setData({ datePickerOpen: true, ...state });
+    },
+
+    onDatePickerChange(e) {
+        const next = dateFromPickerValue(this.data, e.detail.value);
+        this.setData({
+            date: next.date,
+            dateEstimated: false,
+            dateYearOptions: next.dateYearOptions,
+            dateMonthOptions: next.dateMonthOptions,
+            dateDayOptions: next.dateDayOptions,
+            datePickerValue: next.datePickerValue
+        });
+    },
+
+    onCloseDatePicker() {
+        this.setData({ datePickerOpen: false });
     },
 
     onSave() {
