@@ -1,70 +1,189 @@
 <!--pages/recipe-detail/index.wxml-->
-<view class="container">
-  <!-- Loading State -->
-  <view class="loading" wx:if="{{loading}}">
-    <text>加载中...</text>
-  </view>
+<view class="ui-page detail-page">
+  <block wx:if="{{cookingActive}}">
+    <view class="cook-top">
+      <button class="cook-back" bindtap="exitCooking">‹ 退出并保留进度</button>
+      <text class="cook-title">{{recipeText.title}}</text>
+    </view>
+
+    <view wx:if="{{cookingFinished}}" class="complete-card">
+      <text class="complete-icon">🎉</text>
+      <text class="complete-title">做法看完了</text>
+      <text class="complete-desc">查看步骤不会自动记为做过，也不扣减库存；实际用餐记录与库存确认在第 5 轮设计。</text>
+      <view class="complete-actions">
+        <button class="ui-btn ui-btn-ghost" bindtap="restartCooking">再看一遍</button>
+        <button class="ui-btn ui-btn-primary" bindtap="exitCooking">返回详情</button>
+      </view>
+    </view>
+
+    <block wx:else>
+      <view class="cook-body">
+        <text class="ui-muted">步骤 {{cookingStepNumber}} / {{cookingTotal}}</text>
+        <view class="progress-line">
+          <view class="progress-fill" style="width: {{cookingTotal ? cookingStepNumber / cookingTotal * 100 : 0}}%"></view>
+        </view>
+        <text class="step-kicker">STEP {{cookingStepNumber}}</text>
+        <view class="step-text">{{cookingStep}}</view>
+        <view class="step-dots">
+          <view wx:for="{{cookingDots}}" wx:key="id" class="step-dot {{item.done ? 'done' : (item.current ? 'current' : '')}}"></view>
+        </view>
+        <view wx:if="{{isInstant}}" class="note-card info">速食按包装说明处理；退出后返回详情可继续当前步骤。</view>
+      </view>
+      <view class="cook-nav ui-safe-bottom">
+        <button class="ui-btn ui-btn-ghost cook-prev" disabled="{{cookingIndex === 0}}" bindtap="prevCookingStep">上一步</button>
+        <button class="ui-btn ui-btn-primary cook-next" bindtap="nextCookingStep">{{cookingIndex === cookingTotal - 1 ? '完成这一餐' : '下一步'}}</button>
+      </view>
+    </block>
+  </block>
 
   <block wx:else>
-    <!-- Header -->
-    <view class="header">
-      <view class="title-section">
-        <text class="title">{{recipe.title}}</text>
-        <view class="tags" wx:if="{{recipe.tags && recipe.tags.length > 0}}">
-          <text class="tag" wx:for="{{recipe.tags}}" wx:key="*this">{{item}}</text>
-        </view>
-      </view>
-      <view class="difficulty" wx:if="{{recipe.difficulty}}">
-        难度: <text wx:for="{{recipe.difficulty}}" wx:key="*this">⭐</text>
-      </view>
-      <view class="meta-info">
-        <text wx:if="{{recipe.time}}" class="meta-item">⏱️ {{recipe.time}}分钟</text>
-        <text wx:if="{{recipe.calories}}" class="meta-item">🔥 {{recipe.calories}}卡</text>
-      </view>
-    </view>
+    <view wx:if="{{loading}}" class="loading">加载中...</view>
 
-    <!-- Ingredients -->
-    <view class="section">
-      <view class="section-title">食材清单</view>
-      <view class="ingredient-list" wx:if="{{ingredientsStatus.length > 0}}">
-        <view class="ingredient-item" wx:for="{{ingredientsStatus}}" wx:key="name">
-          <text class="ing-name">{{item.name}}</text>
-          <view class="ing-status {{item.has ? 'has' : 'missing'}}">
-            <text wx:if="{{item.has}}">✅ 有</text>
-            <text wx:else>❌ 缺</text>
+    <block wx:else>
+      <view class="detail-scroll">
+        <view class="detail-top">
+          <view class="title-block">
+            <text class="ui-page-title food-title">{{recipeText.title}}</text>
+            <view class="tags" wx:if="{{recipeText.tags && recipeText.tags.length}}">
+              <text class="ui-tag" wx:for="{{recipeText.tags}}" wx:key="*this">{{item}}</text>
+            </view>
+          </view>
+          <button class="fav-btn {{isFavorite ? 'active' : ''}}" bindtap="onToggleFavorite" aria-label="{{isFavorite ? '取消收藏' : '收藏'}}">
+            <image class="fav-icon" src="/assets/home/{{isFavorite ? 'liked' : 'heart'}}.png"/>
+          </button>
+        </view>
+
+        <view wx:if="{{banner}}" class="ui-banner ui-banner-{{banner.type}}">
+          <text>{{banner.text}}</text>
+          <view wx:if="{{banner.actions}}" class="ui-banner-actions">
+            <button class="ui-banner-action" bindtap="goShopping">去购物清单</button>
+            <button class="ui-banner-action" bindtap="continueReading">继续看做法</button>
           </view>
         </view>
-      </view>
-      <view class="empty-hint" wx:else>
-        <text>暂无食材信息</text>
-      </view>
-      <button class="btn-shopping" wx:if="{{missingCount > 0}}" bindtap="onAddShoppingList">
-        将 {{missingCount}} 样缺失食材加入清单
-      </button>
-    </view>
 
-    <!-- Steps -->
-    <view class="section-full-width">
-      <view class="section-title">烹饪步骤</view>
-      <view class="step-list" wx:if="{{recipe.steps && recipe.steps.length > 0}}">
-        <view class="step-item" wx:for="{{recipe.steps}}" wx:key="index">
-          <view class="step-num">{{index + 1}}</view>
-          <text class="step-text">{{item.text}}</text>
+        <view class="hero ui-card">
+          <view class="dish-art">{{recipeText.art}}</view>
+          <view class="card-pad">
+            <view class="meta-line">
+              <text wx:if="{{recipeText.time}}">{{recipeText.time}}</text>
+              <text wx:if="{{recipeText.time}}"> · </text>
+              <text>{{recipeText.servings}}</text>
+            </view>
+            <view wx:if="{{recipeText.note}}" class="hero-note">{{recipeText.note}}</view>
+            <view wx:if="{{isInstant}}" class="note-card info">速食说明：需要自备商品本身与冲泡条件，不推断家里已有该商品。</view>
+          </view>
         </view>
-      </view>
-      <view class="empty-hint" wx:else>
-        <text>暂无烹饪步骤</text>
-      </view>
-    </view>
 
-    <!-- Actions -->
-    <view class="action-bar">
-      <button class="btn-action {{isFavorite ? 'active' : ''}}" bindtap="onToggleFavorite">
-        {{isFavorite ? '❤️ 已收藏' : '🤍 收藏'}}
-      </button>
-      <button class="btn-action {{isCooked ? 'active' : ''}}" bindtap="onToggleCooked">
-        {{isCooked ? '🍳 做过' : '🍳 没做过'}}
-      </button>
-    </view>
+        <view class="section">
+          <view class="section-head">
+            <text class="ui-section-title">食材清单</text>
+            <text class="ui-muted">已有 {{haveItems.length}} · 还缺 {{missingItems.length}} · 需确认 {{confirmItems.length}}</text>
+          </view>
+
+          <view wx:if="{{haveItems.length}}" class="ing-list">
+            <view class="ing-row have" wx:for="{{haveItems}}" wx:key="index">
+              <view class="ing-line">
+                <view class="mark-box checked">✓</view>
+                <view class="ing-main">
+                  <view class="ing-name-line">
+                    <text class="ing-name">{{item.name}}</text>
+                    <text wx:if="{{item.manual}}" class="ui-tag ui-tag-green">本次已有</text>
+                    <text class="ing-hint">{{item.reason}}</text>
+                  </view>
+                </view>
+                <text class="ing-amount">{{item.amountText}}</text>
+              </view>
+              <view wx:if="{{item.manual}}" class="ing-actions-row">
+                <text class="ing-feedback">不改库存</text>
+                <button class="action-btn" data-index="{{item.index}}" bindtap="clearManualHave">改回还缺</button>
+              </view>
+            </view>
+          </view>
+
+          <block wx:if="{{missingItems.length}}">
+            <view class="sub-head">
+              <text class="sub-title">还缺</text>
+              <text class="ui-muted">勾选加入清单，或点“我有”标为本次已有</text>
+            </view>
+            <view class="ing-list">
+              <view class="ing-row missing {{item.selected ? '' : 'unselected'}}" wx:for="{{missingItems}}" wx:key="index">
+                <view class="ing-line">
+                  <button class="mark-btn" data-index="{{item.index}}" bindtap="toggleMissing" aria-label="{{item.selected ? '取消加入清单' : '加入购物清单'}}">
+                    <view class="mark-box {{item.selected ? 'checked' : ''}}">{{item.selected ? '✓' : ''}}</view>
+                  </button>
+                  <view class="ing-main">
+                    <view class="ing-name-line">
+                      <text class="ing-name">{{item.name}}</text>
+                      <text wx:if="{{item.inList}}" class="ui-tag ui-tag-blue">已在清单</text>
+                      <text class="ing-hint">{{item.reason}}</text>
+                    </view>
+                  </view>
+                  <text class="ing-amount">{{item.amountText}}</text>
+                </view>
+                <view class="ing-actions-row">
+                  <text class="ing-feedback">{{item.selected ? '已选加入清单' : '暂不加入清单'}}</text>
+                  <button class="action-btn" data-index="{{item.index}}" bindtap="markMissingHave">我有</button>
+                </view>
+              </view>
+            </view>
+          </block>
+
+          <block wx:if="{{confirmItems.length}}">
+            <view class="sub-head">
+              <text class="sub-title">需确认</text>
+              <text class="ui-muted">请选择“我有”或“要买”</text>
+            </view>
+            <view class="ing-list">
+              <view class="ing-row confirm" wx:for="{{confirmItems}}" wx:key="index">
+                <view class="ing-line">
+                  <view class="ing-main">
+                    <view class="ing-name-line">
+                      <text class="ing-name">{{item.name}}</text>
+                      <text wx:if="{{item.inList}}" class="ui-tag ui-tag-blue">已在清单</text>
+                      <text class="ing-hint">{{item.reason}}</text>
+                      <button class="inline-link" data-index="{{item.index}}" bindtap="goInventoryConfirm">去库存确认</button>
+                    </view>
+                  </view>
+                  <text class="ing-amount">{{item.amountText}}</text>
+                </view>
+                <view class="ing-actions-row">
+                  <text class="ing-feedback {{item.choiceHave ? 'feedback-have' : (item.choiceBuy ? 'feedback-buy' : '')}}">{{item.choiceHave ? '本次按“我有”处理，不改库存' : (item.choiceBuy ? '已选“要买”，再次点击可取消' : '请选择“我有”或“要买”')}}</text>
+                  <view class="confirm-buttons">
+                    <button class="confirm-btn {{item.choiceHave ? 'active have' : ''}}" data-index="{{item.index}}" data-choice="have" bindtap="setConfirm">我有</button>
+                    <button class="confirm-btn {{item.choiceBuy ? 'active buy' : ''}}" data-index="{{item.index}}" data-choice="buy" bindtap="setConfirm">要买</button>
+                  </view>
+                </view>
+              </view>
+            </view>
+          </block>
+
+          <view wx:if="{{!haveItems.length && !missingItems.length && !confirmItems.length}}" class="note-card info">这道菜没有结构化的食材清单。</view>
+        </view>
+
+        <view id="steps-section" class="section">
+          <view class="section-head">
+            <text class="ui-section-title">做法</text>
+            <text wx:if="{{!hasSteps}}" class="ui-muted">待补充</text>
+            <button wx:else class="inline-link" bindtap="startCooking">分步看做法 ›</button>
+          </view>
+          <view wx:if="{{hasSteps}}" class="step-list">
+            <view class="step-item" wx:for="{{steps}}" wx:key="id">
+              <view class="step-num">{{item.index}}</view>
+              <text class="step-text-list">{{item.text}}</text>
+            </view>
+          </view>
+          <view wx:else class="note-card warn">暂无烹饪步骤，资料待补充；这里不会出现无效的“开始做”按钮。</view>
+        </view>
+
+      </view>
+
+      <view class="detail-footer ui-safe-bottom">
+        <button wx:if="{{hasSteps}}"
+          class="ui-btn {{canStart ? 'ui-btn-confirm' : 'ui-btn-primary'}} {{primaryType === 'add' && addCount === 0 ? 'ui-btn-disabled' : ''}}"
+          disabled="{{!primaryType || (primaryType === 'add' && addCount === 0)}}"
+          bindtap="onPrimaryTap">{{primaryLabel}}</button>
+        <view class="footer-note">{{footerNote}}</view>
+      </view>
+    </block>
   </block>
 </view>

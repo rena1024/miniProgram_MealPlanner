@@ -1,4 +1,6 @@
 {
-    "navigationBarTitleText": "iChi饭搭子",
-    "usingComponents": {}
+  "navigationBarTitleText": "iChi饭搭子",
+  "navigationStyle": "custom",
+  "navigationBarTextStyle": "black",
+  "backgroundColor": "#fffcf6"
 }

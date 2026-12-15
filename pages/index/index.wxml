@@ -1,59 +1,151 @@
-<!--index.wxml-->
 <wxs src="../../utils/utils.wxs" module="utils" />
-<view class="container">
-  <!-- Header Status -->
-  <view class="status-bar expired" wx:if="{{expiredCount > 0}}" bindtap="goToInventory" data-type="expired">
-    <text>⚠️ 有 {{expiredCount}} 样东西已过期，建议清理并补货！</text>
+<view class="home">
+  <view class="brand" style="padding-top:{{top}}px;height:{{barHeight}}px">
+    <image src="/assets/home/logo.png" />iChi 饭搭子
   </view>
-  <view class="status-bar" wx:if="{{expiringCount > 0}}" bindtap="goToInventory" data-type="urgent">
-    <text>⚠️ 库存里有 {{expiringCount}} 样东西快过期了，尽快吃掉哦！</text>
+  <view class="row heading">
+    <text>{{greeting}}</text>
+    <button wx:if="{{!out}}" class="search" aria-label="搜索菜谱" data-type="search" bindtap="openList"><image src="/assets/home/search.png"/></button>
+    <button wx:else class="link" bindtap="nearby">趣味转盘 ›</button>
   </view>
+  <view class="tabs">
+    <button class="{{!out ? 'active' : ''}}" data-mode="home" bindtap="switchMode"><image class="icon" src="/assets/home/bowl{{out ? '' : '-on'}}.png"/>在家做</button>
+    <button class="{{out ? 'active' : ''}}" data-mode="out" bindtap="switchMode"><image class="icon" src="/assets/home/pin{{out ? '-on' : ''}}.png"/>出去吃</button>
+  </view>
+  <view class="options" wx:if="{{!out}}">
+    <button wx:for="{{quickTags}}" wx:key="*this" class="{{(!index && !filterText) || (index === 1 && filterText === '快手') || (index === 2 && filterText === '清库存') ? 'selected' : ''}}" data-index="{{index}}" bindtap="quickFilter">{{item}}</button>
+    <button class="filter {{filterText && filterText !== '清库存' && filterText !== '快手' ? 'selected' : ''}}" bindtap="openFilters"><image src="/assets/home/tune.png"/>筛选</button>
+  </view>
+  <block wx:else>
+    <view class="row location">
+      <text class="ellipsis">{{locating ? '寻找餐厅中…' : place || (outSource === 'custom' ? '我的候选 · 在附近页管理' : '美食类型 · 未选位置')}}</text>
+      <button wx:if="{{place}}" class="link" bindtap="clearPlace">清除</button>
+      <button wx:if="{{outSource !== 'custom'}}" class="link" bindtap="choosePlace">{{place ? '换位置' : '选位置'}} ›</button>
+    </view>
+    <view class="warning" wx:if="{{locationError}}">{{locationError}}，当前只抽取美食类型。</view>
+  </block>
 
-  <!-- Shake to Decide -->
-  <view class="shake-section" bindtap="onShake">
-    <image class="shake-icon {{isShaking ? 'shaking' : ''}}" src="../../assets/shake-hamburger-outline.png" mode="aspectFit"></image>
-    <text class="shake-text">摇一摇，决定今天吃什么吧😋</text>
-  </view>
-
-  <!-- Nearby Food Entry -->
-  <view class="nearby-section" bindtap="goToNearby">
-    <text class="nearby-title">🎡 附近吃啥？</text>
-    <text class="nearby-desc">转盘决定去哪吃</text>
-  </view>
-
-  <!-- Filter Section -->
-  <view class="section-title">今天想吃点什么？</view>
-  
-  <!-- Cuisine Selector -->
-  <view class="cuisine-selector">
-    <view class="cuisine-btn {{cuisineFilter === 'all' ? 'active' : ''}}" bindtap="onCuisineSelect" data-type="all">全部</view>
-    <view class="cuisine-btn {{cuisineFilter === '中餐' ? 'active' : ''}}" bindtap="onCuisineSelect" data-type="中餐">中餐</view>
-    <view class="cuisine-btn {{cuisineFilter === '西餐' ? 'active' : ''}}" bindtap="onCuisineSelect" data-type="西餐">西餐</view>
-  </view>
-
-  <!-- Tag Cloud -->
-  <view class="tag-cloud">
-    <block wx:for="{{tags}}" wx:key="*this">
-      <view class="tag-item {{utils.includes(selectedTags, item) ? 'active' : ''}}" bindtap="onTagToggle" data-tag="{{item}}">
-        {{item}}
-      </view>
-    </block>
-  </view>
-
-  <!-- Daily Recommendation -->
-  <view class="section-title">为你推荐</view>
-  <view class="recipe-list" wx:if="{{recipeHistory.length > 0}}">
-    <view class="recipe-card" wx:for="{{recipeHistory}}" wx:key="title" bindtap="goToDetail" data-name="{{item.title}}">
-      <view class="recipe-header">
-        <text class="recipe-title">{{item.title}}</text>
-        <view class="recipe-tags-inline" wx:if="{{item.tags && item.tags.length > 0}}">
-          <text class="tag" wx:for="{{item.tags}}" wx:for-item="tagItem" wx:key="*this">{{tagItem}}</text>
-        </view>
-      </view>
-      <text class="recipe-desc" wx:if="{{item.missingCount !== undefined}}">缺 {{item.missingCount}} 样食材</text>
+  <view wx:if="{{error}}" class="hero pad">
+    <view class="title">{{error}}</view>
+    <view class="actions">
+      <button bindtap="openFilters">调整筛选</button>
+      <button class="primary" bindtap="reveal">重试</button>
     </view>
   </view>
-  <view class="empty-state" wx:else>
-    <text>摇一摇，开始推荐美食吧！</text>
+  <view wx:elif="{{!result}}" class="hero mystery {{busy ? 'shaking' : ''}} {{quick ? 'quick' : ''}}">
+    <block wx:if="{{out && outSource === 'custom'}}">
+      <view class="custom-out">
+        <view class="title">从「我的候选」里挑一家</view>
+        <view class="tip">「我的候选」在附近页管理、排除、转盘或直接选择。</view>
+        <button class="go" bindtap="nearby">去转盘挑一挑　›</button>
+      </view>
+    </block>
+    <block wx:else>
+      <button class="surprise" bindtap="reveal" disabled="{{busy || locating}}" aria-label="点击揭晓">
+        <view class="scene">
+          <image mode="aspectFit" src="/assets/home/plate.png"/>
+          <image mode="aspectFit" class="lid" src="/assets/home/cat.png"/>
+        </view>
+        <view class="title">{{busy ? '马上揭晓…' : '摇一摇，开饭啦！'}}</view>
+        <view class="tip ellipsis">{{out ? (place && outSource === 'nearby' ? '这顿去哪家？让饭搭子来选' : '这顿吃哪种美食？让饭搭子来选') : filterText ? '按「' + filterText + '」帮你挑一道' : '今天吃什么？让饭搭子来选'}}</view>
+        <view class="go">{{locating ? '寻找餐厅中…' : busy ? '挑选中…' : '点击揭晓　›'}}</view>
+      </button>
+      <button wx:if="{{!out}}" class="direct" data-type="list" bindtap="openList">看看能做什么　›</button>
+      <button wx:else class="direct" bindtap="nearby">去转盘挑一挑　›</button>
+    </block>
+  </view>
+  <block wx:else>
+    <view class="hero revealed {{busy ? 'swapping' : ''}}">
+      <view class="art" data-id="{{out ? '' : result.id}}" data-name="{{out ? '' : result.title}}" bindtap="detail">
+        <image wx:if="{{result.image}}" src="{{result.image}}" binderror="imageError" mode="aspectFill"/>
+        <image wx:else src="{{result.art}}" mode="aspectFit"/>
+      </view>
+      <button class="heart" wx:if="{{!out || (result && result.canNavigate)}}" bindtap="toggleFavorite" aria-label="{{out ? (favorite ? '取消收藏门店' : '收藏门店') : (favorite ? '取消收藏' : '收藏')}}">
+        <image class="icon" src="/assets/home/{{favorite ? 'liked' : 'heart'}}.png"/>
+      </button>
+      <view class="pad">
+        <view class="row">
+          <view class="title food" data-id="{{out ? '' : result.id}}" data-name="{{out ? '' : result.title}}" bindtap="detail">{{result.title}}{{out ? '' : ' ›'}}</view>
+          <view class="meta" wx:if="{{result.meta}}"><image wx:if="{{!out}}" src="/assets/home/time.png"/>{{result.meta}}</view>
+        </view>
+        <view class="reason">{{result.reason}}</view>
+        <button class="link" wx:if="{{result.canNavigate}}" bindtap="navigate">地图导航 ›</button>
+        <view class="actions">
+          <button bindtap="reveal" disabled="{{busy}}"><image class="icon" src="/assets/home/swap.png"/>{{busy ? '挑选中…' : (out ? '换一家' : '换一道')}}</button>
+          <button wx:if="{{chosen === (out ? 'out:' : 'home:') + result.title}}" class="confirmed" disabled><image class="icon" src="/assets/home/check.png"/>已选定</button>
+          <button wx:else class="primary" bindtap="choose">{{out && place ? '就去这家' : '就吃这个'}}</button>
+        </view>
+      </view>
+    </view>
+    <button class="direct" bindtap="cover">盖上餐盖，重新摇一摇</button>
+  </block>
+
+  <block wx:if="{{!out}}">
+    <view class="row below">
+      <text>我的冰箱</text>
+      <button class="link" bindtap="inventory">查看库存 ›</button>
+    </view>
+    <button wx:if="{{expired}}" class="warning" data-filter="expired" bindtap="inventory">{{expired}} 样食材已过期，去清理 ›</button>
+    <button wx:if="{{unknownDate || unknownQuantity}}" class="warning" bindtap="inventory">
+      <text>{{unknownDate ? unknownDate + ' 样食材日期待确认' : ''}}{{unknownDate && unknownQuantity ? '，' : ''}}{{unknownQuantity ? unknownQuantity + ' 样食材数量未知' : ''}}，去看看 ›</text>
+    </button>
+    <button wx:if="{{urgentLabel}}" class="fridge" data-type="urgent" data-filter="urgent" bindtap="urgentTap">
+      <text class="emoji">{{urgentIcon}}</text>
+      <view class="grow">
+        <view class="ellipsis">{{urgentLabel}}</view>
+        <view class="sub">{{useCount ? '有 ' + useCount + ' 道菜能用上它' : '共 ' + urgentCount + ' 样即将到期'}}</view>
+      </view>
+      <text>{{useCount ? '挑一道' : '去看看'}} ›</text>
+    </button>
+    <button wx:elif="{{stockSize}}" class="fridge" data-type="stock" bindtap="openList">
+      <text class="emoji">🥬</text><view class="grow">冰箱里有 {{stockSize}} 种食材<view class="sub">按食材匹配程度挑菜</view></view>去选菜 ›
+    </button>
+    <button wx:else class="fridge" bindtap="inventory">
+      <text class="emoji">🥕</text><view class="grow">添加手边的食材<view class="sub">记下食材，让饭搭子帮你搭配</view></view>去库存 ›
+    </button>
+    <block wx:if="{{history.length}}">
+      <view class="below">最近推荐</view>
+      <button class="line" wx:for="{{history}}" wx:key="title" data-id="{{item.id}}" data-name="{{item.title}}" bindtap="detail">
+        <image class="thumb" src="{{item.art}}" mode="aspectFit"/><text class="grow">{{item.title}}</text>›
+      </button>
+    </block>
+  </block>
+</view>
+
+<view wx:if="{{sheet}}" class="mask" bindtap="closeSheet" catchtouchmove="stop">
+  <view class="panel" catchtap="stop">
+    <view class="row title">
+      <text class="ellipsis">{{sheet === 'filters' ? '想吃什么？' : sheet === 'search' ? '搜索菜谱' : listTitle}}</text>
+      <button class="search" bindtap="closeSheet" aria-label="关闭"><image src="/assets/home/x.png"/></button>
+    </view>
+    <block wx:if="{{sheet === 'filters'}}">
+      <view class="below">菜系</view>
+      <view class="chips">
+        <button wx:for="{{cuisines}}" wx:key="*this" class="{{draftCuisine === item || (!index && draftCuisine === 'all') ? 'selected' : ''}}" data-value="{{item}}" bindtap="setCuisine">{{item}}</button>
+      </view>
+      <view class="below">口味与偏好（可多选）</view>
+      <view class="chips">
+        <button wx:for="{{filters}}" wx:key="*this" class="{{utils.includes(draftTags,item) ? 'selected' : ''}}" data-tag="{{item}}" bindtap="toggleTag">{{item}}</button>
+      </view>
+      <view class="actions">
+        <button bindtap="clearFilters">重置</button>
+        <button class="primary" bindtap="confirmFilters">确认</button>
+      </view>
+    </block>
+    <block wx:else>
+      <input wx:if="{{sheet === 'search'}}" class="input" focus placeholder="搜索菜名或食材" value="{{keyword}}" bindinput="searchInput"/>
+      <view class="chips" wx:if="{{stockSize}}">
+        <button wx:for="{{['全部','种类齐全','缺 1 样']}}" wx:key="*this" class="{{match === index ? 'selected' : ''}}" data-index="{{index}}" bindtap="matchFilter">{{item}}</button>
+      </view>
+      <view class="sub">本地菜谱 · 共 {{total}} 道{{stockSize ? ' · 按种类匹配，用量请核对' : ''}}</view>
+      <scroll-view scroll-y class="list" bindscrolltolower="moreRows">
+        <button class="line" wx:for="{{rows}}" wx:key="title" data-id="{{item.id}}" data-name="{{item.title}}" bindtap="detail">
+          <image class="thumb" src="{{item.art}}" mode="aspectFit"/>
+          <view class="grow">{{item.title}}<view class="sub">{{item.label}}</view></view>›
+        </button>
+        <button wx:if="{{more}}" class="direct" bindtap="moreRows">查看更多</button>
+        <view wx:if="{{!rows.length}}" class="empty">没有匹配的菜谱，试试其他条件</view>
+      </scroll-view>
+    </block>
   </view>
 </view>

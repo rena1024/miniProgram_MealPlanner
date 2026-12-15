@@ -1,172 +1,273 @@
+@import "../../styles/theme.wxss";
+
 /* pages/recipe-detail/index.wxss */
-.container {
-  padding-bottom: 120rpx; /* Space for action bar */
-  background-color: #f8f8f8;
-  padding-left: 0;
-  padding-right: 0;
-  padding-top: 0;
+.detail-page {
+  min-height: 100vh;
+  background-color: #fffcf6;
 }
 
 .loading {
+  padding: 160rpx 30rpx;
   text-align: center;
-  padding: 100rpx 30rpx;
-  color: #999;
+  color: #786e64;
   font-size: 28rpx;
 }
 
-.header {
-  background-color: #fff;
-  padding: 40rpx 30rpx;
-  margin-bottom: 20rpx;
-  width: 100%;
+.detail-scroll {
+  padding: 28rpx 38rpx 220rpx;
   box-sizing: border-box;
 }
 
-.title {
-  font-size: 40rpx;
-  font-weight: bold;
-  color: #333;
-  display: block;
-  margin-bottom: 20rpx;
-}
-
-.tags {
-  margin-bottom: 20rpx;
-}
-
-.tag {
-  background-color: #f0f0f0;
-  color: #666;
-  font-size: 24rpx;
-  padding: 6rpx 16rpx;
-  border-radius: 30rpx;
-  margin-right: 10rpx;
-}
-
-.difficulty {
-  font-size: 28rpx;
-  color: #999;
-  margin-bottom: 10rpx;
-}
-
-.meta-info {
+.detail-top {
   display: flex;
-  gap: 30rpx;
-}
-
-.meta-item {
-  font-size: 26rpx;
-  color: #666;
-}
-
-.section {
-  background-color: #fff;
-  padding: 30rpx;
-  margin-bottom: 20rpx;
-  margin-left: 30rpx;
-  margin-right: 30rpx;
-  border-radius: 20rpx;
-  box-shadow: 0 2rpx 10rpx rgba(0,0,0,0.03);
-}
-
-.section-full-width {
-  background-color: #fff;
-  padding: 30rpx;
-  margin-bottom: 20rpx;
-  width: 100%;
-  box-sizing: border-box;
-}
-
-.section-title {
-  font-size: 32rpx;
-  font-weight: bold;
-  margin-bottom: 30rpx;
-  border-left: 8rpx solid #FF6B6B;
-  padding-left: 20rpx;
-}
-
-.ingredient-item {
-  display: flex;
+  align-items: flex-start;
   justify-content: space-between;
-  padding: 20rpx 0;
-  border-bottom: 1rpx solid #f5f5f5;
+  gap: 20rpx;
 }
 
-.ing-name {
-  font-size: 30rpx;
-  color: #333;
-}
+.title-block { flex: 1; min-width: 0; }
+.food-title { display: block; overflow-wrap: anywhere; }
+.tags { display: flex; flex-wrap: wrap; gap: 10rpx; margin-top: 14rpx; }
 
-.ing-status {
-  font-size: 28rpx;
+.fav-btn {
+  width: 76rpx;
+  height: 76rpx;
+  border-radius: 50%;
+  background-color: #ffffff;
+  border: 1rpx solid #eee5d8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  padding: 0;
 }
+.fav-btn::after { border: none; }
+.fav-btn.active { background-color: #fff0e8; border-color: #ffb197; }
+.fav-icon { width: 38rpx; height: 38rpx; }
 
-.ing-status.has {
-  color: #28a745;
+.hero { margin-top: 26rpx; }
+.dish-art {
+  height: 300rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 140rpx;
+  background: radial-gradient(ellipse at 50% 58%, #fff4cf, #ffe5ae);
 }
+.card-pad { padding: 26rpx 32rpx 30rpx; }
+.meta-line { color: #786e64; font-size: 25rpx; }
+.hero-note { margin-top: 14rpx; color: #706052; font-size: 27rpx; line-height: 1.6; }
 
-.ing-status.missing {
-  color: #dc3545;
+.section { margin-top: 36rpx; }
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16rpx;
+  margin-bottom: 18rpx;
 }
-
-.btn-shopping {
-  margin-top: 30rpx;
-  background-color: #FFF3CD;
-  color: #856404;
-  font-size: 28rpx;
+.sub-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16rpx;
+  margin: 24rpx 0 14rpx;
 }
+.sub-title { font-size: 30rpx; font-weight: 650; }
 
-.empty-hint {
-  text-align: center;
-  padding: 40rpx 0;
-  color: #999;
-  font-size: 26rpx;
+.ing-list { display: flex; flex-direction: column; gap: 14rpx; }
+.ing-row {
+  padding: 20rpx 24rpx;
+  border-radius: 30rpx;
+  border: 1rpx solid #eee7dd;
+  background-color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  gap: 12rpx;
+  box-sizing: border-box;
 }
+.ing-row.have { background-color: #f6f8ef; border-color: #e1e9d8; }
+.ing-row.missing { border-color: #f0dfd4; }
+.ing-row.missing.unselected { background-color: #faf7f2; color: #8c7e73; }
+.ing-row.confirm { background-color: #fffaf3; border-color: #f1dfc6; }
 
+.ing-line { display: flex; align-items: flex-start; gap: 16rpx; width: 100%; flex-wrap: nowrap; }
+.mark-btn { display: inline-flex; flex-shrink: 0; padding: 0; margin: 2rpx 0 0; background: transparent; line-height: 1; }
+.mark-btn::after { border: none; }
+.mark-box {
+  width: 40rpx;
+  height: 40rpx;
+  border-radius: 14rpx;
+  border: 3rpx solid #d8cdc0;
+  background-color: #ffffff;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24rpx;
+  flex-shrink: 0;
+  box-sizing: border-box;
+}
+.mark-box.checked { background-color: #327450; border-color: #327450; }
+.ing-row.missing .mark-box.checked { background-color: #eb502c; border-color: #eb502c; }
+
+.ing-main { flex: 1; min-width: 0; }
+.ing-name-line { display: flex; align-items: baseline; gap: 10rpx; flex-wrap: wrap; }
+.ing-name { font-size: 28rpx; font-weight: 650; line-height: 1.45; }
+.ing-hint { font-size: 22rpx; color: #8a7d71; line-height: 1.5; }
+.ing-amount { margin-left: auto; padding-top: 2rpx; font-size: 24rpx; color: #786e64; white-space: nowrap; flex-shrink: 0; }
+
+.ing-actions-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+  width: 100%;
+}
+.ing-feedback { font-size: 22rpx; color: #8a7d71; line-height: 1.45; flex: 1; min-width: 0; }
+.feedback-have { color: #327450; }
+.feedback-buy { color: #b5391c; }
+
+.action-btn,
+.confirm-btn {
+  min-height: 58rpx;
+  padding: 0 22rpx;
+  border-radius: 18rpx;
+  border: 1rpx solid #e7d9c6;
+  background-color: #ffffff;
+  color: #6f5140;
+  font-size: 23rpx;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.action-btn::after,
+.confirm-btn::after,
+.inline-link::after { border: none; }
+.confirm-buttons { display: flex; gap: 10rpx; flex-shrink: 0; }
+.confirm-btn.active.have { background-color: #327450; border-color: #327450; color: #ffffff; }
+.confirm-btn.active.buy { background-color: #eb502c; border-color: #eb502c; color: #ffffff; }
+.inline-link { font-size: 22rpx; color: #b5391c; padding: 0; margin: 0; background: transparent; line-height: 1.5; text-decoration: underline; }
+
+.note-card {
+  margin-top: 16rpx;
+  padding: 20rpx 24rpx;
+  border-radius: 26rpx;
+  font-size: 24rpx;
+  line-height: 1.6;
+  background-color: #f6f1e8;
+  color: #6d5c4d;
+}
+.note-card.warn { background-color: #fff0e8; color: #a83a1c; }
+.note-card.info { background-color: #f6f1e8; color: #6d5c4d; }
+
+.step-list {
+  padding: 8rpx 24rpx;
+  border-radius: 28rpx;
+  border: 1rpx solid #eee7dd;
+  background-color: #ffffff;
+}
 .step-item {
   display: flex;
-  margin-bottom: 30rpx;
+  align-items: flex-start;
+  gap: 18rpx;
+  padding: 20rpx 0;
+  border-bottom: 1rpx solid #f4eee5;
 }
-
+.step-item:last-child { border-bottom: 0; }
 .step-num {
-  width: 50rpx;
-  height: 50rpx;
-  background-color: #FF6B6B;
-  color: #fff;
+  width: 44rpx;
+  height: 44rpx;
   border-radius: 50%;
-  text-align: center;
-  line-height: 50rpx;
-  font-size: 28rpx;
-  margin-right: 20rpx;
+  background-color: #fff0e8;
+  color: #b5391c;
+  font-size: 23rpx;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
+  margin-top: 2rpx;
 }
+.step-text-list { flex: 1; min-width: 0; font-size: 27rpx; line-height: 1.65; color: #5f5147; overflow-wrap: anywhere; }
 
-.step-text {
-  font-size: 30rpx;
-  color: #333;
-  line-height: 1.6;
-}
-
-.action-bar {
+.detail-footer {
   position: fixed;
-  bottom: 0;
   left: 0;
   right: 0;
-  background-color: #fff;
-  padding: 20rpx;
+  bottom: 0;
+  z-index: 10;
+  padding: 18rpx 38rpx calc(18rpx + env(safe-area-inset-bottom));
+  background-color: #fffdf9;
+  border-top: 1rpx solid #f0e8dc;
+}
+.footer-note { margin-top: 10rpx; text-align: center; color: #8a7d71; font-size: 22rpx; line-height: 1.5; }
+
+/* 做饭模式 */
+.cook-top {
   display: flex;
-  box-shadow: 0 -2rpx 10rpx rgba(0,0,0,0.05);
+  align-items: center;
+  gap: 16rpx;
+  padding: 24rpx 38rpx 12rpx;
 }
-
-.btn-action {
-  flex: 1;
-  margin: 0 10rpx;
-  font-size: 30rpx;
-  background-color: #f8f8f8;
-  color: #666;
+.cook-back {
+  min-height: 60rpx;
+  padding: 0 20rpx;
+  border-radius: 30rpx;
+  background-color: #f4eee5;
+  color: #5f5147;
+  font-size: 24rpx;
+  font-weight: 650;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
 }
+.cook-back::after { border: none; }
+.cook-title { font-size: 28rpx; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cook-body { padding: 18rpx 38rpx 30rpx; }
+.progress-line {
+  height: 12rpx;
+  border-radius: 12rpx;
+  background-color: #f0e8dc;
+  overflow: hidden;
+  margin: 8rpx 0 36rpx;
+}
+.progress-fill { height: 100%; border-radius: 12rpx; background-color: #eb502c; }
+.step-kicker { color: #b5391c; font-size: 24rpx; font-weight: 750; letter-spacing: 1rpx; }
+.step-text {
+  margin: 14rpx 0 42rpx;
+  font-size: 46rpx;
+  line-height: 1.55;
+  font-weight: 750;
+  letter-spacing: -1rpx;
+  overflow-wrap: anywhere;
+}
+.step-dots { display: flex; gap: 12rpx; flex-wrap: wrap; }
+.step-dot { width: 14rpx; height: 14rpx; border-radius: 50%; background-color: #e7ddd0; }
+.step-dot.done { background-color: #327450; }
+.step-dot.current { background-color: #eb502c; transform: scale(1.25); }
+.cook-nav {
+  display: flex;
+  gap: 18rpx;
+  padding: 18rpx 38rpx calc(20rpx + env(safe-area-inset-bottom));
+}
+.cook-prev { flex: 1; }
+.cook-next { flex: 1.35; }
+.complete-card { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 140rpx 40rpx 40rpx; }
+.complete-icon { font-size: 120rpx; }
+.complete-title { margin-top: 24rpx; font-size: 46rpx; font-weight: 750; }
+.complete-desc { margin-top: 14rpx; color: #786e64; font-size: 26rpx; line-height: 1.7; }
+.complete-actions { display: flex; gap: 18rpx; width: 100%; margin-top: 46rpx; }
+.complete-actions .ui-btn { flex: 1; }
 
-.btn-action.active {
-  background-color: #FF6B6B;
-  color: #fff;
+@media (max-width: 365px) {
+  .detail-scroll { padding-left: 24rpx; padding-right: 24rpx; }
+  .detail-footer { padding-left: 24rpx; padding-right: 24rpx; }
+  .cook-top, .cook-body, .cook-nav { padding-left: 24rpx; padding-right: 24rpx; }
+  .ing-row { padding: 18rpx 20rpx; }
+  .confirm-btn, .action-btn { padding: 0 16rpx; }
 }

@@ -1,216 +1,543 @@
-// index.js
-const inventoryService = require('../../services/inventory');
-const recipeService = require('../../services/recipes');
+const recipes = require('../../services/recipes');
+const favorites = require('../../services/favorites');
+const location = require('../../services/location');
+const outing = require('../../services/outing-session');
+const turntableSettings = require('../../services/turntable-settings');
+const storeFavorites = require('../../services/store-favorites');
+const { greeting, artwork, stockInfo, expiry, summary, card } = require('./home');
+
+function toast(title) {
+    wx.showToast({ title, icon: 'none' });
+}
+
+function readStorage(key, fallback) {
+    try {
+        const value = wx.getStorageSync(key);
+        return value === undefined || value === null || value === '' ? fallback : value;
+    } catch (err) {
+        console.warn('本地数据读取失败', err && (err.message || err.errMsg));
+        return fallback;
+    }
+}
 
 Page({
     data: {
-        expiringCount: 0,
-        expiredCount: 0,
-        isShaking: false,
-        lastShakeTime: 0,
-
-        // Filter Data
-        cuisineFilter: 'all', // 'all', '中餐', '西餐'
-        tags: ['清库存', '快乐餐', '家常', '减脂', '快手', '速食', '甜点', '汤', '早餐', '面', '辣', '素'],
-        selectedTags: [],
-
-        // Recipe History
-        recipeHistory: []
-    },
-
-    onShow() {
-        this.loadData();
-        this.loadHistory();
-        this.startAccelerometer();
-    },
-
-    onHide() {
-        this.stopAccelerometer();
-    },
-
-    onUnload() {
-        this.stopAccelerometer();
-    },
-
-    loadData() {
-        const expiringItems = inventoryService.getExpiringItems(3);
-        const expiredItems = inventoryService.getExpiredItems();
-
-        this.setData({
-            expiringCount: expiringItems.length,
-            expiredCount: expiredItems.length
-        });
-    },
-
-    loadHistory() {
-        try {
-            const history = wx.getStorageSync('recipeHistory') || [];
-            this.setData({ recipeHistory: history });
-        } catch (e) {
-        }
-    },
-
-    saveToHistory(recipe) {
-        if (!recipe) return;
-
-        let history = this.data.recipeHistory || [];
-
-        // Remove if already exists (to avoid duplicates)
-        history = history.filter(r => r.id !== recipe.id);
-
-        // Add to beginning
-        history.unshift(recipe);
-
-        // Get history limit from settings, default to 5
-        const settings = wx.getStorageSync('turntableSettings') || {};
-        const historyLimit = settings.historyLimit || 5;
-
-        // Keep only latest N (based on settings)
-        history = history.slice(0, historyLimit);
-
-        this.setData({ recipeHistory: history });
-
-        // Save to storage
-        try {
-            wx.setStorageSync('recipeHistory', history);
-        } catch (e) {
-        }
-    },
-
-    startAccelerometer() {
-        const that = this;
-        wx.startAccelerometer({
-            interval: 'game',
-            success: () => {
-                wx.onAccelerometerChange((res) => {
-                    that.detectShake(res);
-                });
-            },
-            fail: (err) => {
-                wx.showToast({
-                    title: '无法启动摇一摇',
-                    icon: 'none'
-                });
-            }
-        });
-    },
-
-    stopAccelerometer() {
-        wx.stopAccelerometer();
-        wx.offAccelerometerChange();
-    },
-
-    detectShake(acceleration) {
-        const now = Date.now();
-        // Debounce shake events (1.5 seconds)
-        if (now - this.data.lastShakeTime < 1500) return;
-
-        const threshold = 1.2; // Lower sensitivity threshold
-        if (Math.abs(acceleration.x) > threshold ||
-            Math.abs(acceleration.y) > threshold ||
-            Math.abs(acceleration.z) > threshold) {
-
-            this.setData({ lastShakeTime: now });
-            this.onShake();
-        }
+        top: 28, barHeight: 34, greeting: '', out: false, busy: false, quick: false,
+        result: null, error: '', favorite: false, chosen: '', history: [],
+        tags: [], cuisine: 'all', filterText: '', quickTags: ['随便吃', '15 分钟内', '清库存'],
+        cuisines: ['全部', '中餐', '西餐'],
+        filters: ['清库存', '快乐餐', '家常', '减脂', '快手', '速食', '甜点', '汤', '早餐', '面', '辣', '素'],
+        sheet: '', draftTags: [], draftCuisine: 'all', keyword: '', rows: [], more: false,
+        stockSize: 0, urgentLabel: '', useCount: 0, expired: 0, urgentCount: 0,
+        unknownDate: 0, unknownQuantity: 0,
+        place: '', locating: false, locationError: '', outSource: 'food'
     },
 
     onLoad() {
-        this.initAudio();
+        this.requestId = 0;
+        this.previous = ['', ''];
+        this.outToken = null;
+        this.outKey = '';
+        const { settings } = turntableSettings.readSettings();
+        outing.setRadius(settings.radius);
+        outing.setCustomItems(settings.customListItems);
+        outing.ensureFoodCandidates(location.foodTypes());
+        this.places = outing.getActiveCandidates('food');
+        this.setData({ outSource: outing.getSource() || 'food' });
+        const capsule = wx.getMenuButtonBoundingClientRect();
+        if (capsule && capsule.height) this.setData({ top: capsule.top, barHeight: capsule.height });
+        this.sound = wx.createInnerAudioContext();
+        this.sound.src = '/assets/home/pop.wav';
+        this.sound.onError(err => console.warn('揭晓音效不可用', err.errMsg));
+        this.motion = ({ x, y, z }) => {
+            if (!this.visible || this.data.sheet || this.data.busy || this.data.locating) return;
+            const now = Date.now();
+            if (Math.hypot(x, y, z) > 1.65 && now - this.lastTrigger > 1500) this.reveal();
+        };
     },
 
-    initAudio() {
-        this.audioCtx = wx.createInnerAudioContext();
-        // Using a generic sound effect URL (short "ding" or "pop")
-        // You can replace this with a local file path like '/assets/audio/shake.mp3'
-        this.audioCtx.src = 'https://downsc.chinaz.net/Files/DownLoad/sound1/201911/12221.mp3';
-        this.audioCtx.onError((res) => {
+    onShow() {
+        this.visible = true;
+        this.lastTrigger = Date.now();
+        const { settings } = turntableSettings.readSettings();
+        outing.setRadius(settings.radius);
+        outing.setCustomItems(settings.customListItems);
+        outing.ensureFoodCandidates(location.foodTypes());
+        storeFavorites.loadFromStorage();
+        const selected = readStorage('mealChoice', null);
+        const historyData = readStorage('recipeHistory', []);
+        const history = Array.isArray(historyData) ? historyData.filter(r => r && typeof r === 'object') : [];
+        const last = history[0];
+        if (!this.previous[0] && last) this.previous[0] = last.title;
+        this.setData({
+            greeting: greeting(new Date().getHours()),
+            chosen: selected && typeof selected === 'object' && selected.at && new Date(selected.at).toDateString() === new Date().toDateString() ? selected.key : '',
+            history: history.map(r => ({ id: r.id || '', title: r.title, art: artwork(r.title) }))
+        });
+        this.refreshStock();
+        if (this.data.sheet === 'list' || this.data.sheet === 'search') {
+            if (!this.data.stockSize) this.setData({ match: 0 });
+            this.loadList();
+        }
+        if (this.data.out) this.syncOutFromSession();
+        wx.onAccelerometerChange(this.motion);
+        wx.startAccelerometer({ interval: 'game', fail: err => console.warn('请使用点击揭晓', err.errMsg) });
+    },
+
+    onHide() {
+        this.visible = false;
+        this.cancelReveal();
+        this.cancelOutLookup();
+        wx.offAccelerometerChange(this.motion);
+        wx.stopAccelerometer();
+        this.sound.stop();
+    },
+
+    onUnload() {
+        if (this.visible) this.onHide();
+        this.lookup = null;
+        this.cancelOutLookup();
+        this.sound.destroy();
+    },
+
+    cancelOutLookup() {
+        this.lookup = null;
+        if (this.outToken) {
+            outing.cancelRequest(this.outToken);
+            this.outToken = null;
+        }
+        if (this.data.locating) this.setData({ locating: false });
+    },
+
+    buildOutKey() {
+        const source = outing.getSource() || 'food';
+        const nearby = outing.getNearby();
+        return JSON.stringify({
+            source,
+            location: nearby.location ? [nearby.location.label, nearby.location.latitude, nearby.location.longitude] : null,
+            status: nearby.status,
+            candidates: nearby.candidates.map(item => [item.id, item.name, item.distance || ''])
         });
     },
 
-    async onShake() {
-        if (this.data.isShaking) return;
-
-        this.setData({ isShaking: true });
-
-        // Stronger haptic feedback
-        wx.vibrateShort({ type: 'heavy' });
-
-        // Play sound
-        if (this.audioCtx) {
-            this.audioCtx.stop();
-            this.audioCtx.play();
+    syncOutFromSession() {
+        const source = outing.getSource() || 'food';
+        const key = this.buildOutKey();
+        if (this.outKey && this.outKey !== key) {
+            this.cancelReveal();
+            this.current = null;
+            this.setData({ result: null, error: '', sheet: '', quick: false });
         }
-
-        try {
-            // Use new recommend method with current filters
-            const recipe = await recipeService.recommend(
-                this.data.selectedTags,
-                this.data.cuisineFilter
-            );
-
-            if (recipe) {
-                this.saveToHistory(recipe);
-                wx.showToast({
-                    title: '为你推荐：' + recipe.title,
-                    icon: 'none'
+        this.outKey = key;
+        const nearby = outing.getNearby();
+        if (source === 'custom') {
+            this.places = [];
+            this.setData({ outSource: 'custom', place: '', locationError: '', locating: false });
+            return;
+        }
+        if (source === 'nearby') {
+            if (nearby.status === 'ready' && nearby.candidates.length) {
+                this.places = nearby.candidates;
+                this.setData({
+                    outSource: 'nearby',
+                    place: nearby.location ? nearby.location.label : '已选位置',
+                    locationError: '',
+                    locating: false
                 });
-            } else {
-                wx.showToast({
-                    title: '没找到合适的菜谱，换个条件试试？',
-                    icon: 'none'
-                });
+                return;
             }
-        } catch (error) {
-            wx.showToast({ title: '网络开小差了', icon: 'none' });
-        } finally {
-            setTimeout(() => {
-                this.setData({ isShaking: false });
-            }, 1000);
+            const message = nearby.status === 'error'
+                ? (nearby.error || '附近门店查询失败')
+                : (nearby.message || '周围未找到餐厅，请换个位置');
+            this.places = outing.getActiveCandidates('food');
+            this.setData({ outSource: 'food', place: '', locationError: message, locating: false });
+            return;
+        }
+        this.places = outing.getActiveCandidates('food');
+        if (!this.places.length) {
+            outing.ensureFoodCandidates(location.foodTypes());
+            this.places = outing.getActiveCandidates('food');
+        }
+        this.setData({ outSource: 'food', place: '', locationError: '', locating: false });
+    },
+
+    refreshStock() {
+        const { stock, urgent, expired, unknownDate, unknownQuantity, issues } = stockInfo();
+        this.urgent = urgent[0];
+        this.stock = stock;
+        this.stockIssues = issues;
+        const useCount = this.urgent ? recipes.localCandidates({ ingredient: this.urgent.name }).length : 0;
+        this.setData({
+            stockSize: stock.size, urgentCount: urgent.length, expired, unknownDate, unknownQuantity, useCount,
+            urgentLabel: this.urgent ? expiry(this.urgent) : '',
+            urgentIcon: this.urgent && /番茄|西红柿/.test(this.urgent.name) ? '🍅' : '🥬'
+        });
+        if (!this.data.out && this.data.result && this.current) {
+            this.current = recipes.describe(this.current, stock, issues);
+            this.setData({ result: card(this.current, stock.size), favorite: favorites.isFavorite(this.current.title) });
         }
     },
 
-    onCuisineSelect(e) {
-        const type = e.currentTarget.dataset.type;
-        this.setData({ cuisineFilter: type });
+    cancelReveal() {
+        this.requestId++;
+        clearTimeout(this.timer);
+        if (this.data.busy) this.setData({ busy: false, result: null });
     },
 
-    onTagToggle(e) {
+    reset(extra = {}) {
+        this.cancelReveal();
+        this.current = null;
+        this.setData({ result: null, sheet: '', error: '', quick: false, ...extra });
+    },
+
+    switchMode(e) {
+        const out = e.currentTarget.dataset.mode === 'out';
+        if (out !== this.data.out) {
+            this.lookup = null;
+            if (this.outToken) {
+                outing.cancelRequest(this.outToken);
+                this.outToken = null;
+            }
+            if (out) {
+                if (!outing.getSource()) outing.setSource('food');
+                outing.ensureFoodCandidates(location.foodTypes());
+                this.outKey = '';
+                this.reset({ out, locating: false });
+                this.syncOutFromSession();
+            } else {
+                this.reset({ out, locating: false });
+            }
+        }
+    },
+
+    cover() {
+        this.reset();
+    },
+
+    options() {
+        return { tags: this.data.tags, cuisine: this.data.cuisine };
+    },
+
+    async reveal() {
+        const { busy, out, sheet, result, locating, tags, cuisine, outSource } = this.data;
+        if (busy || sheet || locating || !this.visible) return;
+        if (out && outSource === 'custom') {
+            toast('「我的候选」请去附近转盘抽取或直接选择');
+            return;
+        }
+        if (out && (!this.places || !this.places.length)) {
+            toast('当前没有可抽取的候选项');
+            return;
+        }
+        this.lastTrigger = Date.now();
+        const request = ++this.requestId;
+        const quick = !!result;
+        // 连续换菜时保留结果卡高度，避免页面高度骤变导致滚动位置跳动。
+        this.setData({ busy: true, result: quick ? result : null, error: '', quick });
+        wx.vibrateShort({ type: 'light' });
+        this.sound.stop();
+        this.sound.play();
+        const previous = this.previous[Number(out)];
+        try {
+            const candidate = out ? recipes.pick(this.places, previous) : await recipes.recommend(tags, cuisine, previous);
+            if (request !== this.requestId) return;
+            const delay = Math.max(0, (quick ? 300 : 780) - (Date.now() - this.lastTrigger));
+            this.timer = setTimeout(() => {
+                if (request !== this.requestId) return;
+                if (!candidate) {
+                    this.setData({ busy: false, error: tags.includes('清库存') ? '没有匹配临期食材的菜谱' : '没有符合条件的菜谱' });
+                    return;
+                }
+                this.showResult(candidate);
+            }, delay);
+        } catch (err) {
+            if (request !== this.requestId) return;
+            console.warn('推荐请求失败', err.errMsg || err.message);
+            this.setData({ busy: false, error: '暂时连不上菜谱服务，请重试' });
+        }
+    },
+
+    showResult(candidate) {
+        const { out, stockSize } = this.data;
+        const title = candidate.title || candidate.name || '';
+        this.current = candidate;
+        this.previous[Number(out)] = title;
+        const result = out ? {
+            id: candidate.id || '',
+            title,
+            art: artwork(title),
+            meta: candidate.source === 'nearby' ? (candidate.distance || '') : '',
+            reason: candidate.source === 'nearby'
+                ? (candidate.address || candidate.type || '附近门店')
+                : '随机美食类型，不代表附近商家，不显示距离',
+            canNavigate: candidate.source === 'nearby' && candidate.latitude != null && candidate.longitude != null
+        } : card(candidate, stockSize);
+        this.setData({
+            result,
+            busy: false,
+            favorite: out ? (candidate.source === 'nearby' && storeFavorites.isFavorite(candidate)) : favorites.isFavorite(title)
+        });
+        if (out) return;
+        const limit = (readStorage('turntableSettings', {}) || {}).historyLimit || 5;
+        try {
+            const previousData = readStorage('recipeHistory', []);
+            const previous = Array.isArray(previousData)
+                ? previousData.filter(r => r && typeof r === 'object')
+                : [];
+            const history = [{ id: candidate.id, title, tags: candidate.tags, art: result.art },
+                ...previous.filter(r => r.title !== title)].slice(0, limit);
+            this.setData({ history: history.map(r => ({ id: r.id || '', title: r.title, art: r.art || artwork(r.title) })) });
+            wx.setStorageSync('recipeHistory', history);
+        } catch (err) {
+            console.warn('推荐历史保存失败', err.message);
+            toast('推荐历史未保存');
+        }
+    },
+
+    choose() {
+        if (!this.data.result || this.data.busy) return;
+        const { out } = this.data;
+        const title = this.data.result.title;
+        const key = (out ? 'out:' : 'home:') + title;
+        try {
+            wx.setStorageSync('mealChoice', { key, at: Date.now() });
+            this.setData({ chosen: key });
+            toast('选好了，开饭啦！');
+        } catch (err) {
+            console.warn('选择保存失败', err.message);
+            toast('选择未保存，请重试');
+            return;
+        }
+        if (!out) {
+            const id = this.current && this.current.id ? this.current.id : (this.data.result && this.data.result.id) || '';
+            const query = [id ? 'id=' + encodeURIComponent(id) : '', 'name=' + encodeURIComponent(title)].filter(Boolean).join('&');
+            wx.navigateTo({
+                url: '/pages/recipe-detail/index?' + query,
+                fail: () => toast('无法打开菜谱详情')
+            });
+        }
+    },
+
+    toggleFavorite() {
+        if (this.data.busy || !this.current) return;
+        if (this.data.out) {
+            const candidate = this.current;
+            if (candidate.source !== 'nearby' || candidate.latitude == null || candidate.longitude == null) return;
+            const wasStoreFavorite = storeFavorites.isFavorite(candidate);
+            const savedStore = wasStoreFavorite
+                ? storeFavorites.removeFavorite(candidate)
+                : storeFavorites.addFavorite(candidate);
+            if (!savedStore) {
+                toast(wasStoreFavorite ? '取消收藏失败，请重试' : '收藏失败，请重试');
+                return;
+            }
+            this.setData({ favorite: storeFavorites.isFavorite(candidate) });
+            toast(this.data.favorite ? '已收藏门店' : '已取消收藏门店');
+            return;
+        }
+        const wasFavorite = this.data.favorite;
+        const saved = wasFavorite ? favorites.removeFavorite(this.current.title) : favorites.addFavorite(this.current);
+        if (!saved) {
+            toast(wasFavorite ? '取消收藏失败，请重试' : '收藏失败，请重试');
+            return;
+        }
+        this.setData({ favorite: favorites.isFavorite(this.current.title) });
+        toast(this.data.favorite ? '已收藏' : '已取消收藏');
+    },
+
+    imageError() {
+        if (this.data.result) this.setData({ 'result.image': '' });
+    },
+
+    detail(e) {
+        const { id, name } = e.currentTarget.dataset;
+        if (!name && !id) return;
+        const query = [id ? 'id=' + encodeURIComponent(id) : '', name ? 'name=' + encodeURIComponent(name) : '']
+            .filter(Boolean).join('&');
+        wx.navigateTo({ url: '/pages/recipe-detail/index?' + query });
+    },
+
+    quickFilter(e) {
+        const tag = ['', '快手', '清库存'][e.currentTarget.dataset.index];
+        const active = this.data.tags.length === 1 && this.data.tags[0] === tag && this.data.cuisine === 'all';
+        this.applyFilters(tag && !active ? [tag] : [], 'all');
+    },
+
+    applyFilters(tags, cuisine) {
+        const filterText = [cuisine === 'all' ? '' : cuisine, ...tags].filter(Boolean).join(' · ');
+        this.reset({ tags, cuisine, filterText });
+    },
+
+    openFilters() {
+        this.cancelReveal();
+        this.setData({ sheet: 'filters', draftTags: this.data.tags.slice(), draftCuisine: this.data.cuisine });
+    },
+
+    toggleTag(e) {
         const tag = e.currentTarget.dataset.tag;
-        const selectedTags = this.data.selectedTags;
-        const index = selectedTags.indexOf(tag);
-
-        if (index > -1) {
-            // Remove tag
-            selectedTags.splice(index, 1);
-        } else {
-            // Add tag
-            selectedTags.push(tag);
-        }
-
-        this.setData({ selectedTags });
+        const tags = this.data.draftTags;
+        this.setData({ draftTags: tags.includes(tag) ? tags.filter(t => t !== tag) : tags.concat(tag) });
     },
 
-    goToInventory(e) {
+    setCuisine(e) {
+        const value = e.currentTarget.dataset.value;
+        this.setData({ draftCuisine: value === '全部' ? 'all' : value });
+    },
+
+    clearFilters() {
+        this.setData({ draftTags: [], draftCuisine: 'all' });
+    },
+
+    confirmFilters() {
+        this.applyFilters(this.data.draftTags, this.data.draftCuisine);
+    },
+
+    closeSheet() {
+        this.lastTrigger = Date.now();
+        this.setData({ sheet: '', rows: [], more: false });
+        this.list = [];
+    },
+
+    openList(e) {
+        this.cancelReveal();
         const type = e.currentTarget.dataset.type;
-        if (type) {
-            getApp().globalData.inventoryFilter = type;
+        this.listMode = type;
+        this.setData({ sheet: type === 'search' ? 'search' : 'list', keyword: '', match: 0 });
+        this.loadList();
+    },
+
+    loadList() {
+        const mode = this.listMode;
+        const options = mode === 'search' ? { query: this.data.keyword.trim() }
+            : mode === 'urgent' && this.urgent ? { ingredient: this.urgent.name }
+            : mode === 'stock' ? {} : this.options();
+        this.list = recipes.localCandidates(options);
+        const listTitle = options.ingredient ? '用' + options.ingredient + '做什么' : '看看能做什么';
+        this.setData({ listTitle });
+        this.updateRows(16);
+    },
+
+    searchInput(e) {
+        this.setData({ keyword: e.detail.value });
+        this.loadList();
+    },
+
+    matchFilter(e) {
+        this.setData({ match: Number(e.currentTarget.dataset.index) });
+        this.updateRows(16);
+    },
+
+    moreRows() {
+        if (this.data.more && this.list) this.updateRows(this.data.rows.length + 16);
+    },
+
+    updateRows(limit) {
+        const { stockSize, match } = this.data;
+        const filtered = this.list.filter(r => !match || (r.ingredients.length && r.missingCount === match - 1));
+        const rows = filtered.slice(0, limit).map(r => ({
+            id: r.id || '', title: r.title, art: artwork(r.title, r.raw.category),
+            label: [r.time ? r.time + ' 分钟' : '', summary(r, stockSize)].filter(Boolean).join(' · ')
+        }));
+        this.setData({ rows, more: filtered.length > limit, total: filtered.length });
+    },
+
+    urgentTap(e) {
+        if (this.data.useCount) this.openList(e);
+        else this.inventory(e);
+    },
+
+    inventory(e) {
+        getApp().globalData.inventoryFilter = e.currentTarget.dataset.filter || null;
+        wx.switchTab({ url: '/pages/inventory/inventory' });
+    },
+
+    nearby() {
+        this.cancelOutLookup();
+        if (!outing.getSource()) outing.setSource('food');
+        if (outing.getSource() === 'food') {
+            if (this.places && this.places.length && this.places[0] && this.places[0].source === 'food') {
+                outing.setFoodCandidates(this.places);
+            } else {
+                outing.ensureFoodCandidates(location.foodTypes());
+            }
         }
-        wx.switchTab({
-            url: '/pages/inventory/inventory'
+        if (this.data.out) outing.setReusedFromHome(true);
+        wx.switchTab({ url: '/pages/nearby/index' });
+    },
+
+    choosePlace() {
+        this.cancelReveal();
+        wx.chooseLocation({
+            success: place => this.searchPlace(place),
+            fail: err => {
+                if (!/cancel/.test(err.errMsg || '')) toast('无法选择位置，请检查定位权限');
+            }
         });
     },
 
-    goToDetail(e) {
-        const name = e.currentTarget.dataset.name;
-        wx.navigateTo({
-            url: `/pages/recipe-detail/index?name=${encodeURIComponent(name)}`
-        });
+    async searchPlace(place) {
+        const lookup = this.lookup = {};
+        this.cancelOutLookup();
+        this.lookup = lookup;
+        this.places = outing.getActiveCandidates('food');
+        this.reset({ locating: true, locationError: '', place: '' });
+        const { settings } = turntableSettings.readSettings();
+        outing.setRadius(settings.radius);
+        outing.ensureFoodCandidates(location.foodTypes());
+        const radius = outing.getRadius() || 2000;
+        const token = this.outToken = outing.beginRequest('home', place);
+        const result = await location.searchNearbyRestaurants(place.latitude, place.longitude, radius);
+        if (lookup !== this.lookup) return;
+        this.outToken = null;
+        if (!outing.isCurrentRequest(token)) {
+            this.setData({ locating: false });
+            return;
+        }
+        const locationInfo = {
+            label: place.name || place.address || '已选位置',
+            latitude: place.latitude,
+            longitude: place.longitude
+        };
+        const normalized = result && typeof result === 'object' ? result : {};
+        const list = Array.isArray(normalized.list) ? normalized.list : [];
+        if (normalized.reason === 'error' || !Array.isArray(normalized.list)) {
+            const message = normalized.message || '网络异常，请重试';
+            outing.applyNearbyFailure(token, locationInfo, message);
+            this.places = outing.getActiveCandidates('food');
+            this.outKey = '';
+            this.reset({ locating: false, locationError: message, place: '' });
+            this.setData({ outSource: 'food' });
+            return;
+        }
+        outing.applyNearbySuccess(token, locationInfo, list);
+        if (list.length) {
+            outing.setSource('nearby');
+            this.outKey = '';
+            this.syncOutFromSession();
+            return;
+        }
+        const message = normalized.message || '周围未找到餐厅，请换个位置';
+        this.places = outing.getActiveCandidates('food');
+        this.outKey = '';
+        this.reset({ locating: false, locationError: message, place: '' });
+        this.setData({ outSource: 'food' });
     },
 
-    goToNearby() {
-        wx.switchTab({
-            url: '/pages/nearby/index'
-        });
-    }
-})
+    clearPlace() {
+        this.cancelOutLookup();
+        outing.clearNearby();
+        outing.setSource('food');
+        outing.ensureFoodCandidates(location.foodTypes());
+        this.outKey = '';
+        this.places = outing.getActiveCandidates('food');
+        this.reset({ locating: false, locationError: '', place: '' });
+        this.syncOutFromSession();
+    },
+
+    navigate() {
+        const { latitude, longitude, name, address } = this.current;
+        wx.openLocation({ latitude, longitude, name, address, fail: () => toast('地图打开失败') });
+    },
+
+    stop() {}
+});

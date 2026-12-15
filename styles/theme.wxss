@@ -1,0 +1,126 @@
+/* 公共主题：颜色、卡片、按钮、标签、提示与空状态。按页 @import，不使用裸标签选择器。 */
+.ui-page {
+  background-color: #fffcf6;
+  color: #30231e;
+  font-size: 28rpx;
+  min-height: 100vh;
+  box-sizing: border-box;
+}
+
+.ui-page-title { font-size: 55rpx; font-weight: 750; letter-spacing: -2rpx; line-height: 1.3; }
+.ui-section-title { font-size: 35rpx; font-weight: 650; line-height: 1.4; }
+.ui-body { font-size: 28rpx; line-height: 1.55; }
+.ui-muted { color: #786e64; font-size: 25rpx; line-height: 1.5; }
+
+.ui-card {
+  background-color: #ffffff;
+  border: 1rpx solid #efe5d6;
+  border-radius: 48rpx;
+  box-shadow: 0 8rpx 30rpx #6933000b;
+  overflow: hidden;
+}
+
+.ui-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 92rpx;
+  padding: 0 28rpx;
+  border-radius: 28rpx;
+  font-size: 31rpx;
+  font-weight: 650;
+  line-height: 1.4;
+  box-sizing: border-box;
+  background-color: #fff1e9;
+  color: #c33e22;
+}
+.ui-btn::after { border: none; }
+.ui-btn-primary { background-color: #eb502c; color: #ffffff; }
+.ui-btn-confirm { background-color: #327450; color: #ffffff; }
+.ui-btn-ghost { background-color: #f4eee5; color: #6f6054; }
+.ui-btn-small { height: 64rpx; padding: 0 20rpx; border-radius: 20rpx; font-size: 25rpx; }
+.ui-btn-tiny { height: 58rpx; padding: 0 20rpx; border-radius: 18rpx; font-size: 23rpx; }
+.ui-btn-disabled,
+button.ui-btn[disabled] {
+  background-color: #f1ede6;
+  color: #5f5147;
+  box-shadow: none;
+  opacity: 1;
+}
+
+.ui-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 64rpx;
+  margin: 0;
+  padding: 0 24rpx;
+  border: 1rpx solid #e9e2d8;
+  border-radius: 44rpx;
+  background-color: #ffffff;
+  color: #30231e;
+  font-size: 25rpx;
+  line-height: 1.4;
+  box-sizing: border-box;
+}
+.ui-chip::after { border: none; }
+.ui-chip-active { color: #b5391c; background-color: #fff0e8; border-color: #ffb197; }
+
+.ui-tag {
+  display: inline-block;
+  vertical-align: middle;
+  padding: 4rpx 14rpx;
+  border-radius: 30rpx;
+  background-color: #f4eee5;
+  color: #796a5d;
+  font-size: 21rpx;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.ui-tag-green { background-color: #e7efdf; color: #395334; }
+.ui-tag-orange { background-color: #fff0e8; color: #b5391c; }
+.ui-tag-warn { background-color: #fff3d8; color: #8a5a00; }
+.ui-tag-blue { background-color: #eaf1f7; color: #33627f; }
+
+.ui-banner {
+  margin-bottom: 20rpx;
+  padding: 22rpx 24rpx;
+  border-radius: 28rpx;
+  font-size: 25rpx;
+  line-height: 1.55;
+  background-color: #f6f1e8;
+  color: #6d5c4d;
+}
+.ui-banner-success { background-color: #e7efdf; color: #395334; }
+.ui-banner-error { background-color: #fff0e8; color: #a83a1c; }
+.ui-banner-actions { display: flex; flex-wrap: wrap; gap: 16rpx; margin-top: 12rpx; }
+.ui-banner-action { margin: 0; padding: 0; font-size: 24rpx; font-weight: 700; line-height: 1.5; color: inherit; background: transparent; text-decoration: underline; }
+.ui-banner-action::after { border: none; }
+
+.ui-empty { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 90rpx 30rpx; }
+.ui-empty-icon { font-size: 110rpx; margin-bottom: 20rpx; opacity: .7; }
+.ui-empty-title { font-size: 30rpx; font-weight: 650; margin-bottom: 10rpx; }
+.ui-empty-hint { color: #786e64; font-size: 25rpx; line-height: 1.6; }
+
+.ui-modal-mask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  background-color: rgba(44, 27, 18, .37);
+  display: flex;
+  align-items: flex-end;
+}
+.ui-modal-panel {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 36rpx 40rpx calc(36rpx + env(safe-area-inset-bottom));
+  background-color: #fffdf9;
+  border-radius: 50rpx 50rpx 0 0;
+}
+.ui-modal-title { font-size: 44rpx; font-weight: 700; margin-bottom: 16rpx; }
+.ui-modal-text { color: #6b5b4e; font-size: 26rpx; line-height: 1.7; margin-bottom: 28rpx; }
+
+.ui-safe-bottom { padding-bottom: calc(20rpx + env(safe-area-inset-bottom)); }

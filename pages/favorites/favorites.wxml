@@ -1,35 +1,56 @@
 <!--pages/favorites/favorites.wxml-->
-<view class="container">
-  <view class="header">
-    <text class="title">我的收藏</text>
-    <text class="count">共 {{favorites.length}} 个菜谱</text>
+<view class="ui-page favorites-page">
+  <view class="page-head">
+    <text class="ui-page-title">我的收藏</text>
+    <text class="ui-muted">共 {{totalCount}} 道</text>
   </view>
 
-  <view class="list" wx:if="{{favorites.length > 0}}">
-    <view class="item-wrapper" wx:for="{{favorites}}" wx:key="name">
-      <scroll-view class="item-scroll" scroll-x="true" enable-flex="true">
-        <view class="item-container">
-          <view class="recipe-card" bindtap="onRecipeTap" data-name="{{item.name}}">
-            <view class="recipe-info">
-              <text class="recipe-name">{{item.title || item.name}}</text>
-              <view class="recipe-meta">
-                <text wx:if="{{item.time}}" class="meta-item">⏱️ {{item.time}}分钟</text>
-                <text wx:if="{{item.calories}}" class="meta-item">🔥 {{item.calories}}卡</text>
-              </view>
-            </view>
-            <view class="recipe-tags" wx:if="{{item.tags && item.tags.length > 0}}">
-              <text class="tag" wx:for="{{item.tags}}" wx:for-item="tagItem" wx:key="*this">{{tagItem}}</text>
-            </view>
-          </view>
-          <view class="delete-btn" catchtap="onDeleteTap" data-name="{{item.name}}">删除</view>
-        </view>
-      </scroll-view>
+  <view wx:if="{{banner}}" class="ui-banner ui-banner-{{banner.type}}">
+    <text>{{banner.text}}</text>
+    <view wx:if="{{banner.undo}}" class="ui-banner-actions">
+      <button class="ui-banner-action" bindtap="onUndoRemove">撤销</button>
+      <button class="ui-banner-action" bindtap="clearBanner">关闭</button>
     </view>
   </view>
 
-  <view class="empty" wx:else>
-    <text class="empty-icon">❤️</text>
-    <text class="empty-text">还没有收藏任何菜谱</text>
-    <text class="empty-hint">在菜谱详情页点击收藏按钮</text>
+  <view class="search-box">
+    <input class="search-input" placeholder="搜索收藏菜名或食材" value="{{query}}" bindinput="onSearchInput" confirm-type="search"/>
+  </view>
+
+  <scroll-view scroll-x class="filter-scroll" enable-flex>
+    <view class="filter-row">
+      <button wx:for="{{filters}}" wx:key="key" class="ui-chip {{filter === item.key ? 'ui-chip-active' : ''}}" data-filter="{{item.key}}" bindtap="onFilterTap">{{item.label}}</button>
+    </view>
+  </scroll-view>
+
+  <view wx:if="{{favorites.length}}" class="favorite-list">
+    <view class="favorite-row" wx:for="{{favorites}}" wx:key="key">
+      <button class="favorite-main" data-id="{{item.id}}" data-name="{{item.rawName}}" data-invalid="{{item.invalid ? '1' : ''}}" bindtap="onRecipeTap">
+        <view class="favorite-title-line">
+          <text class="favorite-name">{{item.name}}</text>
+          <text wx:if="{{item.invalid}}" class="ui-tag ui-tag-warn">{{item.invalidReason}}</text>
+          <text wx:if="{{!item.invalid}}" class="ui-tag ui-tag-green">{{item.statusText}}</text>
+        </view>
+        <view class="favorite-meta" wx:if="{{!item.invalid}}">
+          <text wx:if="{{item.timeText}}" class="ui-muted">{{item.timeText}} · </text>
+          <text class="ui-muted">{{item.tagsText}}</text>
+        </view>
+        <view class="favorite-meta" wx:if="{{item.invalid}}">
+          <text class="ui-muted">旧记录保留原文，点击查看说明</text>
+        </view>
+      </button>
+      <button class="remove-btn" data-key="{{item.key}}" bindtap="onRemoveFavorite">取消收藏</button>
+    </view>
+  </view>
+
+  <view wx:elif="{{totalCount}}" class="ui-empty">
+    <text class="ui-empty-title">没有匹配当前条件的收藏</text>
+    <text class="ui-empty-hint">可以调整搜索词或筛选条件</text>
+  </view>
+
+  <view wx:else class="ui-empty">
+    <text class="ui-empty-icon">❤️</text>
+    <text class="ui-empty-title">还没有收藏任何菜谱</text>
+    <text class="ui-empty-hint">在菜谱详情页点击收藏，之后可在这里快速打开。</text>
   </view>
 </view>

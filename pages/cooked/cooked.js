@@ -58,12 +58,11 @@ Page({
             content: '确定要从做过的菜中移除这个菜谱吗？',
             success: (res) => {
                 if (res.confirm) {
-                    cookedService.removeCooked(name);
+                    const saved = cookedService.removeCooked(name);
                     this.loadCooked();
-                    wx.showToast({
-                        title: '已移除',
-                        icon: 'success'
-                    });
+                    wx.showToast(saved
+                        ? { title: '已移除', icon: 'success' }
+                        : { title: '移除失败，请重试', icon: 'none' });
                 }
             }
         });
