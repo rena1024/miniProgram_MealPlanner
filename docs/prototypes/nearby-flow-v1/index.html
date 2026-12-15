@@ -1,0 +1,2315 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>iChi 饭搭子 · 第 3 轮外出选店与转盘原型</title>
+<style>
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  min-height: 100dvh;
+  background: #eeeae3;
+  color: #30231e;
+  font: 14px/1.5 -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  padding: 16px;
+}
+button, input, textarea, select { font: inherit; color: inherit; }
+button { border: 0; background: none; padding: 0; cursor: pointer; }
+button:disabled { opacity: .48; cursor: not-allowed; }
+:focus-visible { outline: 2px solid #b5391c; outline-offset: 2px; }
+
+.demo-panel {
+  width: 236px;
+  flex-shrink: 0;
+  background: #fffdf9;
+  border: 1px solid #e7dfd3;
+  border-radius: 20px;
+  padding: 16px;
+  box-shadow: 0 10px 30px #57382112;
+  align-self: stretch;
+  max-height: min(92vh, 880px);
+  overflow: auto;
+}
+.demo-panel h2 { margin: 0 0 4px; font-size: 16px; }
+.demo-panel > p { margin: 0 0 12px; color: #786e64; font-size: 12px; line-height: 1.45; }
+.scenario-buttons button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 8px 10px;
+  margin-bottom: 6px;
+  border-radius: 12px;
+  background: #f7f2ea;
+  font-size: 12px;
+  line-height: 1.35;
+}
+.scenario-buttons button:hover { background: #fff0e8; color: #b5391c; }
+.scenario-buttons .reset { background: #f1f4e6; color: #395334; font-weight: 650; }
+.demo-status {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed #e7dfd3;
+  font-size: 11px;
+  line-height: 1.65;
+  color: #6d5c4d;
+}
+.demo-status b { color: #30231e; }
+.demo-log {
+  margin-top: 10px;
+  padding: 9px 10px;
+  border-radius: 12px;
+  background: #f6f1e8;
+  font-size: 11px;
+  line-height: 1.5;
+  color: #6d5c4d;
+  min-height: 62px;
+  overflow-wrap: anywhere;
+}
+.demo-log div { padding: 2px 0; border-bottom: 1px solid #ebe3d8; }
+.demo-log div:last-child { border-bottom: 0; }
+.demo-panel .fail-toggle {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed #e7dfd3;
+  font-size: 12px;
+  color: #786e64;
+}
+.demo-panel .fail-toggle input { margin-top: 2px; }
+.demo-panel .tip { margin-top: 10px; margin-bottom: 0; font-size: 11px; color: #9a8d81; line-height: 1.5; }
+
+.phone {
+  position: relative;
+  width: min(100vw, 390px);
+  height: min(92dvh, 860px);
+  min-height: 580px;
+  background: #fffcf6;
+  border-radius: 28px;
+  overflow: hidden;
+  box-shadow: 0 20px 65px #57382126;
+  display: flex;
+  flex-direction: column;
+}
+#app { height: 100%; min-height: 0; }
+.page { display: flex; flex-direction: column; height: 100%; min-height: 0; background: #fffcf6; }
+.topbar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 16px 18px 8px;
+  flex-shrink: 0;
+}
+.topbar h1 { margin: 0; font-size: 27px; line-height: 1.25; letter-spacing: -1px; font-weight: 800; }
+.topbar .sub { margin-top: 3px; color: #786e64; font-size: 12px; }
+.settings-link { flex-shrink: 0; margin-top: 5px; color: #786e64; font-weight: 400; font-size: 13px; }
+.page-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 0 18px 22px; scrollbar-width: none; }
+.page-scroll::-webkit-scrollbar { display: none; }
+
+.source-tabs {
+  display: flex;
+  gap: 4px;
+  margin: 6px 18px 0;
+  padding: 4px;
+  border-radius: 16px;
+  background: #f1ede6;
+  flex-shrink: 0;
+}
+.source-tab {
+  flex: 1;
+  min-width: 0;
+  height: 38px;
+  padding: 0 4px;
+  border-radius: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  color: #766960;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.source-tab.active { background: #fff; color: #d54829; box-shadow: 0 2px 6px #49352012; }
+.count-badge {
+  min-width: 20px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #e8e1d7;
+  color: #6d5c4d;
+  font-size: 10px;
+  font-weight: 700;
+}
+.source-tab.active .count-badge { background: #fff0e8; color: #b5391c; }
+
+.context-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 0 8px;
+}
+.context-main { flex: 1; min-width: 0; }
+.context-text { display: block; margin-top: 4px; color: #6d5c4d; font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+.context-title { font-size: 13px; font-weight: 700; line-height: 1.45; overflow-wrap: anywhere; }
+.tag {
+  display: inline-block;
+  vertical-align: middle;
+  padding: 2px 8px;
+  border-radius: 20px;
+  background: #f4eee5;
+  color: #796a5d;
+  font-size: 10px;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+.tag.orange { background: #fff0e8; color: #b5391c; }
+.tag.green { background: #e7efdf; color: #395334; }
+.tag.blue { background: #eaf1f7; color: #33627f; }
+.muted { color: #786e64; font-size: 12px; line-height: 1.5; }
+.wrap { overflow-wrap: anywhere; word-break: break-word; }
+.center { text-align: center; }
+.full { width: 100%; }
+
+.banner {
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  font-size: 12px;
+  line-height: 1.55;
+  background: #f6f1e8;
+  color: #6d5c4d;
+  overflow-wrap: anywhere;
+}
+.banner.success { background: #e7efdf; color: #395334; }
+.banner.error { background: #fff0e8; color: #a83a1c; }
+.banner.info { background: #fff0e8; color: #8f3a20; }
+.banner-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
+.text-link { color: #b5391c; font-size: 12px; font-weight: 650; padding: 4px 2px; }
+.text-link.center { display: block; width: 100%; text-align: center; margin-top: 10px; }
+.banner .text-link { color: inherit; text-decoration: underline; padding: 0; }
+
+.btn {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 15px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: center;
+  background: #fff1e9;
+  color: #c33e22;
+}
+.btn.primary { background: #eb502c; color: #fff; }
+.btn.secondary { background: #fff1e9; color: #b5391c; border: 1px solid #ffd2c2; }
+.btn.ghost { background: #f4eee5; color: #6f6054; }
+.btn.small { min-height: 36px; padding: 0 12px; border-radius: 12px; font-size: 12px; }
+.btn.tiny { min-height: 34px; padding: 0 10px; border-radius: 11px; font-size: 12px; flex-shrink: 0; }
+.btn.full { width: 100%; }
+.btn:disabled { background: #f1ede6; color: #5f5147; border-color: transparent; }
+
+.state-card {
+  background: #fff;
+  border: 1px solid #efe5d6;
+  border-radius: 24px;
+  padding: 24px 18px;
+  margin-top: 4px;
+  text-align: center;
+}
+.state-card.error-card { background: #fffaf7; border-color: #f6d3c5; }
+.state-icon {
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 10px;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fff0e8;
+  color: #b5391c;
+  font-size: 22px;
+  font-weight: 800;
+}
+.state-title { font-size: 17px; font-weight: 750; line-height: 1.4; overflow-wrap: anywhere; }
+.state-text { margin-top: 6px; font-size: 13px; color: #6d5c4d; line-height: 1.55; overflow-wrap: anywhere; }
+.state-hint { margin-top: 7px; color: #786e64; font-size: 12px; line-height: 1.55; }
+.state-actions { display: flex; flex-direction: column; gap: 9px; margin-top: 16px; }
+.state-actions.row { flex-direction: row; flex-wrap: wrap; justify-content: center; }
+.state-actions.row .btn { flex: 1; min-width: 120px; }
+.spinner {
+  width: 34px;
+  height: 34px;
+  margin: 2px auto 12px;
+  border: 3px solid #f1d8cd;
+  border-top-color: #eb502c;
+  border-radius: 50%;
+  animation: spin .8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.loading-skeleton { margin-top: 16px; display: flex; flex-direction: column; gap: 8px; }
+.loading-skeleton div { height: 28px; border-radius: 10px; background: #f6f1e8; }
+
+.multi-toolbar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 2px;
+  margin-bottom: 10px;
+}
+.multi-toolbar .count-line { font-size: 13px; font-weight: 700; line-height: 1.45; }
+.multi-toolbar > div:first-child { flex: 1; min-width: 0; }
+.view-toggle {
+  display: flex;
+  padding: 3px;
+  border-radius: 12px;
+  background: #f1ede6;
+  flex-shrink: 0;
+}
+.view-toggle button {
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: 9px;
+  font-size: 11px;
+  font-weight: 650;
+  color: #766960;
+  white-space: nowrap;
+}
+.view-toggle button.active { background: #fff; color: #b5391c; box-shadow: 0 1px 4px #49352012; }
+
+.wheel-panel {
+  position: relative;
+  z-index: 1;
+  background: #fff;
+  border: 1px solid #efe5d6;
+  border-radius: 24px;
+  padding: 0 14px 16px;
+  overflow: hidden;
+}
+.wheel-panel.locked { border-color: #f3d3c5; }
+.wheel-wrap { position: relative; width: min(100%, 270px); aspect-ratio: 1; margin: 61px auto 8px; }
+.paw-pointer {
+  position: absolute;
+  top: -62px;
+  left: 50%;
+  width: 65px;
+  height: 79px;
+  transform: translateX(-50%);
+  z-index: 3;
+  pointer-events: none;
+}
+.paw-pointer-img { display: block; width: 100%; height: 100%; }
+.wheel {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  overflow: hidden;
+  position: relative;
+  background: #fff5ec;
+  box-shadow: 0 0 0 5px #eb4d27, 0 10px 22px #eb4d2724;
+  will-change: transform;
+}
+.sector { position: absolute; inset: 0; transform-origin: center center; }
+.sector:nth-child(odd) { background: #fff6ee; }
+.sector:nth-child(even) { background: #ffe3d3; }
+.sector-inner {
+  width: 100%;
+  height: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform-origin: center bottom;
+  padding-top: 18px;
+}
+.sector-text {
+  writing-mode: vertical-rl;
+  font-size: 11px;
+  line-height: 1.2;
+  color: #73351f;
+  font-weight: 650;
+  letter-spacing: .4px;
+  max-height: 96px;
+  overflow: hidden;
+}
+.wheel-hub {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 40px;
+  height: 40px;
+  transform: translate(-50%, -50%);
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2;
+  pointer-events: none;
+}
+.wheel-hub-logo { width: 33px; height: 33px; display: block; }
+.refresh-hint {
+  margin: 4px 0 10px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: #f6f1e8;
+  color: #6d5c4d;
+  font-size: 11px;
+  line-height: 1.5;
+  text-align: center;
+}
+.spin-btn { min-height: 46px; }
+.wheel-panel .muted.center { margin-top: 8px; }
+
+.cand-title { font-size: 15px; font-weight: 700; line-height: 1.45; overflow-wrap: anywhere; word-break: break-word; }
+.cand-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 5px; font-size: 12px; color: #6d5c4d; }
+.cand-meta .distance { color: #395334; font-weight: 650; }
+.cand-address { margin-top: 4px; color: #786e64; font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+
+.fav-btn {
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 1px solid #e9e2d8;
+  background: #fff;
+  color: #6f6054;
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.fav-btn.saved { background: #fff0e8; border-color: #ffb197; color: #b5391c; }
+.fav-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  border: 1px solid #e9e2d8;
+  background: #fff;
+  color: #8a7d71;
+  font-size: 16px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.fav-icon.saved { background: #fff0e8; border-color: #ffb197; color: #b5391c; }
+
+.single-card {
+  background: #fff;
+  border: 1px solid #efe5d6;
+  border-radius: 24px;
+  padding: 18px 16px;
+  margin-top: 4px;
+}
+.single-kicker { color: #b5391c; font-size: 12px; font-weight: 750; margin-bottom: 6px; }
+.single-head, .two-headline { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.single-head .cand-title, .two-headline .cand-title { flex: 1; min-width: 0; }
+.single-card .state-hint { text-align: left; }
+.single-actions { margin-top: 14px; }
+
+.two-head { margin-top: 2px; margin-bottom: 10px; }
+.two-list { display: flex; flex-direction: column; gap: 10px; }
+.two-card {
+  background: #fff;
+  border: 1px solid #efe5d6;
+  border-radius: 20px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.two-num {
+  width: 22px;
+  height: 22px;
+  border-radius: 8px;
+  background: #fff0e8;
+  color: #b5391c;
+  font-size: 11px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+.two-headline { align-items: flex-start; }
+.two-headline .two-title-wrap { flex: 1; min-width: 0; display: flex; gap: 8px; align-items: flex-start; }
+.two-card .btn { align-self: stretch; }
+
+.direct-list { display: flex; flex-direction: column; background: #fff; border: 1px solid #efe5d6; border-radius: 20px; padding: 0 12px; }
+.direct-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px 0;
+  border-bottom: 1px solid #eee7dd;
+}
+.direct-row:last-child { border-bottom: 0; }
+.direct-index {
+  width: 20px;
+  flex-shrink: 0;
+  color: #9a8d81;
+  font-size: 11px;
+  font-weight: 700;
+  padding-top: 3px;
+}
+.direct-main { flex: 1; min-width: 0; }
+
+.check-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 12px;
+  font-size: 12px;
+  color: #6d5c4d;
+  line-height: 1.5;
+}
+
+/* Bottom tab bar */
+.tabbar {
+  flex-shrink: 0;
+  display: flex;
+  border-top: 1px solid #eee5d8;
+  background: #fffdf9;
+  padding: 4px 6px calc(4px + env(safe-area-inset-bottom));
+}
+.tab {
+  flex: 1;
+  min-height: 46px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  border-radius: 12px;
+  font-size: 10px;
+  color: #8a7d71;
+}
+.tab span:first-child { font-size: 16px; line-height: 1.1; }
+.tab.active { color: #eb502c; font-weight: 750; background: #fff4ee; }
+
+/* Home demo screen */
+.brandline {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 14px 18px 0;
+  font-size: 13px;
+  font-weight: 750;
+  color: #5f4b3d;
+  flex-shrink: 0;
+}
+.demo-chip { margin-left: auto; padding: 2px 8px; border-radius: 12px; background: #f6f1e8; color: #786e64; font-size: 10px; font-weight: 500; }
+.greet { margin: 14px 0 10px; font-size: 25px; letter-spacing: -.6px; }
+.home-tabs { display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: #f1ede6; margin-bottom: 12px; }
+.home-tabs button { flex: 1; min-height: 36px; border-radius: 11px; font-size: 13px; font-weight: 650; color: #766960; }
+.home-tabs button.active { background: #fff; color: #b5391c; box-shadow: 0 2px 6px #49352012; }
+.home-location {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: #fff;
+  border: 1px solid #efe5d6;
+  margin-bottom: 12px;
+}
+.home-loc-main { flex: 1; min-width: 0; }
+.home-loc-text { margin-top: 2px; font-size: 13px; font-weight: 650; line-height: 1.45; overflow-wrap: anywhere; }
+.home-hero {
+  padding: 24px 18px 20px;
+  border-radius: 26px;
+  background: #fff;
+  border: 1px solid #efe5d6;
+  text-align: center;
+  margin-bottom: 12px;
+}
+.cat-circle {
+  width: 74px;
+  height: 74px;
+  margin: 0 auto 10px;
+  border-radius: 50%;
+  background: #fff0e8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 36px;
+}
+.hero-title { font-size: 18px; font-weight: 750; line-height: 1.4; }
+.hero-sub { margin: 6px 0 16px; color: #786e64; font-size: 12px; }
+.home-result { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.home-result .hero-title { font-size: 19px; overflow-wrap: anywhere; word-break: break-word; }
+.home-result .cand-meta { justify-content: center; }
+.home-result .cand-address { text-align: center; }
+.home-result .sheet-actions { width: 100%; margin-top: 10px; }
+.home-result .single-kicker { margin-bottom: 2px; }
+.home-result .fav-icon { margin-top: 2px; }
+.home-result-hint { margin-top: 10px; color: #786e64; font-size: 11px; line-height: 1.5; }
+.home-link-row { margin-top: 10px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.home-preview { padding: 14px; border-radius: 20px; background: #fff; border: 1px solid #efe5d6; }
+.section-title { font-size: 14px; font-weight: 750; margin-bottom: 4px; }
+.mini-list { margin-top: 8px; display: flex; flex-direction: column; gap: 5px; }
+.mini-row { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; line-height: 1.45; }
+
+/* Overlays */
+.modal-mask {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  background: #2c1b1259;
+  display: flex;
+  align-items: flex-end;
+}
+.sheet-panel {
+  width: 100%;
+  max-height: 88%;
+  overflow-y: auto;
+  background: #fffdf9;
+  border-radius: 26px 26px 0 0;
+  padding: 12px 18px calc(20px + env(safe-area-inset-bottom));
+  box-shadow: 0 -10px 30px #30231e1f;
+  scrollbar-width: none;
+}
+.sheet-panel::-webkit-scrollbar { display: none; }
+.sheet-handle { width: 38px; height: 4px; border-radius: 2px; background: #d8cdc0; margin: 0 auto 12px; }
+.sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.sheet-panel h2 { margin: 0; font-size: 20px; line-height: 1.35; }
+.sheet-desc { margin: 8px 0 12px; color: #6b5b4e; font-size: 12px; line-height: 1.6; }
+.sheet-actions { display: flex; gap: 9px; margin-top: 14px; }
+.sheet-actions .btn { flex: 1; }
+.sheet-actions.two .btn { min-width: 0; }
+
+.result-kicker { color: #b5391c; font-size: 12px; font-weight: 750; margin-bottom: 8px; }
+.result-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.result-name { margin: 10px 0 8px; font-size: 22px; line-height: 1.4; letter-spacing: -.3px; overflow-wrap: anywhere; word-break: break-word; }
+.result-detail { display: flex; flex-direction: column; gap: 4px; color: #6d5c4d; font-size: 13px; line-height: 1.55; overflow-wrap: anywhere; }
+.result-note { margin-top: 6px; color: #786e64; font-size: 12px; line-height: 1.55; }
+.result-panel .fav-btn { margin-top: 12px; }
+.result-hint { margin-top: 10px; padding: 8px 10px; border-radius: 12px; background: #f6f1e8; color: #6d5c4d; font-size: 11px; line-height: 1.5; }
+.result-panel .banner { margin-top: 10px; margin-bottom: 0; }
+
+.edit-list { display: flex; flex-direction: column; gap: 8px; }
+.edit-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 0;
+  border-bottom: 1px solid #eee7dd;
+}
+.edit-row:last-child { border-bottom: 0; }
+.edit-row-main { flex: 1; min-width: 0; }
+.text-input {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1px solid #e2d8cb;
+  background: #fff;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.edit-row.excluded .text-input { color: #8a7d71; text-decoration: line-through; background: #f7f2ea; }
+.edit-row-meta { margin-top: 3px; color: #8a7d71; font-size: 11px; line-height: 1.4; }
+.add-row-btn { margin-top: 10px; }
+.field-block { margin-bottom: 14px; }
+.field-label { font-size: 13px; font-weight: 700; margin-bottom: 8px; }
+.chips { display: flex; flex-wrap: wrap; gap: 7px; }
+.chip {
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 18px;
+  border: 1px solid #e9e2d8;
+  background: #fff;
+  font-size: 12px;
+  color: #30231e;
+}
+.chip.active { background: #fff0e8; border-color: #ffb197; color: #b5391c; font-weight: 700; }
+
+.location-option {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px;
+  margin-bottom: 8px;
+  border-radius: 15px;
+  border: 1px solid #efe5d6;
+  background: #fff;
+  text-align: left;
+}
+.location-option:hover { border-color: #ffb197; background: #fff9f5; }
+.location-option .loc-name { font-size: 13px; font-weight: 700; }
+.location-option .loc-sub { margin-top: 2px; color: #786e64; font-size: 11px; }
+.location-option .loc-go { color: #b5391c; font-size: 12px; font-weight: 700; flex-shrink: 0; }
+.sheet-foot-links { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+
+.toast {
+  position: absolute;
+  left: 50%;
+  bottom: 78px;
+  transform: translateX(-50%) translateY(8px);
+  max-width: calc(100% - 44px);
+  padding: 9px 14px;
+  border-radius: 18px;
+  background: #30231eea;
+  color: #fff;
+  font-size: 12px;
+  line-height: 1.45;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .18s, transform .18s;
+  z-index: 40;
+  overflow-wrap: anywhere;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+@media (max-width: 880px) {
+  body { flex-direction: column; align-items: center; justify-content: flex-start; padding: 10px; gap: 10px; }
+  .demo-panel { width: min(100vw, 390px); max-height: none; padding: 10px 12px; }
+  .demo-panel h2, .demo-panel > p { display: none; }
+  .scenario-buttons { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+  .scenario-buttons button { display: inline-flex; width: auto; white-space: nowrap; margin: 0; padding: 7px 10px; flex-shrink: 0; }
+  .demo-status { margin-top: 8px; padding-top: 8px; }
+  .demo-log { min-height: 44px; max-height: 78px; overflow: auto; }
+  .demo-panel .tip { display: none; }
+  .phone { width: min(100vw, 390px); height: calc(100dvh - 190px); min-height: 520px; border-radius: 22px; }
+}
+@media (max-width: 365px) {
+  .page-scroll { padding-left: 12px; padding-right: 12px; }
+  .topbar { padding-left: 12px; padding-right: 12px; }
+  .source-tabs { margin-left: 12px; margin-right: 12px; }
+  .source-tab { font-size: 11px; gap: 3px; }
+  .tabbar { padding-left: 2px; padding-right: 2px; }
+  .wheel-panel { padding-left: 10px; padding-right: 10px; }
+  .direct-row { gap: 6px; }
+  .result-name { font-size: 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spinner { animation: none; }
+  .toast { transition: none; }
+}
+</style>
+</head>
+<body>
+<aside class="demo-panel" aria-label="原型演示控制">
+  <h2>第 3 轮 · 外出选店与转盘</h2>
+  <p>合成店铺、合成位置与固定示例数据；不连接真实定位、地图或接口。</p>
+  <div class="scenario-buttons">
+    <button class="reset" onclick="resetDemo()">重置演示</button>
+    <button onclick="scenarioHomeFood()">首页 · 出去吃（快速揭晓，未选位置）</button>
+    <button onclick="scenarioHomeNearby()">首页 · 已选位置（快速揭晓 / 转入附近）</button>
+    <button onclick="scenarioNearbyZero()">附近 · 0 家门店</button>
+    <button onclick="scenarioNearbyOne()">附近 · 1 家门店（直接确认）</button>
+    <button onclick="scenarioNearbyTwo()">附近 · 2 家门店（两选一）</button>
+    <button onclick="scenarioNearbyMany()">附近 · 多家门店（转盘 / 列表 / 长店名）</button>
+    <button onclick="scenarioError()">附近 · 查询失败（无虚假距离）</button>
+    <button onclick="scenarioDenied()">附近 · 拒绝定位（保留原状态）</button>
+    <button onclick="scenarioRefresh()">刷新次数已到 · 一次点击换组并抽取</button>
+    <button onclick="scenarioStale()">慢查询中切到我的候选 · 旧响应晚到</button>
+    <button onclick="scenarioCustom()">我的候选 · 编辑 / 临时排除 / 恢复</button>
+    <button onclick="scenarioReopen()">模拟重新打开小程序（清地点会话）</button>
+  </div>
+  <div class="demo-status" id="demo-status"></div>
+  <div class="demo-log" id="demo-log" aria-live="polite"></div>
+  <label class="fail-toggle">
+    <input type="checkbox" id="fail-custom-save" onchange="setDemoFailCustomSave(this.checked)">
+    <span>模拟「我的候选」设置写入失败（验证草稿保留）</span>
+  </label>
+  <p class="tip">提示：手机内可主动切换来源、合成选址、抽取、收藏门店和编辑候选。抽取期间来源与候选会锁定；旧请求晚到会被丢弃。所有界面均标注合成演示，不代表真实门店距离。</p>
+</aside>
+
+<main class="phone" aria-label="iChi 饭搭子原型手机视口">
+  <div id="app"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</main>
+
+<script>
+const SOURCE_LABEL = { food: '美食类型', nearby: '附近门店', custom: '我的候选' };
+const MAX_WHEEL = 10;
+const DEFAULT_CUSTOM = [
+  { id: 'custom_1', name: '楼下兰州拉面' },
+  { id: 'custom_2', name: '沙县小吃' },
+  { id: 'custom_3', name: '麦当劳' },
+  { id: 'custom_4', name: '公司楼下酸菜鱼' },
+  { id: 'custom_5', name: '回家路上的麻辣烫' },
+  { id: 'custom_6', name: '周末想吃的早茶' },
+  { id: 'custom_7', name: '便利店饭团' }
+];
+
+const FOOD_TYPES = ['火锅', '日料', '汉堡', '披萨', '烤肉', '水饺', '米线', '韩国料理', '螺蛳粉',
+  '烧烤', '烤鱼', '麻辣烫', '川菜', '炸串', '牛肉面', '粤菜', '盖饭', '寿司', '小馄饨', '烤鸭'
+].map((name, index) => ({ id: 'food_' + index, source: 'food', name, type: '美食类型', address: '', distance: '' }));
+
+const STORES = [
+  { id: 'poi_001', source: 'nearby', name: '老街砂锅粥（人民广场店）', type: '餐饮', address: '人民中路 88 号 1 层（合成示例）', distance: '180m', latitude: 31.2304, longitude: 121.4737 },
+  { id: 'poi_002', source: 'nearby', name: '人民广场老字号手工现包鲜肉小馄饨与现炸油条豆浆专门店（步行街总店）', type: '餐饮', address: '人民步行街 126 号 2 层（合成示例）', distance: '260m', latitude: 31.2312, longitude: 121.4749 },
+  { id: 'poi_003', source: 'nearby', name: '阿婆手作馄饨', type: '餐饮', address: '福州路 35 号（合成示例）', distance: '320m', latitude: 31.2321, longitude: 121.4722 },
+  { id: 'poi_004', source: 'nearby', name: '炭火烤肉研究所', type: '餐饮', address: '西藏中路 210 号（合成示例）', distance: '410m', latitude: 31.2289, longitude: 121.4758 },
+  { id: 'poi_005', source: 'nearby', name: '临江小馆', type: '餐饮', address: '九江路 66 号（合成示例）', distance: '480m', latitude: 31.2335, longitude: 121.4708 },
+  { id: 'poi_006', source: 'nearby', name: '深夜豆浆油条铺', type: '餐饮', address: '浙江中路 17 号（合成示例）', distance: '530m', latitude: 31.2292, longitude: 121.4711 },
+  { id: 'poi_007', source: 'nearby', name: '云朵泰式风味餐厅', type: '餐饮', address: '南京东路 300 号（合成示例）', distance: '560m', latitude: 31.2351, longitude: 121.4762 },
+  { id: 'poi_008', source: 'nearby', name: '好朋友披萨', type: '餐饮', address: '湖北路 92 号（合成示例）', distance: '640m', latitude: 31.236, longitude: 121.4717 },
+  { id: 'poi_009', source: 'nearby', name: '一碗热汤麻辣烫', type: '餐饮', address: '广东路 158 号（合成示例）', distance: '700m', latitude: 31.2275, longitude: 121.4729 },
+  { id: 'poi_010', source: 'nearby', name: '锅气小炒', type: '餐饮', address: '福建中路 45 号（合成示例）', distance: '760m', latitude: 31.2342, longitude: 121.4791 },
+  { id: 'poi_011', source: 'nearby', name: '城南烧鹅饭', type: '餐饮', address: '延安东路 18 号（合成示例）', distance: '820m', latitude: 31.2262, longitude: 121.4768 },
+  { id: 'poi_012', source: 'nearby', name: '一口酥点心局', type: '餐饮', address: '河南中路 70 号（合成示例）', distance: '900m', latitude: 31.2371, longitude: 121.482 },
+  { id: 'poi_013', source: 'nearby', name: '街角咖啡与简餐', type: '餐饮', address: '山东中路 21 号（合成示例）', distance: '1050m', latitude: 31.2383, longitude: 121.4812 },
+  { id: 'poi_014', source: 'nearby', name: '小满手工水饺', type: '餐饮', address: '金陵东路 12 号（合成示例）', distance: '1180m', latitude: 31.2248, longitude: 121.4805 }
+];
+
+const PLACES = [
+  { id: 'place_renmin', label: '人民广场地铁站', latitude: 31.2304, longitude: 121.4737, scenario: 'many', hint: '合成位置 · 示例结果 14 家门店' },
+  { id: 'place_jingan', label: '静安寺步行街', latitude: 31.2231, longitude: 121.4453, scenario: 'two', hint: '合成位置 · 示例结果 2 家门店' },
+  { id: 'place_binjiang', label: '滨江公园北门', latitude: 31.2409, longitude: 121.4903, scenario: 'zero', hint: '合成位置 · 示例结果 0 家门店' }
+];
+
+function esc(value) {
+  return String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[ch]));
+}
+
+function freshState() {
+  const customItems = DEFAULT_CUSTOM.map(item => ({ ...item }));
+  return {
+    screen: 'nearby',
+    settings: {
+      radius: 2000,
+      refreshThreshold: 3,
+      customListMode: false,
+      customItems: customItems.map(item => ({ ...item }))
+    },
+    recipeFavorites: 3,
+    storeFavorites: {},
+    session: {
+      source: 'food',
+      radius: 2000,
+      foodCandidates: FOOD_TYPES.map(item => ({ ...item })),
+      nearby: { status: 'idle', location: null, candidates: [], error: '', loading: null },
+      customItems: customItems.map(item => ({ ...item })),
+      customExcluded: new Set(),
+      arrivedFromHome: false,
+      locationDenied: false
+    },
+    groupStarts: { food: 0, nearby: 0, custom: 0 },
+    spin: {
+      isSpinning: false,
+      token: 0,
+      rotation: 0,
+      startRotation: 0,
+      targetRotation: null,
+      duration: 1.8,
+      count: 0,
+      lockedIds: null,
+      refreshedLast: false
+    },
+    result: null,
+    homeResult: null,
+    ui: {
+      view: 'wheel',
+      sheet: null,
+      editDraft: null,
+      editExcluded: null,
+      editError: '',
+      settingsDraft: null,
+      notice: ''
+    },
+    requestSeq: 0,
+    requestTimers: [],
+    spinTimer: null,
+    toastTimer: null,
+    nextCustomId: 8,
+    demoFailCustomSave: false,
+    logs: ['原型就绪：合成数据，不连接真实定位、地图或接口。']
+  };
+}
+
+let state = freshState();
+
+function log(message) {
+  state.logs.unshift(message);
+  if (state.logs.length > 8) state.logs = state.logs.slice(0, 8);
+}
+
+function toast(message) {
+  const el = document.getElementById('toast');
+  if (!el) return;
+  el.textContent = message;
+  el.classList.add('show');
+  clearTimeout(state.toastTimer);
+  state.toastTimer = setTimeout(() => el.classList.remove('show'), 1900);
+}
+
+function sourceCount(sourceKey) {
+  if (sourceKey === 'food') return state.session.foodCandidates.length;
+  if (sourceKey === 'custom') return state.session.customItems.filter(item => !state.session.customExcluded.has(item.id)).length;
+  const nearby = state.session.nearby;
+  if (nearby.loading) return '…';
+  if (nearby.status === 'ready') return nearby.candidates.length;
+  if (nearby.status === 'error') return 0;
+  return '—';
+}
+
+function activeCandidates(sourceKey = state.session.source) {
+  if (sourceKey === 'food') return state.session.foodCandidates;
+  if (sourceKey === 'nearby') {
+    const nearby = state.session.nearby;
+    return !nearby.loading && nearby.status === 'ready' ? nearby.candidates : [];
+  }
+  if (sourceKey === 'custom') {
+    return state.session.customItems
+      .filter(item => !state.session.customExcluded.has(item.id))
+      .map(item => ({ id: item.id, source: 'custom', name: item.name, type: '自定义', address: '', distance: '' }));
+  }
+  return [];
+}
+
+function getWheelGroup() {
+  const list = activeCandidates();
+  if (!list.length) return [];
+  if (list.length <= MAX_WHEEL) return list.slice();
+  const start = (state.groupStarts[state.session.source] || 0) % list.length;
+  const group = [];
+  for (let i = 0; i < MAX_WHEEL; i++) group.push(list[(start + i) % list.length]);
+  return group;
+}
+
+function nextWheelGroup() {
+  const list = activeCandidates();
+  if (list.length <= MAX_WHEEL) return;
+  const current = state.groupStarts[state.session.source] || 0;
+  state.groupStarts[state.session.source] = (current + MAX_WHEEL) % list.length;
+}
+
+function storeFavKey(candidate) {
+  return candidate.source + ':' + candidate.id;
+}
+
+function isRealStore(candidate) {
+  return candidate && candidate.source === 'nearby' && candidate.latitude != null && candidate.longitude != null;
+}
+
+function isStoreFavorite(candidate) {
+  return !!(candidate && isRealStore(candidate) && state.storeFavorites[storeFavKey(candidate)]);
+}
+
+function toggleStoreFavorite(id) {
+  const candidates = activeCandidates()
+    .concat(state.result ? [state.result.candidate] : [])
+    .concat(state.homeResult ? [state.homeResult.candidate] : []);
+  const candidate = candidates.find(item => item.id === id);
+  if (!candidate || !isRealStore(candidate)) return;
+  const key = storeFavKey(candidate);
+  if (state.storeFavorites[key]) {
+    delete state.storeFavorites[key];
+    log(`取消门店收藏（${key}）；菜谱收藏仍为 ${state.recipeFavorites} 道`);
+    toast('已取消收藏门店');
+  } else {
+    state.storeFavorites[key] = {
+      source: candidate.source,
+      storeId: candidate.id,
+      name: candidate.name,
+      address: candidate.address,
+      latitude: candidate.latitude,
+      longitude: candidate.longitude
+    };
+    log(`收藏门店：${candidate.name}（键 ${key}，与菜谱收藏分开）`);
+    toast('已收藏门店（独立于菜谱收藏）');
+  }
+  render();
+}
+
+function candidatesForPlace(place) {
+  if (!place) return [];
+  if (place.scenario === 'zero') return [];
+  if (place.scenario === 'two') return STORES.slice(0, 2);
+  if (place.scenario === 'one') return STORES.slice(0, 1);
+  return STORES.slice();
+}
+
+function requestNearby(place, opts = {}) {
+  if (state.spin.isSpinning) {
+    toast('抽取中，本轮候选已锁定');
+    return;
+  }
+  const seq = ++state.requestSeq;
+  const nearby = state.session.nearby;
+  state.session.source = 'nearby';
+  state.session.arrivedFromHome = false;
+  state.session.locationDenied = false;
+  state.ui.sheet = null;
+  state.result = null;
+  state.homeResult = null;
+  state.ui.notice = '';
+  nearby.loading = { seq, place };
+  nearby.error = '';
+  log(`开始查询附近门店：${place.label}${opts.slow ? '（慢请求演示）' : ''}${opts.fail ? '（模拟失败）' : ''}`);
+  render();
+
+  const delay = opts.delay != null ? opts.delay : (opts.slow ? 2200 : 800);
+  const timer = setTimeout(() => {
+    if (seq !== state.requestSeq) {
+      log(`旧地图请求晚返回：${place.label} → 已丢弃，未覆盖当前「${SOURCE_LABEL[state.session.source]}」`);
+      renderDemo();
+      return;
+    }
+    const current = state.session.nearby;
+    current.loading = null;
+    state.spin.count = 0;
+    state.groupStarts.nearby = 0;
+    state.spin.lockedIds = null;
+    state.result = null;
+    if (opts.fail) {
+      current.status = 'error';
+      current.location = place;
+      current.candidates = [];
+      current.error = '网络异常，请重试';
+      log(`附近查询失败：${place.label} → 已清空旧门店与距离，可重试或改用美食类型`);
+      render();
+      return;
+    }
+    const candidates = (opts.candidates || candidatesForPlace(place)).slice();
+    current.status = 'ready';
+    current.location = place;
+    current.candidates = candidates;
+    if (!candidates.length) {
+      current.error = '周围未找到餐厅，请换个位置';
+      log(`附近查询完成：${place.label} 周围 0 家门店（空状态，无距离）`);
+    } else {
+      current.error = '';
+      log(`附近查询完成：${place.label} 共 ${candidates.length} 家门店`);
+    }
+    render();
+  }, delay);
+  state.requestTimers.push(timer);
+}
+
+function cancelPendingNearbyForSwitch() {
+  const nearby = state.session.nearby;
+  if (!nearby.loading) return;
+  const label = nearby.loading.place.label;
+  state.requestSeq++;
+  nearby.loading = null;
+  log(`主动切换来源：未完成的「${label}」查询不再写入页面`);
+}
+
+function switchSource(key) {
+  if (state.spin.isSpinning) {
+    toast('抽取中，本轮候选已锁定');
+    return;
+  }
+  if (!SOURCE_LABEL[key] || key === state.session.source) return;
+  cancelPendingNearbyForSwitch();
+  state.session.source = key;
+  state.session.arrivedFromHome = false;
+  state.session.locationDenied = false;
+  state.result = null;
+  state.homeResult = null;
+  state.spin.count = 0;
+  state.spin.lockedIds = null;
+  state.groupStarts[key] = 0;
+  state.ui.view = 'wheel';
+  state.ui.sheet = null;
+  state.ui.notice = '';
+  log(`主动切换来源：${SOURCE_LABEL[key]}（${sourceCount(key)} 个可用选项）`);
+  render();
+}
+
+function useFoodSource() {
+  if (state.session.source === 'food') {
+    state.session.locationDenied = false;
+    render();
+    return;
+  }
+  switchSource('food');
+}
+
+function dismissReuseBanner() {
+  state.session.arrivedFromHome = false;
+  render();
+}
+
+function homeReveal() {
+  if (state.spin.isSpinning) return;
+  const source = state.session.source;
+  if (source === 'custom') {
+    toast('「我的候选」请去附近转盘抽取或直接选择');
+    return;
+  }
+  const nearby = state.session.nearby;
+  if (source === 'nearby' && nearby.loading) {
+    toast('附近门店查询中，请稍候');
+    return;
+  }
+  const list = activeCandidates(source);
+  if (!list.length) {
+    state.homeResult = null;
+    toast(source === 'nearby'
+      ? (nearby.status === 'error' ? '附近门店查询失败，请换位置或去附近重试' : '请先选位置找附近门店，或去附近改用美食类型')
+      : '暂时没有可揭晓的候选项');
+    render();
+    return;
+  }
+  const previousId = state.homeResult ? state.homeResult.candidate.id : '';
+  const pool = list.length > 1 ? list.filter(item => item.id !== previousId) : list;
+  const candidate = pool[Math.floor(Math.random() * pool.length)];
+  state.homeResult = { candidate, source, chosen: false };
+  state.result = null;
+  log(`首页快速揭晓：${candidate.name}（${SOURCE_LABEL[source]}，不跳转附近）`);
+  render();
+}
+
+function chooseHomeResult() {
+  if (!state.homeResult) return;
+  state.homeResult.chosen = true;
+  log(`首页已选定：${state.homeResult.candidate.name}（仅记录选择，不记吃过）`);
+  toast('选好了，开饭啦！');
+  render();
+}
+
+function navigateHomeResult() {
+  if (!state.homeResult || !isRealStore(state.homeResult.candidate)) return;
+  const c = state.homeResult.candidate;
+  log(`首页模拟地图导航：${c.name} · ${c.address}（${c.latitude}, ${c.longitude}）`);
+  toast('已模拟打开地图导航（合成数据）');
+  renderDemo();
+}
+
+function goNearbyFromHome() {
+  if (state.spin.isSpinning) {
+    toast('抽取中，请稍候');
+    return;
+  }
+  state.session.arrivedFromHome = true;
+  state.screen = 'nearby';
+  state.ui.sheet = null;
+  state.result = null;
+  state.ui.view = 'wheel';
+  log('从首页进入附近：复用当前来源、位置和候选，未重新查询');
+  render();
+}
+
+function goTab(key) {
+  if (state.spin.isSpinning) {
+    toast('抽取中，本轮候选已锁定');
+    return;
+  }
+  if (key === 'home') {
+    state.screen = 'home';
+    state.session.arrivedFromHome = false;
+    state.ui.sheet = null;
+    state.result = null;
+    state.ui.notice = '';
+    render();
+    return;
+  }
+  if (key === 'nearby') {
+    state.screen = 'nearby';
+    state.ui.sheet = null;
+    state.result = null;
+    state.ui.notice = '';
+    render();
+    return;
+  }
+  toast('原型仅演示「吃啥」与「附近」');
+}
+
+function openLocationSheet() {
+  if (state.spin.isSpinning) {
+    toast('抽取中，本轮候选已锁定');
+    return;
+  }
+  state.ui.sheet = 'location';
+  render();
+}
+
+function closeSheet() {
+  state.ui.sheet = null;
+  state.ui.settingsDraft = null;
+  state.ui.editDraft = null;
+  state.ui.editExcluded = null;
+  state.ui.editError = '';
+  render();
+}
+
+function choosePlace(placeId) {
+  const place = PLACES.find(item => item.id === placeId);
+  if (!place) return;
+  requestNearby(place);
+}
+
+function simulateQueryFailFromSheet() {
+  const place = PLACES[0];
+  requestNearby(place, { fail: true, delay: 900 });
+}
+
+function simulateLocationDenied() {
+  if (state.spin.isSpinning) {
+    toast('抽取中，本轮候选已锁定');
+    return;
+  }
+  state.ui.sheet = null;
+  state.session.locationDenied = true;
+  state.session.arrivedFromHome = false;
+  const count = activeCandidates().length;
+  log(`定位权限被拒绝：保留当前来源「${SOURCE_LABEL[state.session.source]}」，已有 ${count} 个候选未改变`);
+  render();
+}
+
+function dismissDenied() {
+  state.session.locationDenied = false;
+  render();
+}
+
+function retryNearby() {
+  if (state.spin.isSpinning) return;
+  const nearby = state.session.nearby;
+  if (!nearby.location) {
+    openLocationSheet();
+    return;
+  }
+  requestNearby(nearby.location, { delay: 700 });
+}
+
+function startSpin() {
+  if (state.spin.isSpinning) return;
+  const source = state.session.source;
+  if (source === 'nearby' && (state.session.nearby.loading || state.session.nearby.status !== 'ready')) return;
+  const list = activeCandidates(source);
+  if (list.length <= 2) return;
+
+  const threshold = state.settings.refreshThreshold;
+  let refreshed = false;
+  const beforeGroup = getWheelGroup().map(item => item.id);
+  if (list.length > MAX_WHEEL && state.spin.count >= threshold) {
+    nextWheelGroup();
+    state.spin.count = 0;
+    refreshed = true;
+    state.ui.notice = `已达到刷新次数，已换一组并直接开始抽取`;
+  } else {
+    state.ui.notice = '';
+  }
+  const group = getWheelGroup();
+  const lockedGroup = group.slice();
+  const afterGroup = lockedGroup.map(item => item.id);
+  const groupChanged = refreshed && afterGroup.some(id => !beforeGroup.includes(id));
+  const randomIndex = Math.floor(Math.random() * lockedGroup.length);
+  const selected = lockedGroup[randomIndex];
+  const count = lockedGroup.length;
+  const anglePerSector = 360 / count;
+  const sectorCenter = randomIndex * anglePerSector + anglePerSector / 2;
+  const targetVisual = (360 - sectorCenter) % 360;
+  const currentRotation = state.spin.rotation || 0;
+  const currentVisual = ((currentRotation % 360) + 360) % 360;
+  let diff = targetVisual - currentVisual;
+  if (diff < 0) diff += 360;
+  const token = ++state.spin.token;
+  state.spin.startRotation = currentRotation;
+  state.spin.rotation = currentRotation + 360 * 4 + diff;
+  state.spin.targetRotation = state.spin.rotation;
+  state.spin.duration = 1.8;
+  state.spin.isSpinning = true;
+  state.spin.count += 1;
+  state.spin.lockedIds = lockedGroup.map(item => item.id);
+  state.spin.refreshedLast = refreshed;
+  state.result = null;
+  state.ui.sheet = null;
+  if (refreshed) {
+    log(`刷新次数达到阈值：一次点击完成换组${groupChanged ? '（新组与旧组不同）' : ''}并继续抽取；计数重置为 ${state.spin.count}`);
+  }
+  render();
+
+  clearTimeout(state.spinTimer);
+  state.spinTimer = setTimeout(() => {
+    if (token !== state.spin.token) return;
+    if (state.session.source !== source) {
+      state.spin.isSpinning = false;
+      state.spin.lockedIds = null;
+      render();
+      return;
+    }
+    const stillValid = lockedGroup.find(item => item.id === selected.id && activeCandidates(source).some(current => current.id === selected.id));
+    state.spin.isSpinning = false;
+    state.spin.lockedIds = null;
+    if (!stillValid) {
+      log('抽取结束但候选已变化，结果已丢弃');
+      render();
+      return;
+    }
+    state.result = {
+      candidate: stillValid,
+      source,
+      fromRefresh: refreshed && groupChanged,
+      chosen: false
+    };
+    log(`抽取完成：${stillValid.name}${refreshed ? '（来自换组后的新一组）' : ''}`);
+    render();
+  }, 1800);
+}
+
+function animateWheel() {
+  const el = document.getElementById('wheel');
+  if (!el || state.spin.targetRotation == null) return;
+  const target = state.spin.targetRotation;
+  state.spin.targetRotation = null;
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      const current = document.getElementById('wheel');
+      if (!current) return;
+      current.style.transition = `transform ${state.spin.duration}s cubic-bezier(0.2, 0.8, 0.3, 1)`;
+      current.style.transform = `rotate(${target}deg)`;
+    });
+  });
+}
+
+function chooseCandidate(id) {
+  if (state.spin.isSpinning) {
+    toast('抽取中，本轮候选已锁定');
+    return;
+  }
+  const candidate = activeCandidates().find(item => item.id === id);
+  if (!candidate) return;
+  state.result = { candidate, source: state.session.source, fromRefresh: false, chosen: false };
+  state.ui.notice = '';
+  log(`直接选中：${candidate.name}`);
+  render();
+}
+
+function chooseResult() {
+  if (!state.result) return;
+  if (!state.result.chosen) {
+    state.result.chosen = true;
+    log(`已选定：${state.result.candidate.name}（仅记本次选择，不记吃过）`);
+  }
+  toast('选好了，开饭啦！');
+  render();
+}
+
+function simulateNavigate() {
+  if (!state.result || !isRealStore(state.result.candidate)) return;
+  const c = state.result.candidate;
+  log(`模拟地图导航：${c.name} · ${c.address}（${c.latitude}, ${c.longitude}）`);
+  toast('已模拟打开地图导航（合成数据）');
+  renderDemo();
+}
+
+function retryFromResult() {
+  if (!state.result || state.spin.isSpinning) return;
+  const source = state.result.source;
+  state.result = null;
+  state.session.source = source;
+  state.ui.view = 'wheel';
+  render();
+  startSpin();
+}
+
+function closeResult() {
+  state.result = null;
+  state.ui.notice = '';
+  render();
+}
+
+function setView(view) {
+  if (state.spin.isSpinning) {
+    toast('抽取中，本轮候选已锁定');
+    return;
+  }
+  state.ui.view = view;
+  render();
+}
+
+function openEditSheet(addBlank = false) {
+  if (state.spin.isSpinning) {
+    toast('抽取中，本轮候选已锁定');
+    return;
+  }
+  state.ui.sheet = 'edit';
+  state.ui.editDraft = state.session.customItems.map(item => ({ ...item }));
+  state.ui.editExcluded = new Set(state.session.customExcluded);
+  state.ui.editError = '';
+  if (addBlank) {
+    state.ui.editDraft.push({ id: 'custom_' + state.nextCustomId++, name: '' });
+  }
+  render();
+}
+
+function updateEditInput(id, value) {
+  if (!state.ui.editDraft) return;
+  const item = state.ui.editDraft.find(entry => entry.id === id);
+  if (item) item.name = value;
+}
+
+function toggleDraftExclude(id) {
+  if (state.spin.isSpinning) return;
+  if (!state.ui.editDraft || !state.ui.editDraft.some(item => item.id === id)) return;
+  const next = new Set(state.ui.editExcluded || []);
+  if (next.has(id)) next.delete(id);
+  else next.add(id);
+  state.ui.editExcluded = next;
+  state.ui.editError = '';
+  render();
+}
+
+function addDraftItem() {
+  if (!state.ui.editDraft) return;
+  const id = 'custom_' + state.nextCustomId++;
+  state.ui.editDraft.push({ id, name: '' });
+  state.ui.editError = '';
+  render();
+  setTimeout(() => {
+    const input = document.querySelector(`.text-input[data-id="${id}"]`);
+    if (input) input.focus();
+  }, 0);
+}
+
+function cancelEditSheet() {
+  state.ui.sheet = null;
+  state.ui.editDraft = null;
+  state.ui.editExcluded = null;
+  state.ui.editError = '';
+  log('取消编辑我的候选：草稿未提交');
+  render();
+}
+
+function saveEditSheet() {
+  if (state.spin.isSpinning) return;
+  if (state.demoFailCustomSave) {
+    state.ui.editError = '保存失败，草稿和输入已保留；请重试或取消。';
+    log('我的候选保存失败：保留草稿，不写入设置');
+    render();
+    return;
+  }
+  const draft = state.ui.editDraft || [];
+  if (!draft.length) {
+    state.ui.editError = '至少保留 1 个候选；不想使用可改用美食类型。';
+    render();
+    return;
+  }
+  const cleaned = draft.map(item => ({ id: item.id, name: item.name.trim() }));
+  if (cleaned.some(item => !item.name)) {
+    state.ui.editError = '候选名称不能为空，请填写后再完成，或取消本次编辑。';
+    render();
+    return;
+  }
+  state.settings.customItems = cleaned.map(item => ({ ...item }));
+  state.session.customItems = cleaned.map(item => ({ ...item }));
+  const ids = new Set(cleaned.map(item => item.id));
+  state.session.customExcluded = new Set(Array.from(state.ui.editExcluded || []).filter(id => ids.has(id)));
+  const totalExcluded = state.session.customExcluded.size;
+  state.ui.sheet = null;
+  state.ui.editDraft = null;
+  state.ui.editExcluded = null;
+  state.ui.editError = '';
+  if (state.session.source === 'custom') {
+    state.result = null;
+    state.spin.count = 0;
+    state.groupStarts.custom = 0;
+  }
+  log(`已保存我的候选：共 ${cleaned.length} 项，可用 ${activeCandidates('custom').length} 项${totalExcluded ? `，临时排除 ${totalExcluded} 项` : ''}`);
+  render();
+}
+
+function restoreAllExcluded() {
+  if (state.spin.isSpinning) return;
+  state.session.customExcluded = new Set();
+  state.spin.count = 0;
+  state.groupStarts.custom = 0;
+  state.result = null;
+  log(`已恢复全部临时排除：${state.session.customItems.length} 项可用`);
+  render();
+}
+
+function openSettingsSheet() {
+  if (state.spin.isSpinning) {
+    toast('抽取中，本轮候选已锁定');
+    return;
+  }
+  state.ui.sheet = 'settings';
+  state.ui.settingsDraft = {
+    radius: state.settings.radius,
+    refreshThreshold: state.settings.refreshThreshold
+  };
+  render();
+}
+
+function setDraftRadius(value) {
+  if (!state.ui.settingsDraft) return;
+  state.ui.settingsDraft.radius = value;
+  render();
+}
+
+function setDraftThreshold(value) {
+  if (!state.ui.settingsDraft) return;
+  state.ui.settingsDraft.refreshThreshold = value;
+  render();
+}
+
+function saveSettingsSheet() {
+  if (!state.ui.settingsDraft) return;
+  const draft = state.ui.settingsDraft;
+  const radiusChanged = draft.radius !== state.settings.radius;
+  state.settings.radius = draft.radius;
+  state.settings.refreshThreshold = draft.refreshThreshold;
+  state.session.radius = draft.radius;
+  state.ui.settingsDraft = null;
+  state.ui.sheet = null;
+  log(`转盘设置已保存：半径 ${state.settings.radius / 1000}km，每抽 ${state.settings.refreshThreshold} 次后下次点击换组并抽取`);
+  const nearby = state.session.nearby;
+  if (radiusChanged && state.session.source === 'nearby' && nearby.status === 'ready' && nearby.location && !nearby.loading) {
+    requestNearby(nearby.location, { delay: 700 });
+    return;
+  }
+  render();
+}
+
+function setDemoFailCustomSave(checked) {
+  state.demoFailCustomSave = !!checked;
+}
+
+function dismissNotice() {
+  state.ui.notice = '';
+  render();
+}
+
+/* ---------- Rendering ---------- */
+
+function tabbarHtml(active) {
+  const tabs = [
+    { key: 'home', icon: '🍚', label: '吃啥' },
+    { key: 'nearby', icon: '📍', label: '附近' },
+    { key: 'inventory', icon: '🧊', label: '库存' },
+    { key: 'my', icon: '🐾', label: '我的' }
+  ];
+  return `<nav class="tabbar" aria-label="主导航">${tabs.map(tab => `
+    <button class="tab ${active === tab.key ? 'active' : ''}" onclick="goTab('${tab.key}')" ${active === tab.key ? 'aria-current="page"' : ''}>
+      <span aria-hidden="true">${tab.icon}</span><span>${tab.label}</span>
+    </button>`).join('')}</nav>`;
+}
+
+function favButtonHtml(candidate) {
+  if (!isRealStore(candidate)) return '';
+  const saved = isStoreFavorite(candidate);
+  return `<button class="fav-icon ${saved ? 'saved' : ''}" onclick="event.stopPropagation();toggleStoreFavorite('${esc(candidate.id)}')" aria-label="${saved ? '取消收藏门店' : '收藏门店'}" aria-pressed="${saved}">${saved ? '♥' : '♡'}</button>`;
+}
+
+function bannerHtml() {
+  const out = [];
+  if (state.session.arrivedFromHome) {
+    const nearby = state.session.nearby;
+    const locationText = state.session.source === 'nearby' && nearby.location && !nearby.loading ? ` · ${nearby.location.label}` : '';
+    const count = sourceCount(state.session.source);
+    out.push(`<div class="banner success">
+      <div>已沿用首页的「${SOURCE_LABEL[state.session.source]}${esc(locationText)}」，${count === '—' || count === '…' ? '候选保持原状态' : count + ' 个候选'}未重新查询。</div>
+      <div class="banner-actions"><button class="text-link" onclick="dismissReuseBanner()">知道了</button></div>
+    </div>`);
+  }
+  if (state.session.locationDenied) {
+    const isFood = state.session.source === 'food';
+    out.push(`<div class="banner error">
+      <div>定位权限被拒绝，当前来源、位置和候选未改变。</div>
+      <div class="banner-actions">
+        <button class="text-link" onclick="openLocationSheet()">重试选择位置</button>
+        ${isFood ? `<button class="text-link" onclick="dismissDenied()">知道了</button>` : `<button class="text-link" onclick="useFoodSource()">改用美食类型</button>`}
+      </div>
+    </div>`);
+  }
+  if (state.ui.notice) {
+    out.push(`<div class="banner info">
+      <div>${esc(state.ui.notice)}</div>
+      <div class="banner-actions"><button class="text-link" onclick="dismissNotice()">知道了</button></div>
+    </div>`);
+  }
+  return out.join('');
+}
+
+function contextHtml() {
+  const source = state.session.source;
+  const lock = state.spin.isSpinning ? 'disabled' : '';
+  if (source === 'food') {
+    return `<div class="context-row">
+      <div class="context-main">
+        <div class="context-title">随机美食类型</div>
+        <div class="context-text">不按位置查询，也不代表附近商家；不显示地址或距离。</div>
+      </div>
+      <button class="text-link" onclick="openLocationSheet()" ${lock}>选位置找门店</button>
+    </div>`;
+  }
+  if (source === 'custom') {
+    const total = state.session.customItems.length;
+    const active = activeCandidates('custom').length;
+    const excluded = state.session.customExcluded.size;
+    return `<div class="context-row">
+      <div class="context-main">
+        <div class="context-title">我的候选</div>
+        <div class="context-text">共 ${total} 项 · 可用 ${active} 项${excluded ? ` · 已临时排除 ${excluded} 项` : ''}；不显示门店距离。</div>
+      </div>
+      <button class="text-link" onclick="openEditSheet()" ${lock}>编辑候选</button>
+    </div>`;
+  }
+  const nearby = state.session.nearby;
+  if (nearby.loading) {
+    return `<div class="context-row">
+      <div class="context-main">
+        <div class="context-title">正在查询「${esc(nearby.loading.place.label)}」</div>
+        <div class="context-text">半径 ${state.settings.radius / 1000}km · 查询期间可主动切换来源，旧响应不会覆盖新来源。</div>
+      </div>
+    </div>`;
+  }
+  if (nearby.status === 'error') {
+    return `<div class="context-row">
+      <div class="context-main">
+        <div class="context-title">${nearby.location ? esc(nearby.location.label) : '附近门店'}</div>
+        <div class="context-text">${nearby.location ? `半径 ${state.settings.radius / 1000}km · 查询失败，当前没有可用门店` : '尚未选择位置'}</div>
+      </div>
+      <button class="text-link" onclick="openLocationSheet()" ${lock}>换位置</button>
+    </div>`;
+  }
+  if (nearby.status === 'ready' && nearby.location) {
+    return `<div class="context-row">
+      <div class="context-main">
+        <div class="context-title">${esc(nearby.location.label)} · ${state.settings.radius / 1000}km 内</div>
+        <div class="context-text">真实门店结果会显示地址与查询返回的可用距离；不返回距离时不显示。</div>
+      </div>
+      <button class="text-link" onclick="openLocationSheet()" ${lock}>换位置</button>
+    </div>`;
+  }
+  return `<div class="context-row">
+    <div class="context-main">
+      <div class="context-title">尚未选择位置</div>
+      <div class="context-text">选个位置查找真实门店，或先用美食类型决定；不选位置不会显示虚构门店。</div>
+    </div>
+    <button class="text-link" onclick="openLocationSheet()" ${lock}>选择位置</button>
+  </div>`;
+}
+
+function candidateMetaHtml(candidate) {
+  if (isRealStore(candidate)) {
+    return `<div class="cand-meta">
+        <span class="tag">真实门店</span>
+        ${candidate.distance ? `<span class="distance">约 ${esc(candidate.distance)}</span>` : '<span class="muted">距离未知</span>'}
+      </div>
+      <div class="cand-address">${esc(candidate.address || '地址未提供')}</div>`;
+  }
+  if (candidate.source === 'food') {
+    return `<div class="cand-meta"><span class="tag orange">美食类型</span><span class="muted">随机品类建议 · 非真实门店</span></div>`;
+  }
+  return `<div class="cand-meta"><span class="tag">我的候选</span><span class="muted">不显示门店距离</span></div>`;
+}
+
+function nearbyIdleHtml() {
+  const lock = state.spin.isSpinning ? 'disabled' : '';
+  return `<div class="state-card">
+    <div class="state-icon" aria-hidden="true">📍</div>
+    <div class="state-title">选个位置，找找附近门店</div>
+    <div class="state-hint">真实门店会显示地址、可用距离和地图导航。拒绝定位或取消选择都不改变原有候选；也可以先用美食类型。</div>
+    <div class="state-actions row">
+      <button class="btn primary" onclick="openLocationSheet()" ${lock}>选择位置</button>
+      <button class="btn ghost" onclick="switchSource('food')" ${lock}>先用美食类型</button>
+    </div>
+  </div>`;
+}
+
+function nearbyLoadingHtml(loading) {
+  const lock = state.spin.isSpinning ? 'disabled' : '';
+  return `<div class="state-card">
+    <div class="spinner" aria-hidden="true"></div>
+    <div class="state-title">正在查询「${esc(loading.place.label)}」附近门店…</div>
+    <div class="state-hint">等待期间不会显示旧门店伪装成新位置结果。现在可以主动切换来源，晚到的旧响应会被丢弃。</div>
+    <div class="loading-skeleton" aria-hidden="true"><div></div><div></div><div></div></div>
+    <div class="state-actions">
+      <button class="btn secondary" onclick="switchSource('custom')" ${lock}>先去「我的候选」看看</button>
+    </div>
+  </div>`;
+}
+
+function nearbyErrorHtml(nearby) {
+  const lock = state.spin.isSpinning ? 'disabled' : '';
+  return `<div class="state-card error-card">
+    <div class="state-icon" aria-hidden="true">!</div>
+    <div class="state-title">附近门店查询失败</div>
+    <div class="state-text">${esc(nearby.error || '网络异常，请重试')}${nearby.location ? ` · ${esc(nearby.location.label)}` : ''}</div>
+    <div class="state-hint">当前没有门店候选，也不会保留旧位置距离或虚构距离。可以重试、换个位置，或明确改用美食类型。</div>
+    <div class="state-actions">
+      <button class="btn primary" onclick="retryNearby()" ${lock}>重试这个位置</button>
+      <button class="btn secondary" onclick="openLocationSheet()" ${lock}>换个位置</button>
+      <button class="btn ghost" onclick="switchSource('food')" ${lock}>改用美食类型</button>
+    </div>
+  </div>`;
+}
+
+function emptyStateHtml(source) {
+  const lock = state.spin.isSpinning ? 'disabled' : '';
+  if (source === 'nearby') {
+    const nearby = state.session.nearby;
+    return `<div class="state-card">
+      <div class="state-icon" aria-hidden="true">🍽️</div>
+      <div class="state-title">附近没有找到门店</div>
+      <div class="state-text">${esc(nearby.error || '周围未找到餐厅，请换个位置')}</div>
+      <div class="state-hint">这里不会显示虚构门店或距离；可以换个位置重试，或明确切回美食类型。</div>
+      <div class="state-actions">
+        <button class="btn primary" onclick="openLocationSheet()" ${lock}>换个位置</button>
+        <button class="btn secondary" onclick="retryNearby()" ${lock}>重试这个位置</button>
+        <button class="btn ghost" onclick="switchSource('food')" ${lock}>用美食类型</button>
+      </div>
+    </div>`;
+  }
+  if (source === 'custom') {
+    const total = state.session.customItems.length;
+    const excluded = state.session.customExcluded.size;
+    const title = total === 0 ? '我的候选还是空的' : '候选都已被临时排除';
+    const hint = total === 0
+      ? '添加常吃的店或选项后再抽取；也可以先用美食类型。'
+      : `共 ${total} 项，已临时排除 ${excluded} 项；恢复后即可抽取，不会删除设置里的候选。`;
+    return `<div class="state-card">
+      <div class="state-icon" aria-hidden="true">📝</div>
+      <div class="state-title">${title}</div>
+      <div class="state-hint">${hint}</div>
+      <div class="state-actions">
+        ${excluded > 0 ? `<button class="btn primary" onclick="restoreAllExcluded()" ${lock}>恢复全部临时排除</button>
+        <button class="btn secondary" onclick="openEditSheet()" ${lock}>管理候选</button>` : `<button class="btn primary" onclick="openEditSheet(true)" ${lock}>添加候选</button>`}
+        <button class="btn ghost" onclick="switchSource('food')" ${lock}>用美食类型</button>
+      </div>
+    </div>`;
+  }
+  return `<div class="state-card">
+    <div class="state-icon" aria-hidden="true">🍜</div>
+    <div class="state-title">暂时没有可抽取的美食类型</div>
+    <div class="state-hint">请检查本地配置后重试，或切换到我的候选。</div>
+    <div class="state-actions">
+      <button class="btn ghost" onclick="switchSource('custom')" ${lock}>去我的候选</button>
+    </div>
+  </div>`;
+}
+
+function singleHtml(candidate) {
+  const lock = state.spin.isSpinning ? 'disabled' : '';
+  return `<div class="single-card">
+    <div class="single-kicker">只有 1 个候选</div>
+    <div class="single-head">
+      <div class="cand-title">${esc(candidate.name)}</div>
+      ${favButtonHtml(candidate)}
+    </div>
+    ${candidateMetaHtml(candidate)}
+    <div class="state-hint">无需旋转转盘，确认后直接给出这一项。</div>
+    <div class="state-actions single-actions">
+      <button class="btn primary full" onclick="chooseCandidate('${esc(candidate.id)}')" ${lock}>确认选它</button>
+    </div>
+  </div>`;
+}
+
+function twoChoiceHtml(list) {
+  const lock = state.spin.isSpinning ? 'disabled' : '';
+  return `<div class="two-head">
+      <div class="state-title">两个候选，直接二选一</div>
+      <div class="state-hint">不使用转盘，避免扇区过窄；长店名在卡片内完整换行。</div>
+    </div>
+    <div class="two-list">
+      ${list.map((candidate, index) => `<div class="two-card">
+        <div class="two-headline">
+          <div class="two-title-wrap">
+            <span class="two-num" aria-hidden="true">${index + 1}</span>
+            <div class="cand-title">${esc(candidate.name)}</div>
+          </div>
+          ${favButtonHtml(candidate)}
+        </div>
+        ${candidateMetaHtml(candidate)}
+        <button class="btn secondary full" onclick="chooseCandidate('${esc(candidate.id)}')" ${lock}>选这个</button>
+      </div>`).join('')}
+    </div>`;
+}
+
+function directListHtml(list) {
+  const lock = state.spin.isSpinning ? 'disabled' : '';
+  return `<div class="direct-list">
+    ${list.map((candidate, index) => `<div class="direct-row">
+      <div class="direct-index" aria-hidden="true">${index + 1}</div>
+      <div class="direct-main">
+        <div class="cand-title">${esc(candidate.name)}</div>
+        ${candidateMetaHtml(candidate)}
+      </div>
+      ${favButtonHtml(candidate)}
+      <button class="btn secondary tiny" onclick="chooseCandidate('${esc(candidate.id)}')" ${lock}>选它</button>
+    </div>`).join('')}
+  </div>`;
+}
+
+function sectorClipPath(anglePerSector) {
+  const radius = 50.5;
+  const steps = Math.max(8, Math.ceil(anglePerSector / 4));
+  const points = ['50% 50%'];
+  for (let i = 0; i <= steps; i++) {
+    const radians = (anglePerSector * i / steps) * Math.PI / 180;
+    const x = 50 + radius * Math.sin(radians);
+    const y = 50 - radius * Math.cos(radians);
+    points.push(x.toFixed(3) + '% ' + y.toFixed(3) + '%');
+  }
+  return 'polygon(' + points.join(', ') + ')';
+}
+
+function sectorHtml(candidate, index, count) {
+  const anglePerSector = 360 / count;
+  const clipPath = sectorClipPath(anglePerSector);
+  const shortName = candidate.name.length > 7 ? candidate.name.slice(0, 6) + '…' : candidate.name;
+  return `<div class="sector" style="transform: rotate(${index * anglePerSector}deg); clip-path: ${clipPath};">
+    <div class="sector-inner" style="transform: rotate(${anglePerSector / 2}deg);">
+      <span class="sector-text" title="${esc(candidate.name)}">${esc(shortName)}</span>
+    </div>
+  </div>`;
+}
+
+function wheelPanelHtml(list) {
+  const group = getWheelGroup();
+  const isSpinning = state.spin.isSpinning;
+  const threshold = state.settings.refreshThreshold;
+  const needsRefresh = list.length > MAX_WHEEL && state.spin.count >= threshold;
+  const canRefresh = list.length > MAX_WHEEL;
+  const hint = canRefresh
+    ? (needsRefresh
+      ? `已抽 ${state.spin.count}/${threshold} 次 · 下次点击将换组并直接抽取`
+      : `本组已抽 ${state.spin.count}/${threshold} 次 · 达到后下次点击换组并抽取`)
+    : `共 ${list.length} 个候选，已全部展示在本轮转盘中`;
+  const rotation = isSpinning ? state.spin.startRotation : state.spin.rotation;
+  const buttonLabel = isSpinning ? '抽取中…候选已锁定' : (needsRefresh ? '换组并抽取' : '开始抽取');
+  return `<div class="wheel-panel ${isSpinning ? 'locked' : ''}">
+    <div class="wheel-wrap">
+      <div class="paw-pointer" aria-hidden="true">
+        <img class="paw-pointer-img" src="../../../assets/home/paws/paw-orange.png" alt="">
+      </div>
+      <div class="wheel" id="wheel" style="transform: rotate(${rotation}deg);">
+        ${group.map((candidate, index) => sectorHtml(candidate, index, group.length)).join('')}
+      </div>
+      <div class="wheel-hub" aria-hidden="true">
+        <img class="wheel-hub-logo" src="../../../assets/home/logo.png" alt="">
+      </div>
+    </div>
+    ${isSpinning
+      ? `<div class="banner info center" role="status" style="margin-bottom:10px;">抽取中，本轮 ${group.length} 个候选已锁定；来源与候选管理暂不可切换。</div>`
+      : `<div class="refresh-hint">${hint}</div>`}
+    <button class="btn primary full spin-btn" onclick="startSpin()" ${isSpinning ? 'disabled' : ''}>${buttonLabel}</button>
+    ${state.session.source === 'nearby' ? '<div class="muted center">真实门店结果可查看地址、距离并地图导航；美食类型与我的候选不显示距离。</div>' : ''}
+  </div>`;
+}
+
+function multiHtml(list) {
+  const source = state.session.source;
+  const lock = state.spin.isSpinning ? 'disabled' : '';
+  const isList = state.ui.view === 'list';
+  const group = getWheelGroup();
+  const countLine = list.length > MAX_WHEEL
+    ? `共 ${list.length} 个候选 · 本轮转盘显示 ${group.length} 个`
+    : `共 ${list.length} 个候选`;
+  return `<div class="multi-toolbar">
+      <div>
+        <div class="count-line">${countLine}</div>
+        <div class="muted">${source === 'nearby' ? '真实门店保留地址、可用距离与导航；列表可查看全部。' : source === 'food' ? '随机抽取美食类型，不代表附近商家。' : '临时排除的候选不进入转盘或列表，可随时恢复。'}</div>
+      </div>
+      <div class="view-toggle" role="group" aria-label="候选视图">
+        <button class="${!isList ? 'active' : ''}" onclick="setView('wheel')" ${lock}>转盘</button>
+        <button class="${isList ? 'active' : ''}" onclick="setView('list')" ${lock}>直接列表</button>
+      </div>
+    </div>
+    ${isList
+      ? `<div class="muted" style="margin-bottom:8px;">直接列表点「选它」即可确认，不消耗抽取次数；长店名完整换行展示。</div>${directListHtml(list)}`
+      : wheelPanelHtml(list)}`;
+}
+
+function panelHtml() {
+  const source = state.session.source;
+  if (source === 'nearby') {
+    const nearby = state.session.nearby;
+    if (nearby.loading) return nearbyLoadingHtml(nearby.loading);
+    if (nearby.status === 'error') return nearbyErrorHtml(nearby);
+    if (nearby.status === 'idle') return nearbyIdleHtml();
+  }
+  const list = activeCandidates(source);
+  if (!list.length) return emptyStateHtml(source);
+  if (list.length === 1) return singleHtml(list[0]);
+  if (list.length === 2) return twoChoiceHtml(list);
+  return multiHtml(list);
+}
+
+function nearbyHtml() {
+  const source = state.session.source;
+  const tabs = ['food', 'nearby', 'custom'].map(key => {
+    const count = sourceCount(key);
+    return `<button class="source-tab ${source === key ? 'active' : ''}" role="tab" onclick="switchSource('${key}')" ${state.spin.isSpinning ? 'disabled' : ''} aria-selected="${source === key}">
+      <span>${SOURCE_LABEL[key]}</span><span class="count-badge">${count}</span>
+    </button>`;
+  }).join('');
+  return `<div class="page">
+    <div class="brandline">🐾 iChi 饭搭子 <span class="demo-chip">附近 · 合成演示</span></div>
+    <div class="topbar">
+      <div>
+        <h1>附近吃啥</h1>
+        <div class="sub">先选来源，再抽取或直接选</div>
+      </div>
+      <button class="settings-link" onclick="openSettingsSheet()" ${state.spin.isSpinning ? 'disabled' : ''}>设置 ›</button>
+    </div>
+    <div class="source-tabs" role="tablist" aria-label="候选来源">${tabs}</div>
+    <div class="page-scroll">
+      ${contextHtml()}
+      ${bannerHtml()}
+      ${panelHtml()}
+    </div>
+    ${tabbarHtml('nearby')}
+  </div>`;
+}
+
+function homeHtml() {
+  const source = state.session.source;
+  const nearby = state.session.nearby;
+  let summary = '随机美食类型 · 未选位置';
+  if (source === 'nearby') {
+    summary = nearby.loading
+      ? `正在查询「${nearby.loading.place.label}」…`
+      : nearby.location
+        ? `${nearby.location.label} · 附近门店`
+        : '附近门店 · 尚未选择位置';
+  } else if (source === 'custom') {
+    summary = '我的候选';
+  }
+  const count = sourceCount(source);
+  const lock = state.spin.isSpinning ? 'disabled' : '';
+  const errorBanner = source === 'nearby' && nearby.status === 'error' && !nearby.loading
+    ? `<div class="banner error">
+        <div>附近门店查询失败：${esc(nearby.error || '网络异常，请重试')}${nearby.location ? `（${esc(nearby.location.label)}）` : ''}。当前不显示门店或距离，可进入附近重试或改用美食类型。</div>
+        <div class="banner-actions"><button class="text-link" onclick="goNearbyFromHome()">去附近处理</button></div>
+      </div>`
+    : '';
+  let preview = '美食类型 20 个，不标地址或距离。进入附近后继续使用同一组候选。';
+  if (source === 'nearby') {
+    preview = nearby.status === 'ready' && nearby.candidates.length
+      ? `附近门店 ${nearby.candidates.length} 家，位置：${esc(nearby.location.label)}。进入附近后不会重新查询或替换候选。`
+      : '附近还没有可用门店；进入附近页可重试、换位置或改用美食类型，不会显示虚构距离。';
+  } else if (source === 'custom') {
+    preview = `我的候选 ${count} 项（临时排除只在本次会话生效）。进入附近继续使用。`;
+  }
+  const miniRows = source === 'nearby' && nearby.status === 'ready' && nearby.candidates.length
+    ? `<div class="mini-list">
+        ${nearby.candidates.slice(0, 3).map(c => `<div class="mini-row"><span class="wrap">${esc(c.name)}</span><span class="muted" style="flex-shrink:0;">${esc(c.distance || '')}</span></div>`).join('')}
+        ${nearby.candidates.length > 3 ? `<div class="muted">… 共 ${nearby.candidates.length} 家，进入附近后沿用</div>` : ''}
+      </div>`
+    : '';
+  const homeResult = state.homeResult && state.homeResult.source === source ? state.homeResult : null;
+  const quickDisabled = state.spin.isSpinning || (source === 'nearby' && (nearby.loading || nearby.status !== 'ready'));
+  let heroInner = '';
+  if (source === 'custom') {
+    heroInner = `<div class="cat-circle" aria-hidden="true">🍜</div>
+      <div class="hero-title">从「我的候选」里挑一家</div>
+      <div class="hero-sub">「我的候选」在附近页管理、排除、转盘或直接选择</div>
+      <button class="btn primary full" onclick="goNearbyFromHome()" ${lock}>去转盘挑一挑 ›</button>
+      <div class="home-link-row">
+        <span class="muted">主动进入附近时复用当前 我的候选（${count} 项）；首页不自动跳转</span>
+      </div>`;
+  } else if (homeResult) {
+    const c = homeResult.candidate;
+    const real = isRealStore(c);
+    heroInner = `<div class="home-result">
+        <div class="single-kicker">首页快速揭晓 · ${SOURCE_LABEL[homeResult.source]}</div>
+        <div class="hero-title">${esc(c.name)}</div>
+        ${favButtonHtml(c)}
+        ${candidateMetaHtml(c)}
+        <div style="width:100%;">
+          ${real ? `<button class="btn primary full" onclick="navigateHomeResult()">地图导航</button>` : ''}
+          <div class="sheet-actions two">
+            <button class="btn secondary" onclick="homeReveal()">换一家</button>
+            <button class="btn primary" onclick="chooseHomeResult()" ${homeResult.chosen ? 'disabled' : ''}>${homeResult.chosen ? '已选定' : (real ? '就选这家' : '就吃这个')}</button>
+          </div>
+        </div>
+        <div class="home-result-hint">首页快速揭晓、选定和导航都不会自动跳到附近；需要转盘或列表时再点下方入口。</div>
+      </div>
+      <div class="home-link-row">
+        <button class="text-link" onclick="goNearbyFromHome()" ${lock}>去转盘挑一挑 ›</button>
+        <span class="muted">主动进入附近时复用当前 ${SOURCE_LABEL[source]}（${count} 个选项）</span>
+      </div>`;
+  } else {
+    const quickLabel = source === 'nearby'
+      ? (nearby.loading ? '寻找餐厅中…' : nearby.status === 'error' ? '附近查询失败，请先处理' : nearby.status !== 'ready' ? '先选位置找附近门店' : '点击揭晓，快速定一家')
+      : '点击揭晓，快速定一种';
+    heroInner = `<div class="cat-circle" aria-hidden="true">🍜</div>
+      <div class="hero-title">${source === 'nearby' ? (nearby.location ? '这顿去哪家？让饭搭子来选' : '先选个位置，看看附近吃什么') : '这顿吃哪种美食？让饭搭子来选'}</div>
+      <div class="hero-sub">${source === 'nearby' && nearby.status === 'error' ? '附近查询失败，当前不显示门店或距离' : '点击快速揭晓，不进入转盘；想去转盘时再点下方入口'}</div>
+      <button class="btn primary full" onclick="homeReveal()" ${quickDisabled ? 'disabled' : ''}>${quickLabel}</button>
+      <div class="home-link-row">
+        <button class="text-link" onclick="goNearbyFromHome()" ${lock}>去转盘挑一挑 ›</button>
+        <span class="muted">主动进入附近时复用当前 ${SOURCE_LABEL[source]}（${count === '—' || count === '…' ? '未完成查询' : count + ' 个选项'}）；不会自动跳转</span>
+      </div>`;
+  }
+  return `<div class="page home-page">
+    <div class="brandline">🐾 iChi 饭搭子 <span class="demo-chip">出去吃 · 合成演示</span></div>
+    <div class="page-scroll">
+      <h1 class="greet">晚饭吃点什么？</h1>
+      <div class="home-tabs" role="tablist" aria-label="在家做或出去吃">
+        <button onclick="toast('原型演示的是出去吃路径')">在家做</button>
+        <button class="active" aria-current="true">出去吃</button>
+      </div>
+      <div class="home-location">
+        <div class="home-loc-main">
+          <div class="muted">当前来源</div>
+          <div class="home-loc-text">${esc(summary)}</div>
+        </div>
+        ${source === 'custom'
+          ? `<span class="tag">${count} 项</span>`
+          : `<button class="btn secondary small" onclick="openLocationSheet()" ${lock}>${source === 'nearby' && nearby.location ? '换位置' : '选位置'}</button>`}
+      </div>
+      ${bannerHtml()}
+      ${errorBanner}
+      <div class="home-hero">
+        ${heroInner}
+      </div>
+      <div class="home-preview">
+        <div class="section-title">主动去附近时会沿用的候选</div>
+        <div class="muted">${preview}</div>
+        ${miniRows}
+      </div>
+    </div>
+    ${tabbarHtml('home')}
+  </div>`;
+}
+
+function resultSheetHtml() {
+  const result = state.result;
+  const candidate = result.candidate;
+  const store = isRealStore(candidate);
+  const saved = isStoreFavorite(candidate);
+  const canRetry = activeCandidates(result.source).length > 2;
+  const tags = `<span class="tag orange">${SOURCE_LABEL[result.source]}</span>${store ? '<span class="tag green">真实门店</span>' : ''}${result.fromRefresh ? '<span class="tag blue">换组后抽出</span>' : ''}`;
+  const detail = store
+    ? `<div class="result-detail">
+        <div>📍 ${esc(candidate.address || '地址未提供')}</div>
+        <div>${candidate.distance ? `可用距离：约 ${esc(candidate.distance)}` : '未返回可用距离'}</div>
+      </div>`
+    : `<div class="result-note">${candidate.source === 'food' ? '这是随机美食类型，不是真实门店，不显示距离或导航。' : '来自「我的候选」，不显示地址、距离或导航。'}</div>`;
+  const storeFavBtn = store
+    ? `<button class="fav-btn ${saved ? 'saved' : ''}" onclick="toggleStoreFavorite('${esc(candidate.id)}')" aria-pressed="${saved}">${saved ? '♥ 已收藏门店' : '♡ 收藏门店'}</button>
+       <div class="muted" style="margin-top:4px;">门店收藏按「来源 + 门店 ID」独立保存：${esc(storeFavKey(candidate))}；菜谱收藏仍为 ${state.recipeFavorites} 道。</div>`
+    : '';
+  let actions = '';
+  if (store) {
+    actions = `<div class="sheet-actions two">
+        <button class="btn primary" onclick="simulateNavigate()">地图导航</button>
+        <button class="btn secondary" onclick="chooseResult()" ${result.chosen ? 'disabled' : ''}>${result.chosen ? '已选定' : '就选这家'}</button>
+      </div>
+      <button class="text-link center" onclick="retryFromResult()" ${canRetry ? '' : 'disabled'}>${canRetry ? '再抽一次' : '返回候选'}</button>
+      <button class="text-link center" onclick="closeResult()">关闭，返回候选</button>`;
+  } else {
+    actions = `<div class="sheet-actions">
+        <button class="btn primary" onclick="chooseResult()" ${result.chosen ? 'disabled' : ''}>${result.chosen ? '已选定' : '就吃这个'}</button>
+        ${canRetry ? `<button class="btn secondary" onclick="retryFromResult()">再抽一次</button>` : ''}
+      </div>
+      <button class="text-link center" onclick="closeResult()">返回候选</button>`;
+  }
+  return `<div class="modal-mask" onclick="closeResult()">
+    <div class="sheet-panel result-panel" role="dialog" aria-modal="true" aria-label="抽取结果" onclick="event.stopPropagation()">
+      <div class="sheet-handle"></div>
+      <div class="result-kicker">${result.fromRefresh ? '换组后抽出' : '就它啦'}</div>
+      <div class="result-tags">${tags}</div>
+      <h2 class="result-name">${esc(candidate.name)}</h2>
+      ${detail}
+      ${storeFavBtn}
+      <div class="result-hint">选择或打开地图导航都不会自动记为「吃过」，也不扣库存。</div>
+      ${result.chosen ? `<div class="banner success">已选定：${esc(candidate.name)}（仅记录本次选择）</div>` : ''}
+      ${actions}
+    </div>
+  </div>`;
+}
+
+function locationSheetHtml() {
+  const options = PLACES.map(place => `<button class="location-option" onclick="choosePlace('${place.id}')">
+      <span>
+        <span class="loc-name">${esc(place.label)}</span>
+        <span class="loc-sub" style="display:block;">${esc(place.hint)}</span>
+      </span>
+      <span class="loc-go">选择</span>
+    </button>`).join('');
+  return `<div class="modal-mask" onclick="closeSheet()">
+    <div class="sheet-panel" role="dialog" aria-modal="true" aria-label="选择合成位置" onclick="event.stopPropagation()">
+      <div class="sheet-handle"></div>
+      <h2>选择位置</h2>
+      <p class="sheet-desc">仅使用合成演示位置，不调用真实定位或地图接口。点“取消”保留现有来源、位置和候选；拒绝权限同样不会清空已有候选。</p>
+      ${options}
+      <div class="sheet-actions">
+        <button class="btn ghost" onclick="closeSheet()">取消</button>
+      </div>
+      <div class="sheet-foot-links">
+        <button class="text-link" onclick="simulateLocationDenied()">模拟拒绝定位权限（保留当前状态）</button>
+        <button class="text-link" onclick="simulateQueryFailFromSheet()">选择位置后模拟查询失败</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function editSheetHtml() {
+  const draft = state.ui.editDraft || [];
+  const excluded = state.ui.editExcluded || new Set();
+  const rows = draft.map((item, index) => {
+    const isExcluded = excluded.has(item.id);
+    return `<div class="edit-row ${isExcluded ? 'excluded' : ''}">
+      <div class="edit-row-main">
+        <input class="text-input" data-id="${esc(item.id)}" value="${esc(item.name)}" placeholder="输入店名或选项" aria-label="候选 ${index + 1} 名称" oninput="updateEditInput(this.dataset.id, this.value)">
+        <div class="edit-row-meta">${isExcluded ? '已临时排除，不进入转盘和列表（仅本次会话）' : '可被抽取 · 固定 ID ' + esc(item.id)}</div>
+      </div>
+      <button class="btn ${isExcluded ? 'secondary' : 'ghost'} tiny" onclick="toggleDraftExclude('${esc(item.id)}')">${isExcluded ? '恢复' : '临时排除'}</button>
+    </div>`;
+  }).join('');
+  return `<div class="modal-mask" onclick="cancelEditSheet()">
+    <div class="sheet-panel edit-panel" role="dialog" aria-modal="true" aria-label="编辑我的候选" onclick="event.stopPropagation()">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <h2>编辑我的候选</h2>
+        <span class="tag">${draft.length} 项 · 可用 ${draft.filter(item => !excluded.has(item.id)).length}</span>
+      </div>
+      <p class="sheet-desc">修改名称并点“完成”后保存到本机设置；临时排除只在本次会话生效，可逐项恢复，不删除设置里的候选。点“取消”或关闭不提交本次草稿。</p>
+      <div class="edit-list">
+        ${rows || '<div class="muted center">还没有候选，点下方按钮添加。</div>'}
+      </div>
+      <button class="btn ghost full add-row-btn" onclick="addDraftItem()">＋ 添加候选</button>
+      ${state.ui.editError ? `<div class="banner error" style="margin:10px 0 0;">${esc(state.ui.editError)}</div>` : ''}
+      <div class="sheet-actions two">
+        <button class="btn ghost" onclick="cancelEditSheet()">取消</button>
+        <button class="btn primary" onclick="saveEditSheet()">完成</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function settingsSheetHtml() {
+  const draft = state.ui.settingsDraft || { radius: state.settings.radius, refreshThreshold: state.settings.refreshThreshold };
+  const radii = [1000, 2000, 3000, 5000];
+  return `<div class="modal-mask" onclick="closeSheet()">
+    <div class="sheet-panel" role="dialog" aria-modal="true" aria-label="转盘设置" onclick="event.stopPropagation()">
+      <div class="sheet-handle"></div>
+      <h2>转盘设置</h2>
+      <p class="sheet-desc">面板内先改草稿，点“取消”不提交。半径影响附近门店查询；当前地点仍只在本次会话保留。</p>
+      <div class="field-block">
+        <div class="field-label">搜索范围</div>
+        <div class="chips">
+          ${radii.map(value => `<button class="chip ${draft.radius === value ? 'active' : ''}" onclick="setDraftRadius(${value})">${value / 1000}km</button>`).join('')}
+        </div>
+      </div>
+      <div class="field-block">
+        <div class="field-label">每抽取 ${draft.refreshThreshold} 次后，下一次点击换组并直接抽取</div>
+        <div class="chips">
+          ${[1, 2, 3, 4, 5].map(value => `<button class="chip ${draft.refreshThreshold === value ? 'active' : ''}" onclick="setDraftThreshold(${value})">${value} 次</button>`).join('')}
+        </div>
+      </div>
+      <div class="muted">「我的候选」直接在附近页编辑；旧版“自定义列表模式”仅作为新会话默认来源保留，不会在每次显示附近页时强行覆盖当前来源。</div>
+      <div class="sheet-actions two">
+        <button class="btn ghost" onclick="closeSheet()">取消</button>
+        <button class="btn primary" onclick="saveSettingsSheet()">完成</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function overlayHtml() {
+  if (state.ui.sheet === 'edit') return editSheetHtml();
+  if (state.ui.sheet === 'location') return locationSheetHtml();
+  if (state.ui.sheet === 'settings') return settingsSheetHtml();
+  if (state.result) return resultSheetHtml();
+  return '';
+}
+
+function renderDemo() {
+  const statusEl = document.getElementById('demo-status');
+  if (!statusEl) return;
+  const source = state.session.source;
+  const nearby = state.session.nearby;
+  let locationText = '—（不使用位置）';
+  if (source === 'nearby') {
+    if (nearby.loading) locationText = `正在查询：${nearby.loading.place.label}`;
+    else if (nearby.location) locationText = nearby.location.label;
+    else locationText = '尚未选择位置';
+  }
+  const count = sourceCount(source);
+  statusEl.innerHTML = `
+    <div><b>当前屏幕</b>：${state.screen === 'home' ? '吃啥 · 出去吃' : '附近'}</div>
+    <div><b>当前来源</b>：${SOURCE_LABEL[source]}（${count === '—' ? '未加载' : count === '…' ? '查询中' : count + ' 个可用'}）</div>
+    <div><b>位置（会话）</b>：${esc(locationText)}</div>
+    <div><b>抽取计数</b>：${state.spin.count} / ${state.settings.refreshThreshold}${state.spin.isSpinning ? ' · 抽取中，候选已锁定' : ''}</div>
+    <div><b>门店收藏</b>：${Object.keys(state.storeFavorites).length} 家（独立键） · <b>菜谱收藏</b>：${state.recipeFavorites} 道（未被门店收藏修改）</div>`;
+  const logEl = document.getElementById('demo-log');
+  if (logEl) logEl.innerHTML = state.logs.slice(0, 6).map(item => `<div>${esc(item)}</div>`).join('');
+  const failCheckbox = document.getElementById('fail-custom-save');
+  if (failCheckbox) failCheckbox.checked = state.demoFailCustomSave;
+}
+
+function render() {
+  const content = state.screen === 'home' ? homeHtml() : nearbyHtml();
+  const app = document.getElementById('app');
+  if (app) app.innerHTML = content + overlayHtml();
+  if (state.spin.isSpinning && state.spin.targetRotation != null) animateWheel();
+  renderDemo();
+}
+
+/* ---------- Demo scenarios ---------- */
+
+function clearAllTimers(prev) {
+  if (!prev) return;
+  clearTimeout(prev.spinTimer);
+  clearTimeout(prev.toastTimer);
+  (prev.requestTimers || []).forEach(timer => clearTimeout(timer));
+}
+
+function switchToFresh(next, message) {
+  clearAllTimers(state);
+  const toastEl = document.getElementById('toast');
+  if (toastEl) toastEl.classList.remove('show');
+  state = next;
+  if (message) log(message);
+  render();
+}
+
+function resetDemo() {
+  switchToFresh(freshState(), '已重置演示：所有数据为合成样例。');
+}
+
+function scenarioHomeFood() {
+  const next = freshState();
+  next.screen = 'home';
+  next.session.source = 'food';
+  next.logs = ['场景：首页出去吃（未选位置）→ 先点“点击揭晓”走快速路径，不自动进入附近'];
+  switchToFresh(next);
+}
+
+function scenarioHomeNearby() {
+  const next = freshState();
+  const place = PLACES[0];
+  next.screen = 'home';
+  next.session.source = 'nearby';
+  next.session.nearby = { status: 'ready', location: place, candidates: STORES.slice(), error: '', loading: null };
+  next.logs = ['场景：首页已选「人民广场地铁站」并查到 14 家门店 → 可直接快速揭晓；只有点“去转盘挑一挑”才进入附近'];
+  switchToFresh(next);
+}
+
+function scenarioNearbyZero() {
+  const next = freshState();
+  const place = PLACES[2];
+  next.session.source = 'nearby';
+  next.session.nearby = { status: 'ready', location: place, candidates: [], error: '周围未找到餐厅，请换个位置', loading: null };
+  next.logs = ['场景：附近 0 家门店 → 提供换个位置、重试或改用美食类型，不显示虚构距离'];
+  switchToFresh(next);
+}
+
+function scenarioNearbyOne() {
+  const next = freshState();
+  const place = PLACES[1];
+  next.session.source = 'nearby';
+  next.session.nearby = { status: 'ready', location: place, candidates: [STORES[0]], error: '', loading: null };
+  next.logs = ['场景：附近 1 家门店 → 不转盘，单项卡片直接确认'];
+  switchToFresh(next);
+}
+
+function scenarioNearbyTwo() {
+  const next = freshState();
+  const place = PLACES[0];
+  next.session.source = 'nearby';
+  next.session.nearby = { status: 'ready', location: place, candidates: STORES.slice(0, 2), error: '', loading: null };
+  next.logs = ['场景：附近 2 家门店（含长店名）→ 可读的两选一布局'];
+  switchToFresh(next);
+}
+
+function scenarioNearbyMany() {
+  const next = freshState();
+  const place = PLACES[0];
+  next.session.source = 'nearby';
+  next.session.nearby = { status: 'ready', location: place, candidates: STORES.slice(), error: '', loading: null };
+  next.logs = ['场景：附近 14 家门店 → 转盘与直接列表并存，长店名完整展示'];
+  switchToFresh(next);
+}
+
+function scenarioError() {
+  const next = freshState();
+  next.session.source = 'nearby';
+  next.session.nearby = { status: 'error', location: PLACES[0], candidates: [], error: '网络异常，请重试', loading: null };
+  next.logs = ['场景：附近查询失败 → 不显示旧门店或距离，可重试、换位置或改用美食类型'];
+  switchToFresh(next);
+}
+
+function scenarioDenied() {
+  const next = freshState();
+  next.session.source = 'nearby';
+  next.session.nearby = { status: 'ready', location: PLACES[0], candidates: STORES.slice(), error: '', loading: null };
+  next.session.locationDenied = true;
+  next.logs = ['场景：已有门店时再次选址被拒绝 → 保留原来源、位置和候选，不显示虚假距离'];
+  switchToFresh(next);
+}
+
+function scenarioRefresh() {
+  const next = freshState();
+  next.session.source = 'nearby';
+  next.session.nearby = { status: 'ready', location: PLACES[0], candidates: STORES.slice(), error: '', loading: null };
+  next.spin.count = next.settings.refreshThreshold;
+  next.logs = [`场景：已抽满 ${next.settings.refreshThreshold} 次 → 点击“换组并抽取”一次完成换组和抽取`];
+  switchToFresh(next);
+}
+
+function scenarioStale() {
+  const next = freshState();
+  next.session.source = 'nearby';
+  next.session.nearby = { status: 'ready', location: PLACES[0], candidates: STORES.slice(), error: '', loading: null };
+  next.logs = ['场景：慢查询「静安寺步行街」时自动切到我的候选，等待旧响应返回…'];
+  switchToFresh(next);
+  requestNearby(PLACES[1], { delay: 2200, slow: true });
+  const switchTimer = setTimeout(() => {
+    if (state.session.source === 'nearby' && state.session.nearby.loading) {
+      switchSource('custom');
+      log('慢查询尚未返回，已主动切换到「我的候选」；旧响应稍后到达应被丢弃');
+      renderDemo();
+    }
+  }, 450);
+  state.requestTimers.push(switchTimer);
+}
+
+function scenarioCustom() {
+  const next = freshState();
+  next.session.source = 'custom';
+  next.session.customExcluded = new Set(['custom_6']);
+  next.logs = ['场景：我的候选 7 项，已临时排除 1 项 → 点“编辑候选”修改、排除、恢复'];
+  switchToFresh(next);
+}
+
+function scenarioReopen() {
+  if (state.spin.isSpinning) {
+    toast('抽取中，请稍候');
+    return;
+  }
+  clearAllTimers(state);
+  const hadFavorites = Object.keys(state.storeFavorites).length;
+  const savedSettings = {
+    radius: state.settings.radius,
+    refreshThreshold: state.settings.refreshThreshold,
+    customListMode: state.settings.customListMode,
+    customItems: state.settings.customItems.map(item => ({ ...item }))
+  };
+  const savedFavorites = { ...state.storeFavorites };
+  const next = freshState();
+  next.settings = savedSettings;
+  next.session.radius = savedSettings.radius;
+  next.session.customItems = savedSettings.customItems.map(item => ({ ...item }));
+  next.session.source = savedSettings.customListMode ? 'custom' : 'food';
+  next.storeFavorites = savedFavorites;
+  next.logs = [`已模拟重新打开小程序：地点、临时排除与抽取进度清空；设置与门店收藏（${hadFavorites} 家）保留`];
+  switchToFresh(next);
+}
+
+/* ---------- Initial render ---------- */
+render();
+</script>
+</body>
+</html>

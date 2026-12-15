@@ -1,0 +1,1283 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>iChi 饭搭子 · 第 2 轮库存选菜与快速录入原型</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: #eeeae3;
+  color: #30231e;
+  font: 14px/1.5 -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  padding: 16px;
+}
+button, input, textarea, select { font: inherit; color: inherit; }
+button { border: 0; background: none; padding: 0; cursor: pointer; }
+button:disabled { opacity: .48; cursor: not-allowed; }
+.demo-panel {
+  width: 224px;
+  flex-shrink: 0;
+  background: #fffdf9;
+  border: 1px solid #e7dfd3;
+  border-radius: 20px;
+  padding: 16px;
+  box-shadow: 0 10px 30px #57382112;
+  align-self: stretch;
+  max-height: min(92vh, 880px);
+  overflow: auto;
+}
+.demo-panel h2 { margin: 0 0 4px; font-size: 16px; }
+.demo-panel p { margin: 0 0 12px; color: #786e64; font-size: 12px; }
+.demo-panel button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 9px 10px;
+  margin-bottom: 7px;
+  border-radius: 12px;
+  background: #f7f2ea;
+  font-size: 12px;
+  line-height: 1.35;
+}
+.demo-panel button:hover { background: #fff0e8; color: #b5391c; }
+.demo-panel .reset { background: #f1f4e6; color: #395334; font-weight: 650; }
+.demo-panel .fail-toggle {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed #e7dfd3;
+  font-size: 12px;
+  color: #786e64;
+}
+.demo-panel .fail-toggle input { margin-top: 2px; }
+.demo-panel .tip { margin-top: 10px; font-size: 11px; color: #9a8d81; line-height: 1.5; }
+main {
+  position: relative;
+  width: min(100vw, 430px);
+  height: min(100dvh, 890px);
+  min-height: 560px;
+  background: #fffcf6;
+  border-radius: 28px;
+  overflow: hidden;
+  box-shadow: 0 20px 65px #57382126;
+  display: flex;
+  flex-direction: column;
+}
+.page { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.page-scroll { flex: 1; overflow-y: auto; padding: 0 18px 24px; scrollbar-width: none; }
+.page-scroll::-webkit-scrollbar { display: none; }
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 18px 8px;
+  flex-shrink: 0;
+}
+.topbar .title { font-size: 17px; font-weight: 800; letter-spacing: -.4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; text-align: center; }
+.back-btn { min-height: 34px; padding: 0 10px; border-radius: 18px; background: #f4eee5; color: #5f5147; font-size: 13px; font-weight: 650; flex-shrink: 0; }
+.link-btn { color: #b5391c; font-size: 12px; font-weight: 650; padding: 4px 2px; }
+.muted { color: #786e64; font-size: 12px; }
+.page-title-row { padding: 8px 18px 0; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.page-title-row h1 { margin: 0; font-size: 25px; letter-spacing: -.8px; line-height: 1.3; }
+.page-title-row .sub { color: #786e64; font-size: 12px; margin-top: 3px; }
+.add-btn { min-height: 36px; padding: 0 13px; border-radius: 18px; background: #eb502c; color: #fff; font-size: 12px; font-weight: 700; flex-shrink: 0; box-shadow: 0 3px 0 #c83e1b; }
+.banner { margin-bottom: 12px; padding: 11px 12px; border-radius: 14px; font-size: 12px; line-height: 1.5; background: #f6f1e8; color: #6d5c4d; }
+.banner.success { background: #e7efdf; color: #395334; }
+.banner.error { background: #fff0e8; color: #a83a1c; }
+.mode-switch { display: flex; gap: 4px; padding: 4px; margin: 14px 18px 0; border-radius: 16px; background: #f1ede6; }
+.mode-switch button { flex: 1; height: 38px; border-radius: 13px; font-size: 13px; font-weight: 650; color: #766960; }
+.mode-switch button.active { background: #fff; color: #d54829; box-shadow: 0 2px 6px #49352012; }
+.toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 18px 0; }
+.category-scroll { flex: 1; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
+.category-scroll::-webkit-scrollbar { display: none; }
+.category-row { display: inline-flex; gap: 6px; padding-right: 6px; }
+.chip { display: inline-flex; align-items: center; justify-content: center; min-height: 32px; padding: 0 11px; border-radius: 20px; border: 1px solid #e9e2d8; background: #fff; font-size: 12px; white-space: nowrap; }
+.chip.active { background: #fff0e8; border-color: #ffb197; color: #b5391c; }
+.sort-btn { min-height: 32px; padding: 0 10px; border-radius: 10px; background: #f4eee5; color: #6f6054; font-size: 11px; font-weight: 650; flex-shrink: 0; }
+.notice { margin: 12px 18px 0; padding: 10px 12px; border-radius: 14px; font-size: 11px; line-height: 1.55; background: #f6f1e8; color: #6d5c4d; }
+.notice.green { background: #f1f4e6; color: #395334; }
+.list { padding: 14px 18px 150px; display: flex; flex-direction: column; gap: 0; }
+.inv-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  padding: 12px 0;
+  border-bottom: 1px solid #eee7dd;
+  text-align: left;
+  line-height: 1.45;
+}
+.inv-row.disabled { opacity: .62; }
+.inv-row .check {
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  border: 1.5px solid #d8cdc0;
+  background: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  color: #fff;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.inv-row.selected .check { background: #eb502c; border-color: #eb502c; }
+.inv-row.manage.selected .check { background: #327450; border-color: #327450; }
+.inv-row .main { flex: 1; min-width: 0; }
+.inv-name-line { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.inv-name { font-size: 15px; font-weight: 650; overflow-wrap: anywhere; }
+.inv-hint { font-size: 11px; color: #8a7d71; }
+.inv-amount { white-space: nowrap; font-size: 12px; color: #786e64; flex-shrink: 0; padding-top: 2px; }
+.tag { display: inline-block; padding: 1px 7px; border-radius: 20px; background: #f4eee5; color: #796a5d; font-size: 10px; line-height: 1.55; white-space: nowrap; }
+.tag.green { background: #e7efdf; color: #395334; }
+.tag.orange { background: #fff0e8; color: #b5391c; }
+.tag.warn { background: #fff3d8; color: #8a5a00; }
+.tag.blue { background: #eaf1f7; color: #33627f; }
+.inv-meta { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 5px; align-items: center; }
+.footer { flex-shrink: 0; padding: 10px 18px calc(14px + env(safe-area-inset-bottom)); background: #fffdf9; border-top: 1px solid #f0e8dc; display: flex; align-items: center; gap: 12px; }
+.footer .selected-info { flex: 1; min-width: 0; font-size: 12px; color: #6f6054; }
+.footer .selected-info b { display: block; font-size: 14px; color: #30231e; }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 16px; border-radius: 14px; font-weight: 650; font-size: 14px; }
+.btn.primary { background: #eb502c; color: #fff; box-shadow: 0 3px 0 #c83e1b; }
+.btn.secondary { background: #fff1e9; color: #c33e22; }
+.btn.ghost { background: #f4eee5; color: #6f6054; }
+.btn.small { min-height: 34px; padding: 0 11px; border-radius: 11px; font-size: 12px; }
+.btn.full { width: 100%; }
+.btn.flex1 { flex: 1; }
+.btn.danger { background: #fff0e8; color: #b5391c; }
+.section-title { font-size: 17px; font-weight: 750; margin: 20px 0 8px; }
+.empty-tip { padding: 44px 18px; text-align: center; color: #8a7d71; font-size: 13px; line-height: 1.7; }
+.selected-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
+.recipe-row { width: 100%; display: flex; align-items: flex-start; gap: 10px; padding: 12px 0; border-bottom: 1px solid #eee7dd; text-align: left; }
+.recipe-row .mini-art { width: 48px; height: 48px; border-radius: 14px; background: #fff1d8; display: flex; align-items: center; justify-content: center; font-size: 26px; flex-shrink: 0; }
+.recipe-row .row-main { flex: 1; min-width: 0; }
+.recipe-title { font-size: 15px; font-weight: 650; }
+.recipe-sub { font-size: 11px; color: #786e64; margin-top: 2px; }
+.match-line { font-size: 11px; line-height: 1.55; margin-top: 5px; color: #6b5b4e; }
+.match-line .ok { color: #327450; }
+.match-line .miss { color: #b5391c; }
+.detail-hero { margin-top: 8px; background: #fff; border: 1px solid #efe5d6; border-radius: 24px; overflow: hidden; box-shadow: 0 4px 15px #6933000b; }
+.detail-art { height: 150px; display: flex; align-items: center; justify-content: center; font-size: 72px; background: radial-gradient(ellipse at 50% 58%, #fff4cf, #ffe5ae); }
+.detail-body { padding: 14px 16px 16px; }
+.detail-body h2 { margin: 0; font-size: 22px; overflow-wrap: anywhere; }
+.ingredient-item-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid #eee7dd; }
+.ingredient-item-row:last-child { border-bottom: 0; }
+.ingredient-item-row .mark { width: 22px; height: 22px; border-radius: 7px; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; color: #fff; flex-shrink: 0; }
+.ingredient-item-row.have .mark { background: #327450; }
+.ingredient-item-row.missing .mark { background: #eb502c; }
+.ingredient-item-row .ing-main { flex: 1; min-width: 0; font-size: 14px; }
+.tabs { display: flex; gap: 6px; overflow-x: auto; margin: 0 18px; padding: 4px 0 2px; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
+.tabs button { flex-shrink: 0; min-height: 34px; padding: 0 12px; border-radius: 18px; border: 1px solid #e9e2d8; background: #fff; font-size: 12px; }
+.tabs button.active { background: #fff0e8; border-color: #ffb197; color: #b5391c; font-weight: 650; }
+.panel-body { padding: 14px 18px 120px; }
+.field-label { font-size: 12px; color: #786e64; margin: 10px 0 5px; display: block; }
+.textarea { width: 100%; min-height: 150px; border: 1px solid #e9e2d8; border-radius: 14px; padding: 10px 12px; background: #fff; line-height: 1.7; font-size: 13px; resize: vertical; }
+.input, .select { width: 100%; min-height: 38px; border: 1px solid #e9e2d8; border-radius: 10px; padding: 0 10px; background: #fff; font-size: 13px; box-sizing: border-box; }
+.recent-row { display: flex; align-items: center; gap: 10px; padding: 11px 0; border-bottom: 1px solid #eee7dd; }
+.recent-row .recent-main { flex: 1; min-width: 0; }
+.recent-name { font-size: 14px; font-weight: 650; }
+.receipt-box { background: #fff; border: 1px solid #eee7dd; border-radius: 14px; padding: 12px; font-size: 12px; line-height: 1.8; color: #5f5147; white-space: pre-wrap; }
+.draft-summary { margin: 10px 18px 0; padding: 10px 12px; border-radius: 14px; background: #f6f1e8; color: #6d5c4d; font-size: 11px; line-height: 1.55; }
+.draft-list { padding: 12px 18px 150px; display: flex; flex-direction: column; gap: 10px; }
+.draft-card { background: #fff; border: 1px solid #eee7dd; border-radius: 16px; padding: 12px; }
+.draft-card.unselected { opacity: .6; background: #faf7f2; }
+.draft-card.has-error { border-color: #f0b6a3; }
+.draft-top { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.draft-checkbox {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  border: 1.5px solid #cfc2b3;
+  background: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  color: #fff;
+  flex-shrink: 0;
+  padding: 0;
+}
+.draft-checkbox.checked { background: #eb502c; border-color: #eb502c; }
+.draft-raw { flex: 1; min-width: 0; font-size: 11px; color: #8a7d71; overflow-wrap: anywhere; }
+.draft-select-hint { margin: 4px 18px 0; font-size: 11px; color: #8a7d71; }
+.draft-row { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+.draft-row .field-label { margin: 0; width: 56px; flex-shrink: 0; }
+.draft-row .input, .draft-row .select { min-height: 34px; font-size: 12px; }
+.mode-buttons { display: flex; gap: 6px; flex: 1; }
+.mode-buttons button { flex: 1; min-height: 32px; border-radius: 9px; border: 1px solid #e7d9c6; background: #fff; color: #7a6858; font-size: 11px; font-weight: 650; }
+.mode-buttons button.active { background: #eb502c; border-color: #eb502c; color: #fff; }
+.mode-buttons button.active.presence { background: #327450; border-color: #327450; }
+.presence-text { flex: 1; font-size: 12px; color: #395334; padding: 7px 9px; border-radius: 9px; background: #f1f4e6; }
+.draft-warning { margin-top: 8px; font-size: 11px; color: #a83a1c; line-height: 1.5; }
+.draft-warning.info { color: #6d5c4d; }
+.draft-error { margin-top: 8px; font-size: 11px; color: #a83a1c; line-height: 1.5; }
+.modal-mask { position: absolute; inset: 0; background: #2c1b1259; display: flex; align-items: flex-end; z-index: 20; }
+.modal-card { width: 100%; background: #fffdf9; border-radius: 26px 26px 0 0; padding: 22px 20px calc(22px + env(safe-area-inset-bottom)); }
+.modal-card h3 { margin: 0 0 8px; font-size: 19px; }
+.modal-card p { margin: 0 0 18px; color: #6b5b4e; font-size: 13px; line-height: 1.7; }
+@media (max-width: 880px) {
+  body { flex-direction: column; align-items: center; justify-content: flex-start; padding: 10px; gap: 10px; }
+  .demo-panel { width: min(100vw, 430px); max-height: none; padding: 10px 12px; }
+  .demo-panel h2, .demo-panel p, .demo-panel .tip { display: none; }
+  .demo-panel .scenario-buttons { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+  .demo-panel button { display: inline-flex; width: auto; white-space: nowrap; margin: 0; padding: 7px 10px; flex-shrink: 0; }
+  .demo-panel .fail-toggle { margin-top: 8px; padding-top: 8px; border-top: 0; }
+  main { width: min(100vw, 430px); height: calc(100dvh - 120px); min-height: 520px; border-radius: 22px; }
+}
+@media (max-width: 365px) {
+  .page-scroll, .panel-body, .draft-list { padding-left: 12px; padding-right: 12px; }
+  .page-title-row, .toolbar, .topbar, .footer { padding-left: 12px; padding-right: 12px; }
+  .mode-switch, .tabs { margin-left: 12px; margin-right: 12px; }
+  .notice { margin-left: 12px; margin-right: 12px; }
+  .inv-amount { font-size: 11px; }
+}
+</style>
+</head>
+<body>
+<aside class="demo-panel" aria-label="原型演示控制">
+  <h2>演示控制</h2>
+  <p>合成数据 · 不连接真实库存与接口</p>
+  <div class="scenario-buttons">
+    <button class="reset" onclick="resetDemo()">重置演示</button>
+    <button onclick="demoManage()">库存 · 管理模式</button>
+    <button onclick="demoCookAll()">选食材做菜 · 番茄炒蛋全命中</button>
+    <button onclick="demoCookPartial()">选食材做菜 · 只选番茄+鸡蛋</button>
+    <button onclick="demoAddMulti()">添加 · 多行文本</button>
+    <button onclick="demoPresence()">添加 · 只记有无示例</button>
+    <button onclick="demoOcrFailure()">小票识别失败转手动</button>
+  </div>
+  <label class="fail-toggle">
+    <input id="fail-save-toggle" type="checkbox" onchange="setSimulateFail(this.checked)">
+    <span>模拟保存时 1 项失败
+      <small style="display:block;color:#9a8d81;">用于验证逐项失败与只重试失败项</small>
+    </span>
+  </label>
+  <p class="tip">多选食材后可进入找菜结果；过期、零数量、日期/数量待确认项不可选。<br><br>多行文本样例包含重复、空行、无法识别和正常项，可修改草稿或排除。</p>
+</aside>
+<main id="app" aria-live="polite"></main>
+<script>
+const ITEMS = [
+  { id: 'tomato1', name: '番茄', quantity: 2, unit: '个', daysLeft: 1, location: 'fridge_cold', category: '蔬菜', icon: '🍅', batch: '第一批' },
+  { id: 'tomato2', name: '番茄', quantity: 3, unit: '个', daysLeft: 4, location: 'fridge_cold', category: '蔬菜', icon: '🍅', batch: '第二批' },
+  { id: 'egg', name: '鸡蛋', quantity: 6, unit: '个', daysLeft: 5, location: 'fridge_cold', category: '其他', icon: '🥚' },
+  { id: 'scallion', name: '葱', quantity: 1, unit: '根', daysLeft: 2, location: 'fridge_cold', category: '蔬菜', icon: '🌿' },
+  { id: 'chicken', name: '鸡胸肉', quantity: 1, unit: '块', daysLeft: 2, location: 'fridge_freeze', category: '肉类', icon: '🍗' },
+  { id: 'broccoli', name: '西兰花', quantity: 100, unit: 'g', daysLeft: 3, location: 'fridge_cold', category: '蔬菜', icon: '🥦' },
+  { id: 'potato', name: '土豆', quantity: 500, unit: 'g', daysLeft: 7, location: 'room', category: '蔬菜', icon: '🥔' },
+  { id: 'milk', name: '牛奶', quantity: 1, unit: '盒', daysLeft: 0, location: 'fridge_cold', category: '乳制品', icon: '🥛' },
+  { id: 'cucumber', name: '黄瓜', quantity: 1, unit: '根', daysLeft: 2, location: 'fridge_cold', category: '蔬菜', icon: '🥒' },
+  { id: 'salt', name: '盐', quantity: 1, unit: '袋', daysLeft: 30, location: 'room', category: '调料', icon: '🧂' },
+  { id: 'sugar', name: '糖', quantity: 1, unit: '袋', daysLeft: 20, location: 'room', category: '调料', icon: '🍬' },
+  { id: 'oil', name: '油', quantity: 1, unit: '瓶', daysLeft: 25, location: 'room', category: '调料', icon: '🫗' },
+  { id: 'ginger', name: '姜', quantityMode: 'presence', daysLeft: 3, location: 'fridge_cold', category: '蔬菜', icon: '🫚' },
+  { id: 'shrimp', name: '虾皮', quantityMode: 'legacyUnknown', daysLeft: 3, location: 'fridge_cold', category: '其他', icon: '🦐' },
+  { id: 'yogurt', name: '酸奶', quantity: 1, unit: '盒', daysLeft: -1, location: 'fridge_cold', category: '乳制品', icon: '🥛' },
+  { id: 'rice', name: '米饭', quantity: 0, unit: '碗', daysLeft: 0, location: 'fridge_cold', category: '其他', icon: '🍚' },
+  { id: 'bread', name: '面包', quantity: 1, unit: '袋', daysLeft: null, unknownDate: true, location: 'room', category: '其他', icon: '🍞' }
+];
+
+const RECIPES = [
+  { id: 'fanqie', name: '番茄炒蛋', art: '🍅', time: 15, ingredients: ['番茄', '鸡蛋', '葱', '盐', '糖', '油'] },
+  { id: 'zicai', name: '紫菜蛋花汤', art: '🥣', time: 8, ingredients: ['紫菜', '鸡蛋', '盐', '葱', '水'] },
+  { id: 'jixiong', name: '蒜香鸡胸', art: '🍗', time: 20, ingredients: ['鸡胸肉', '蒜', '盐', '油'] },
+  { id: 'liangban', name: '凉拌黄瓜', art: '🥒', time: 10, ingredients: ['黄瓜', '蒜', '醋', '盐', '糖'] },
+  { id: 'banmian', name: '葱油拌面', art: '🍝', time: 15, ingredients: ['面条', '葱', '油', '酱油', '盐'] },
+  { id: 'fanqietang', name: '番茄鸡蛋汤', art: '🍲', time: 10, ingredients: ['番茄', '鸡蛋', '葱', '盐'] },
+  { id: 'xilanhua', name: '蒜蓉西兰花', art: '🥦', time: 15, ingredients: ['西兰花', '蒜', '盐', '油'] },
+  { id: 'banana', name: '香蕉煎饼', art: '🥞', time: 10, ingredients: ['香蕉', '鸡蛋', '面粉'] }
+];
+
+const SAMPLE_LINES = [
+  '鸡蛋6个',
+  '土豆500g',
+  '',
+  '番茄 2个',
+  '牛奶',
+  '鸡蛋6个',
+  '收银员：张三',
+  '满减优惠 -5元',
+  '??? 未知商品',
+  '西兰花100克'
+].join('\n');
+
+const RECEIPT_LINES = [
+  '欢迎光临',
+  '鸡蛋6个',
+  '土豆500g',
+  '牛奶1盒',
+  '满减优惠 -3元',
+  '合计 32元'
+].join('\n');
+
+const UNITS = ['个', '根', '只', '盒', '袋', '瓶', '包', 'g', 'kg', '斤', 'ml', 'l'];
+const CATEGORIES = ['蔬菜', '肉类', '水果', '乳制品', '调料', '零食', '其他'];
+const LOCATIONS = [
+  { id: 'fridge_cold', name: '冷藏' },
+  { id: 'fridge_freeze', name: '冷冻' },
+  { id: 'room', name: '室温' }
+];
+const ALIASES = { 西红柿: '番茄', 马铃薯: '土豆', 洋芋: '土豆' };
+
+let nextDraftId = 1;
+const state = {
+  screen: 'inventory',
+  mode: 'cook',
+  category: '全部',
+  sort: 'expiry',
+  inventory: ITEMS.map(item => ({ ...item })),
+  selected: new Set(),
+  manageSelected: new Set(),
+  stack: [],
+  scroll: {},
+  banner: null,
+  results: null,
+  recipeId: '',
+  addTab: 'multi',
+  addText: SAMPLE_LINES,
+  drafts: [],
+  reviewing: false,
+  draftSummary: '',
+  ocrFailure: false,
+  simulateFailNext: false,
+  modal: null
+};
+
+function esc(value) {
+  return String(value == null ? '' : value)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+function normalizeName(name) { return ALIASES[name] || name; }
+function pad2(n) { return String(n).padStart(2, '0'); }
+function dateStr(days) {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+function daysBetween(dateString) {
+  const target = new Date(dateString + 'T00:00:00');
+  const today = new Date();
+  const start = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  return Math.round((target.getTime() - start.getTime()) / 86400000);
+}
+function shelfLifeDays(name) {
+  if (/叶|菜/.test(name)) return 3;
+  if (/奶/.test(name)) return 7;
+  if (/肉/.test(name)) return 2;
+  return 7;
+}
+function detectCategory(name) {
+  if (/菜|番茄|土豆|黄瓜|葱|蒜|姜|西兰花|蘑菇/.test(name)) return { name: '蔬菜', icon: '🥬' };
+  if (/肉|鸡|鱼|虾|牛|羊/.test(name)) return { name: '肉类', icon: '🥩' };
+  if (/果|香蕉|苹果|橙|梨/.test(name)) return { name: '水果', icon: '🍎' };
+  if (/奶|酸奶|奶酪|黄油/.test(name)) return { name: '乳制品', icon: '🥛' };
+  if (/油|盐|糖|酱|醋|味/.test(name)) return { name: '调料', icon: '🧂' };
+  return { name: '其他', icon: '📦' };
+}
+function normalizeUnit(unit) {
+  const map = { '克': 'g', '千克': 'kg', '公斤': 'kg', '毫升': 'ml', '升': 'l' };
+  return map[unit] || unit || '个';
+}
+
+function statusOf(item) {
+  if (item.unknownDate || item.daysLeft === null || item.daysLeft === undefined) {
+    return { selectable: false, tag: '日期待确认', tagClass: 'warn', amount: `${item.quantity || ''}${item.unit || ''}`, reason: '日期待确认，不可选' };
+  }
+  if (item.daysLeft < 0) {
+    return { selectable: false, tag: `已过期 ${-item.daysLeft} 天`, tagClass: 'warn', amount: `${item.quantity || ''} ${item.unit || ''}`.trim(), reason: '已过期，不可选' };
+  }
+  if (item.quantityMode === 'legacyUnknown') {
+    return { selectable: false, tag: '数量未知', tagClass: 'warn', amount: '数量未知', reason: '数量待确认，不可选' };
+  }
+  if (item.quantityMode === 'presence') {
+    return { selectable: true, tag: item.daysLeft === 0 ? '今天到期' : item.daysLeft === 1 ? '明天到期' : `${item.daysLeft} 天后到期`, tagClass: item.daysLeft <= 3 ? 'orange' : 'green', amount: '有 · 数量未记录', reason: '' };
+  }
+  if (!(Number(item.quantity) > 0)) {
+    return { selectable: false, tag: '数量为 0', tagClass: 'warn', amount: `${item.quantity || 0} ${item.unit || ''}`.trim(), reason: '数量为 0，不可选' };
+  }
+  const tag = item.daysLeft === 0 ? '今天到期' : item.daysLeft === 1 ? '明天到期' : `${item.daysLeft} 天后到期`;
+  return { selectable: true, tag, tagClass: item.daysLeft <= 3 ? 'orange' : 'green', amount: `${item.quantity} ${item.unit || ''}`.trim(), reason: '' };
+}
+
+function pageBanner() {
+  if (!state.banner) return '';
+  return `<div class="banner ${state.banner.type || 'info'}" role="status">${esc(state.banner.text)}</div>`;
+}
+
+function setBanner(text, type = 'info') {
+  state.banner = text ? { text, type } : null;
+}
+
+function resetDemo() {
+  state.screen = 'inventory';
+  state.mode = 'cook';
+  state.category = '全部';
+  state.sort = 'expiry';
+  state.inventory = ITEMS.map(item => ({ ...item }));
+  state.selected = new Set();
+  state.manageSelected = new Set();
+  state.stack = [];
+  state.scroll = {};
+  state.banner = null;
+  state.results = null;
+  state.recipeId = '';
+  state.addTab = 'multi';
+  state.addText = SAMPLE_LINES;
+  state.drafts = [];
+  state.reviewing = false;
+  state.draftSummary = '';
+  state.ocrFailure = false;
+  state.simulateFailNext = false;
+  state.modal = null;
+  nextDraftId = 1;
+  const toggle = document.getElementById('fail-save-toggle');
+  if (toggle) toggle.checked = false;
+  render();
+}
+
+function pushScreen(screen) {
+  state.stack.push({ screen: state.screen, mode: state.mode, category: state.category, sort: state.sort, recipeId: state.recipeId });
+  state.screen = screen;
+  state.scroll[screen] = 0;
+  state.banner = null;
+  state.modal = null;
+}
+
+function goBack() {
+  const prev = state.stack.pop();
+  if (!prev) {
+    state.screen = 'inventory';
+    state.banner = null;
+    state.modal = null;
+    render();
+    return;
+  }
+  state.screen = prev.screen;
+  if (prev.mode) state.mode = prev.mode;
+  if (prev.category) state.category = prev.category;
+  if (prev.sort) state.sort = prev.sort;
+  if (prev.recipeId) state.recipeId = prev.recipeId;
+  state.banner = null;
+  state.modal = null;
+  render();
+}
+
+function rememberScroll(top) {
+  state.scroll[state.screen] = top;
+}
+
+function demoManage() {
+  state.screen = 'inventory';
+  state.mode = 'manage';
+  state.stack = [];
+  state.banner = null;
+  render();
+}
+function demoCookAll() {
+  state.screen = 'results';
+  state.mode = 'cook';
+  state.stack = [{ screen: 'inventory', mode: 'cook', category: '全部', sort: 'expiry', recipeId: '' }];
+  state.selected = new Set(['tomato1', 'egg', 'scallion', 'salt', 'sugar', 'oil']);
+  state.results = computeResults();
+  state.banner = null;
+  render();
+}
+function demoCookPartial() {
+  state.screen = 'results';
+  state.mode = 'cook';
+  state.stack = [{ screen: 'inventory', mode: 'cook', category: '全部', sort: 'expiry', recipeId: '' }];
+  state.selected = new Set(['tomato1', 'egg']);
+  state.results = computeResults();
+  state.banner = null;
+  render();
+}
+function demoAddMulti() {
+  state.screen = 'add';
+  state.mode = 'cook';
+  state.stack = [{ screen: 'inventory', mode: state.mode, category: '全部', sort: 'expiry', recipeId: '' }];
+  state.addTab = 'multi';
+  state.reviewing = false;
+  state.ocrFailure = false;
+  state.banner = null;
+  render();
+}
+function demoPresence() {
+  demoAddMulti();
+  state.drafts = buildDrafts(['牛奶', '鸡蛋6个'], '多行文本');
+  state.drafts[0].quantityMode = 'presence';
+  state.drafts[0].warnings = ['已选择只记有无：保存为有，但数量未记录'];
+  state.reviewing = true;
+  state.addTab = 'multi';
+  state.banner = { type: 'info', text: '示例：牛奶按“只记有无”保存，不会默认填为 1。' };
+  render();
+}
+function demoOcrFailure() {
+  demoAddMulti();
+  state.addTab = 'receipt';
+  state.ocrFailure = true;
+  state.banner = null;
+  render();
+}
+
+function setSimulateFail(checked) {
+  state.simulateFailNext = !!checked;
+  if (state.simulateFailNext) setBanner('已开启模拟：下次保存时 1 项失败，其余保存成功；失败项可单独重试。', 'info');
+  else if (state.banner && /模拟/.test(state.banner.text)) state.banner = null;
+  render(true);
+}
+
+function filteredInventory() {
+  let list = state.inventory.filter(item => state.category === '全部' || item.category === state.category);
+  list = list.slice().sort((a, b) => {
+    if (state.sort === 'name') return a.name.localeCompare(b.name, 'zh-Hans-CN');
+    const da = a.unknownDate || a.daysLeft === null ? Infinity : a.daysLeft;
+    const db = b.unknownDate || b.daysLeft === null ? Infinity : b.daysLeft;
+    return da - db;
+  });
+  return list;
+}
+
+function inventoryHtml() {
+  const list = filteredInventory();
+  const categories = ['全部', '蔬菜', '肉类', '乳制品', '调料', '其他'];
+  const availableCount = state.inventory.filter(item => statusOf(item).selectable).length;
+  const selectedCount = state.selected.size;
+  const manageCount = state.manageSelected.size;
+  const rows = list.map(item => {
+    const status = statusOf(item);
+    const isSelected = state.mode === 'cook' ? state.selected.has(item.id) : state.manageSelected.has(item.id);
+    const disabled = state.mode === 'cook' && !status.selectable;
+    const action = disabled ? '' : `onclick="${state.mode === 'cook' ? 'toggleCookSelect' : 'toggleManageSelect'}('${item.id}')"`;
+    return `<div class="inv-row ${state.mode} ${isSelected ? 'selected' : ''} ${disabled ? 'disabled' : ''}" ${action} role="button" tabindex="${disabled ? -1 : 0}" aria-disabled="${disabled}">
+      <span class="check">${isSelected ? '✓' : ''}</span>
+      <div class="main">
+        <div class="inv-name-line">
+          <span class="inv-name">${esc(item.name)}</span>
+          ${item.batch ? `<span class="tag">${esc(item.batch)}</span>` : ''}
+          ${state.mode === 'cook' && item.quantityMode === 'presence' ? '<span class="tag blue">只记有无</span>' : ''}
+        </div>
+        <div class="inv-meta">
+          <span class="tag ${status.tagClass}">${esc(status.tag)}</span>
+          ${item.location === 'room' ? '<span class="tag">室温</span>' : item.location === 'fridge_freeze' ? '<span class="tag">冷冻</span>' : '<span class="tag">冷藏</span>'}
+          ${disabled ? `<span class="tag warn">${esc(status.reason)}</span>` : ''}
+          ${state.mode === 'manage' && !item.batch ? '<span class="tag">管理可编辑</span>' : ''}
+        </div>
+      </div>
+      <span class="inv-amount">${esc(status.amount)}</span>
+    </div>`;
+  }).join('');
+
+  let footer = '';
+  if (state.mode === 'cook') {
+    footer = `<div class="footer">
+      <div class="selected-info"><b>已选 ${selectedCount} 种食材</b><span>可跨分类保留选择</span></div>
+      <button class="btn primary" ${selectedCount === 0 ? 'disabled' : ''} onclick="openResults()">找菜（${selectedCount}）</button>
+    </div>`;
+  } else if (manageCount > 0) {
+    footer = `<div class="footer">
+      <div class="selected-info"><b>已选 ${manageCount} 项</b><span>管理操作</span></div>
+      <button class="btn small secondary" onclick="showBatchEdit()">批量编辑</button>
+      <button class="btn small danger" onclick="deleteManaged()">删除</button>
+    </div>`;
+  }
+
+  return `<div class="page">
+    <div class="page-title-row">
+      <div>
+        <h1>我的冰箱</h1>
+        <div class="sub">共 ${state.inventory.length} 项 · 可用 ${availableCount} 项</div>
+      </div>
+      <button class="add-btn" onclick="openAdd('multi')">+ 添加</button>
+    </div>
+    <div class="mode-switch">
+      <button class="${state.mode === 'manage' ? 'active' : ''}" onclick="setMode('manage')">管理</button>
+      <button class="${state.mode === 'cook' ? 'active' : ''}" onclick="setMode('cook')">选食材做菜</button>
+    </div>
+    <div class="toolbar">
+      <div class="category-scroll"><div class="category-row">
+        ${categories.map(cat => `<button class="chip ${state.category === cat ? 'active' : ''}" onclick="setCategory('${cat}')">${cat}</button>`).join('')}
+      </div></div>
+      <button class="sort-btn" onclick="toggleSort()">${state.sort === 'expiry' ? '按到期 ↑' : '按名称 ↑'}</button>
+    </div>
+    ${state.mode === 'cook' ? `<div class="notice green">选食材模式只用于找菜：过期、零数量、日期/数量待确认项不可选；没有删除入口。${state.selected.size ? `<button class="link-btn" style="margin-left:6px;" onclick="selectAllAvailable()">全选可用</button><button class="link-btn" style="margin-left:4px;" onclick="clearCookSelection()">清空</button>` : `<button class="link-btn" style="margin-left:6px;" onclick="selectAllAvailable()">全选可用</button>`}</div>` : '<div class="notice">管理模式：点击行勾选后可批量编辑或删除；选食材做菜模式不提供删除入口。</div>'}
+    <div class="page-scroll" onscroll="rememberScroll(this.scrollTop)">
+      <div class="list">
+        ${pageBanner()}
+        ${rows || '<div class="empty-tip">当前分类下没有食材</div>'}
+      </div>
+    </div>
+    ${footer}
+  </div>`;
+}
+
+function setMode(mode) {
+  state.mode = mode;
+  state.banner = null;
+  state.modal = null;
+  render();
+}
+function setCategory(category) {
+  state.category = category;
+  render(true);
+}
+function toggleSort() {
+  state.sort = state.sort === 'expiry' ? 'name' : 'expiry';
+  render(true);
+}
+function toggleCookSelect(id) {
+  const item = state.inventory.find(entry => entry.id === id);
+  if (!item || !statusOf(item).selectable) return;
+  if (state.selected.has(id)) state.selected.delete(id);
+  else state.selected.add(id);
+  state.banner = null;
+  render(true);
+}
+function toggleManageSelect(id) {
+  if (state.manageSelected.has(id)) state.manageSelected.delete(id);
+  else state.manageSelected.add(id);
+  render(true);
+}
+function selectAllAvailable() {
+  filteredInventory().forEach(item => {
+    if (statusOf(item).selectable) state.selected.add(item.id);
+  });
+  render(true);
+}
+function clearCookSelection() {
+  state.selected = new Set();
+  render(true);
+}
+function showBatchEdit() {
+  state.modal = { title: '批量编辑', text: '原型演示：管理模式可批量修改分类、位置、数量和日期；选食材做菜模式不会出现删除/批量编辑入口。', confirm: '知道了' };
+  render(true);
+}
+function deleteManaged() {
+  const count = state.manageSelected.size;
+  if (!count) return;
+  state.inventory = state.inventory.filter(item => !state.manageSelected.has(item.id));
+  state.manageSelected = new Set();
+  state.selected = new Set(Array.from(state.selected).filter(id => state.inventory.some(item => item.id === id)));
+  setBanner(`已删除 ${count} 项食材（原型演示）。`, 'info');
+  render(true);
+}
+
+function computeResults() {
+  const selectedNames = new Set();
+  state.inventory.forEach(item => {
+    if (state.selected.has(item.id) && statusOf(item).selectable) selectedNames.add(normalizeName(item.name));
+  });
+  const allHits = [];
+  const partialHits = [];
+  RECIPES.forEach(recipe => {
+    const used = recipe.ingredients.filter(name => selectedNames.has(normalizeName(name)));
+    const missing = recipe.ingredients.filter(name => !selectedNames.has(normalizeName(name)));
+    if (!used.length) return;
+    const entry = { ...recipe, used, missing };
+    if (!missing.length) allHits.push(entry);
+    else partialHits.push(entry);
+  });
+  partialHits.sort((a, b) => b.used.length - a.used.length || a.missing.length - b.missing.length);
+  const selectedList = state.inventory.filter(item => state.selected.has(item.id) && statusOf(item).selectable)
+    .map(item => item.name);
+  return { allHits, partialHits, selectedList };
+}
+
+function openResults() {
+  if (!state.selected.size) {
+    setBanner('请先选择至少一种可用食材。', 'error');
+    render(true);
+    return;
+  }
+  state.results = computeResults();
+  pushScreen('results');
+  render();
+}
+
+function resultRowHtml(recipe) {
+  return `<button class="recipe-row" onclick="openRecipe('${recipe.id}')">
+    <span class="mini-art">${recipe.art}</span>
+    <span class="row-main">
+      <span class="recipe-title">${esc(recipe.name)}</span>
+      <span class="recipe-sub">${recipe.time} 分钟 · ${recipe.used.length}/${recipe.ingredients.length} 种已选</span>
+      <span class="match-line"><span class="ok">用上：${esc(recipe.used.join('、'))}</span>${recipe.missing.length ? `<br><span class="miss">还缺：${esc(recipe.missing.join('、'))}</span>` : ''}</span>
+    </span>
+    <span class="muted">›</span>
+  </button>`;
+}
+
+function resultsHtml() {
+  const result = state.results || { allHits: [], partialHits: [], selectedList: [] };
+  const allHtml = result.allHits.map(resultRowHtml).join('');
+  const partialHtml = result.partialHits.map(resultRowHtml).join('');
+  const empty = !result.allHits.length && !result.partialHits.length;
+  return `<div class="page">
+    <div class="topbar">
+      <button class="back-btn" onclick="goBack()">‹ 返回库存</button>
+      <div class="title">用食材找菜</div>
+      <span></span>
+    </div>
+    <div class="page-scroll" onscroll="rememberScroll(this.scrollTop)">
+      <div style="padding:0 18px;">
+        ${pageBanner()}
+        <div class="muted">已选食材（${result.selectedList.length}）：</div>
+        <div class="selected-chips">${result.selectedList.map(name => `<span class="tag green">${esc(name)}</span>`).join('')}</div>
+        <div class="notice">返回库存后会保留已选食材、分类筛选和排序；不会出现删除入口。</div>
+      </div>
+      ${empty ? '<div class="empty-tip">这些食材暂时没有匹配菜谱，换个组合试试。</div>' : `
+        <div style="padding:0 18px;">
+          <div class="section-title">全部命中（${result.allHits.length}）</div>
+          ${allHtml || '<div class="muted">暂无全部命中的菜谱</div>'}
+          <div class="section-title">部分命中（${result.partialHits.length}）</div>
+          ${partialHtml || '<div class="muted">暂无部分命中的菜谱</div>'}
+        </div>`}
+    </div>
+  </div>`;
+}
+
+function openRecipe(id) {
+  state.recipeId = id;
+  pushScreen('recipe');
+  render();
+}
+
+function recipeHtml() {
+  const recipe = RECIPES.find(entry => entry.id === state.recipeId);
+  const result = state.results || computeResults();
+  if (!recipe) return resultsHtml();
+  const full = { ...recipe, used: recipe.ingredients.filter(name => result.selectedList.map(normalizeName).includes(normalizeName(name))) };
+  full.missing = recipe.ingredients.filter(name => !full.used.includes(name));
+  const ingredients = recipe.ingredients.map(name => {
+    const has = full.used.includes(name);
+    return `<div class="ingredient-item-row ${has ? 'have' : 'missing'}">
+      <span class="mark">${has ? '✓' : '✕'}</span>
+      <span class="ing-main">${esc(name)}</span>
+      <span class="tag ${has ? 'green' : 'orange'}">${has ? '已选可用' : '还缺'}</span>
+    </div>`;
+  }).join('');
+  return `<div class="page">
+    <div class="topbar">
+      <button class="back-btn" onclick="goBack()">‹ 返回结果</button>
+      <div class="title">菜谱详情（原型）</div>
+      <span></span>
+    </div>
+    <div class="page-scroll" onscroll="rememberScroll(this.scrollTop)">
+      <div style="padding:0 18px 20px;">
+        <div class="detail-hero">
+          <div class="detail-art">${recipe.art}</div>
+          <div class="detail-body">
+            <h2>${esc(recipe.name)}</h2>
+            <div class="muted" style="margin-top:4px;">${recipe.time} 分钟 · 从库存多选结果进入</div>
+            <div class="notice" style="margin:12px 0 0;">返回后保留库存选择、分类、排序和结果列表。</div>
+          </div>
+        </div>
+        <div class="section-title">食材匹配</div>
+        <div>${ingredients}</div>
+        <div class="notice">正式实现会复用现有菜谱详情页；这里只演示从找菜结果进入并返回的联动。</div>
+        <button class="btn secondary full" style="margin-top:16px;" onclick="goBack()">返回找菜结果</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function openAdd(tab) {
+  state.addTab = tab || 'multi';
+  state.reviewing = false;
+  state.ocrFailure = false;
+  state.drafts = [];
+  state.draftSummary = '';
+  state.addText = SAMPLE_LINES;
+  pushScreen('add');
+  render();
+}
+
+function backFromAdd() {
+  if (state.reviewing) {
+    state.reviewing = false;
+    state.ocrFailure = false;
+    state.banner = null;
+    render();
+    return;
+  }
+  goBack();
+}
+
+function setAddTab(tab) {
+  state.addTab = tab;
+  state.reviewing = false;
+  state.ocrFailure = false;
+  state.drafts = [];
+  state.draftSummary = '';
+  state.banner = null;
+  render(true);
+}
+
+function newDraft(overrides = {}) {
+  const name = overrides.name || '';
+  const category = overrides.categoryInfo || detectCategory(name);
+  const draft = {
+    id: 'd' + (nextDraftId++),
+    rawText: overrides.rawText || '',
+    source: overrides.source || '手动',
+    name,
+    quantityMode: overrides.quantityMode !== undefined ? overrides.quantityMode : 'exact',
+    quantity: overrides.quantity !== undefined ? overrides.quantity : '',
+    unit: overrides.unit || '个',
+    category: category.name,
+    categoryIcon: category.icon,
+    location: overrides.location || 'fridge_cold',
+    date: overrides.date || dateStr(7),
+    dateEstimated: overrides.dateEstimated !== false,
+    selected: true,
+    duplicate: !!overrides.duplicate,
+    unrecognized: !!overrides.unrecognized,
+    warnings: overrides.warnings ? overrides.warnings.slice() : [],
+    errors: [],
+    saveError: ''
+  };
+  return draft;
+}
+
+function buildDrafts(lines, source) {
+  const drafts = [];
+  let skipped = 0;
+  const seen = new Map();
+  const cleaned = (lines || []).map(line => String(line || '').trim()).filter(line => line !== '');
+  skipped += (lines || []).filter(line => !String(line || '').trim()).length;
+  cleaned.forEach(line => {
+    if (/^(收银|cashier|日期|时间|合计|总计|小计|实收|找零|优惠|满减|折扣|欢迎|谢谢|receipt)/i.test(line) || /^[-=*#]+$/.test(line)) {
+      skipped++;
+      return;
+    }
+    if (/[?？]{2,}/.test(line)) {
+      drafts.push(newDraft({
+        rawText: line, source, name: line, quantityMode: '', quantity: '', unit: '个',
+        unrecognized: true,
+        warnings: ['无法识别名称和数量，请手动编辑后再保存']
+      }));
+      return;
+    }
+    const match = /^(.+?)\s*(\d+(?:\.\d+)?)\s*(kg|g|克|千克|公斤|斤|个|根|只|盒|袋|瓶|包|毫升|ml|升|l)?\s*$/i.exec(line);
+    if (match) {
+      const name = match[1].trim();
+      const quantity = match[2];
+      const unit = normalizeUnit(match[3]);
+      const categoryInfo = detectCategory(name);
+      const key = `${name}|${quantity}|${unit}`;
+      const duplicate = seen.has(key);
+      if (!duplicate) seen.set(key, true);
+      drafts.push(newDraft({
+        rawText: line,
+        source,
+        name,
+        quantityMode: 'exact',
+        quantity,
+        unit,
+        categoryInfo,
+        date: dateStr(shelfLifeDays(name)),
+        dateEstimated: true,
+        duplicate,
+        warnings: duplicate ? ['与前面的行重复：可合并，也可保留为独立批次'] : []
+      }));
+      return;
+    }
+    const name = line.trim();
+    const categoryInfo = detectCategory(name);
+    drafts.push(newDraft({
+      rawText: line,
+      source,
+      name,
+      quantityMode: '',
+      quantity: '',
+      unit: '个',
+      categoryInfo,
+      date: dateStr(shelfLifeDays(name)),
+      dateEstimated: true,
+      warnings: ['数量待确认：请填写数量，或选择“只记有无”']
+    }));
+  });
+  return drafts;
+}
+
+function parseMultiDrafts() {
+  state.drafts = buildDrafts(state.addText.split('\n'), '多行文本');
+  state.reviewing = true;
+  state.ocrFailure = false;
+  state.banner = null;
+  state.draftSummary = `已解析 ${state.drafts.length} 条草稿；空行/非食材行已跳过；所有日期为估算值，可修改。`;
+  render();
+}
+
+function parseReceiptSuccess() {
+  state.addTab = 'receipt';
+  state.drafts = buildDrafts(RECEIPT_LINES.split('\n'), '小票识别');
+  state.reviewing = true;
+  state.ocrFailure = false;
+  state.banner = { type: 'success', text: '小票识别完成，已生成可编辑草稿，请逐项核对。' };
+  state.draftSummary = `小票原文 ${RECEIPT_LINES.split('\n').length} 行，识别生成 ${state.drafts.length} 条草稿；日期为估算值。`;
+  render();
+}
+
+function ocrToManual() {
+  const preserved = buildDrafts(['鸡蛋6个'], '小票已确认');
+  state.drafts = preserved;
+  state.reviewing = true;
+  state.ocrFailure = false;
+  state.addTab = 'receipt';
+  state.banner = { type: 'info', text: '已转为手动复核，并保留小票中已确认的 1 条内容；可继续编辑或补充。' };
+  state.draftSummary = '来源：小票识别失败转手动，已确认内容已保留。';
+  render();
+}
+
+function createManualDraft() {
+  state.drafts = [newDraft({ name: '', source: '手动', quantityMode: 'exact', quantity: '', unit: '个' })];
+  state.reviewing = true;
+  state.banner = null;
+  state.draftSummary = '手动新建 1 条草稿，请填写名称、数量/有无、日期和位置。';
+  render();
+}
+
+function addRecentDraft(name) {
+  const item = state.inventory.find(entry => entry.name === name);
+  if (!item) return;
+  const status = statusOf(item);
+  const categoryInfo = detectCategory(item.name);
+  const draft = newDraft({
+    rawText: `最近添加：${item.name}`,
+    source: '最近添加',
+    name: item.name,
+    quantityMode: item.quantityMode === 'presence' ? 'presence' : 'exact',
+    quantity: item.quantityMode === 'presence' ? '' : String(item.quantity || ''),
+    unit: item.unit || '个',
+    categoryInfo,
+    location: item.location,
+    date: dateStr(Math.max(1, Number.isFinite(item.daysLeft) ? item.daysLeft : 7)),
+    dateEstimated: true
+  });
+  draft.warnings = status.selectable ? ['已从最近添加带入，可修改后保存'] : ['原库存状态异常，请核对数量/日期'];
+  state.drafts = [draft];
+  state.reviewing = true;
+  state.banner = null;
+  state.draftSummary = '已从最近添加带入 1 条草稿，可修改后保存。';
+  render();
+}
+
+function toggleDraftSelected(index) {
+  const draft = state.drafts[index];
+  if (!draft) return;
+  draft.selected = !draft.selected;
+  render(true);
+}
+
+function setDraftMode(index, mode) {
+  const draft = state.drafts[index];
+  if (!draft) return;
+  draft.quantityMode = mode;
+  draft.errors = [];
+  draft.saveError = '';
+  if (mode === 'presence') {
+    draft.warnings = draft.unrecognized
+      ? ['无法识别名称，请先修改名称；数量按“只记有无”不会默认填 1']
+      : ['将保存为“有”，数量未记录，不默认填 1'];
+  } else {
+    draft.warnings = draft.duplicate ? ['与前面的行重复：可合并，也可保留为独立批次'] : [];
+  }
+  render(true);
+}
+
+function setDraftField(index, field, value) {
+  const draft = state.drafts[index];
+  if (!draft) return;
+  draft[field] = value;
+  if (field === 'date') draft.dateEstimated = false;
+  draft.errors = [];
+}
+function onDraftInput(index, field, value) {
+  setDraftField(index, field, value);
+}
+function onDraftSelect(index, field, value) {
+  setDraftField(index, field, value);
+  if (field === 'date') render(true);
+}
+function onMultiTextInput(value) {
+  state.addText = value;
+}
+
+function validateDraft(draft) {
+  const errors = [];
+  if (!String(draft.name || '').trim()) errors.push('名称不能为空');
+  if (!draft.quantityMode) errors.push('数量待确认：请填写数量，或选择“只记有无”');
+  if (draft.quantityMode === 'exact') {
+    const q = Number(draft.quantity);
+    if (!Number.isFinite(q) || q <= 0) errors.push('具体数量需大于 0，或改为“只记有无”');
+    if (!draft.unit) errors.push('请选择单位');
+  }
+  if (!draft.date) errors.push('请选择日期');
+  if (!draft.location) errors.push('请选择存放位置');
+  return errors;
+}
+
+function draftStatusText(draft) {
+  if (draft.quantityMode === 'presence') return '有 · 数量未记录';
+  return '待确认数量';
+}
+
+function draftsHtml() {
+  const selectedCount = state.drafts.filter(d => d.selected).length;
+  const failedCount = state.drafts.filter(d => d.saveError && d.selected).length;
+  const cards = state.drafts.map((draft, index) => {
+    const modeButtons = `<div class="mode-buttons">
+      <button class="${draft.quantityMode === 'exact' ? 'active' : ''}" onclick="setDraftMode(${index}, 'exact')">具体数量</button>
+      <button class="${draft.quantityMode === 'presence' ? 'active presence' : ''}" onclick="setDraftMode(${index}, 'presence')">只记有无</button>
+    </div>`;
+    const quantityRow = draft.quantityMode === 'presence'
+      ? '<div class="presence-text">有 · 数量未记录（不默认填 1）</div>'
+      : draft.quantityMode === 'exact'
+        ? `<input class="input" style="flex:1;" type="number" value="${esc(draft.quantity)}" placeholder="数量" oninput="onDraftInput(${index}, 'quantity', this.value)">
+           <select class="select" style="width:84px;flex-shrink:0;" onchange="onDraftSelect(${index}, 'unit', this.value)">
+             ${UNITS.map(unit => `<option value="${unit}" ${unit === draft.unit ? 'selected' : ''}>${unit}</option>`).join('')}
+           </select>`
+        : '<div class="presence-text" style="background:#fff3d8;color:#8a5a00;">等待选择：填写具体数量或只记有无</div>';
+    const warnings = draft.warnings.map(text => `<div class="draft-warning ${draft.duplicate ? 'info' : ''}">${esc(text)}</div>`).join('');
+    const errors = draft.errors.map(text => `<div class="draft-error">${esc(text)}</div>`).join('');
+    const saveError = draft.saveError ? `<div class="draft-error">${esc(draft.saveError)}</div>` : '';
+    const flags = `${draft.duplicate ? '<span class="tag warn">重复行</span>' : ''}${draft.unrecognized ? '<span class="tag warn">无法识别</span>' : ''}${draft.dateEstimated ? '<span class="tag">日期估算</span>' : ''}`;
+    return `<div class="draft-card ${draft.selected ? '' : 'unselected'} ${draft.errors.length || draft.saveError ? 'has-error' : ''}">
+      <div class="draft-top">
+        <button class="draft-checkbox ${draft.selected ? 'checked' : ''}" onclick="toggleDraftSelected(${index})" aria-label="${draft.selected ? '取消保存这条草稿' : '保存这条草稿'}" aria-pressed="${draft.selected}">${draft.selected ? '✓' : ''}</button>
+        <span class="draft-raw">原文：${esc(draft.rawText)}</span>
+        ${flags}
+      </div>
+      <div class="draft-row">
+        <span class="field-label">名称</span>
+        <input class="input" value="${esc(draft.name)}" placeholder="食材名称" oninput="onDraftInput(${index}, 'name', this.value)">
+      </div>
+      <div class="draft-row">
+        <span class="field-label">数量</span>
+        ${modeButtons}
+      </div>
+      <div class="draft-row">
+        <span class="field-label">${draft.quantityMode === 'presence' ? '状态' : '数量用量'}</span>
+        ${quantityRow}
+      </div>
+      <div class="draft-row">
+        <span class="field-label">日期</span>
+        <input class="input" type="date" value="${esc(draft.date)}" onchange="onDraftSelect(${index}, 'date', this.value)">
+      </div>
+      <div class="draft-row">
+        <span class="field-label">分类</span>
+        <select class="select" style="flex:1;" onchange="onDraftSelect(${index}, 'category', this.value)">
+          ${CATEGORIES.map(cat => `<option value="${cat}" ${cat === draft.category ? 'selected' : ''}>${cat}</option>`).join('')}
+        </select>
+        <span class="field-label" style="width:34px;text-align:right;">位置</span>
+        <select class="select" style="flex:1;" onchange="onDraftSelect(${index}, 'location', this.value)">
+          ${LOCATIONS.map(loc => `<option value="${loc.id}" ${loc.id === draft.location ? 'selected' : ''}>${loc.name}</option>`).join('')}
+        </select>
+      </div>
+      ${warnings}
+      ${errors}
+      ${saveError}
+    </div>`;
+  }).join('');
+
+  const buttonLabel = failedCount ? `重试失败项（${failedCount}）` : `保存所选（${selectedCount}）`;
+  return `<div class="page">
+    <div class="topbar">
+      <button class="back-btn" onclick="backFromAdd()">‹ 返回入口</button>
+      <div class="title">复核草稿</div>
+      <span></span>
+    </div>
+    <div class="draft-summary">${esc(state.draftSummary || '请核对草稿，排除不保存项。')}</div>
+    <div class="draft-select-hint">勾选左侧复选框表示保存该条；取消勾选则跳过，不保存。</div>
+    <div class="page-scroll" onscroll="rememberScroll(this.scrollTop)">
+      <div style="padding:12px 18px 0;">${pageBanner()}</div>
+      <div class="draft-list">
+        ${cards || '<div class="empty-tip">没有待复核草稿，请返回重新输入。</div>'}
+      </div>
+    </div>
+    <div class="footer">
+      <div class="selected-info"><b>已选 ${selectedCount} 项</b><span>${failedCount ? '失败项保留，可单独重试' : '未知数量不默认填 1'}</span></div>
+      <button class="btn primary" ${selectedCount === 0 ? 'disabled' : ''} onclick="saveDrafts()">${buttonLabel}</button>
+    </div>
+  </div>`;
+}
+
+function convertDraft(draft) {
+  const categoryInfo = detectCategory(draft.name);
+  const item = {
+    id: 'new_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+    name: String(draft.name || '').trim(),
+    location: draft.location,
+    category: draft.category || categoryInfo.name,
+    icon: categoryInfo.icon,
+    daysLeft: daysBetween(draft.date),
+    quantityMode: draft.quantityMode === 'presence' ? 'presence' : 'exact',
+    quantity: draft.quantityMode === 'presence' ? undefined : Number(draft.quantity),
+    unit: draft.quantityMode === 'presence' ? '' : draft.unit,
+    batch: draft.duplicate ? '新批次' : ''
+  };
+  if (draft.quantityMode === 'presence') item.quantityMode = 'presence';
+  return item;
+}
+
+function saveDrafts() {
+  const selected = state.drafts.filter(draft => draft.selected);
+  if (!selected.length) {
+    setBanner('请至少勾选一条要保存的草稿。', 'error');
+    render(true);
+    return;
+  }
+  let hasErrors = false;
+  state.drafts.forEach(draft => {
+    if (!draft.selected) return;
+    draft.errors = validateDraft(draft);
+    if (draft.errors.length) hasErrors = true;
+  });
+  if (hasErrors) {
+    setBanner('有草稿字段待确认，请先修正标红项；已保留全部输入。', 'error');
+    render(true);
+    return;
+  }
+  let savedCount = 0;
+  let failedDraft = null;
+  if (state.simulateFailNext) {
+    failedDraft = selected[0];
+    failedDraft.saveError = '保存失败：本地写入异常（模拟），请重试';
+    savedCount = selected.length - 1;
+    selected.slice(1).forEach(draft => {
+      state.inventory.unshift(convertDraft(draft));
+    });
+    state.simulateFailNext = false;
+    const toggle = document.getElementById('fail-save-toggle');
+    if (toggle) toggle.checked = false;
+    state.drafts = state.drafts.filter(draft => !draft.selected || draft === failedDraft);
+    setBanner(savedCount ? `已保存 ${savedCount} 项，1 项失败；失败项已保留，仅需重试失败项。` : '保存失败 1 项，已保留草稿和输入，可重试。', 'error');
+    render(true);
+    return;
+  }
+  selected.forEach(draft => {
+    state.inventory.unshift(convertDraft(draft));
+    savedCount++;
+  });
+  state.drafts = state.drafts.filter(draft => !draft.selected);
+  state.reviewing = false;
+  state.screen = 'inventory';
+  state.stack = [];
+  state.scroll.inventory = 0;
+  setBanner(`已保存 ${savedCount} 项到库存${state.drafts.length ? `，跳过 ${state.drafts.length} 项未勾选` : ''}。`, 'success');
+  state.drafts = [];
+  render();
+}
+
+function addScreenHtml() {
+  const tabs = [
+    { key: 'recent', label: '最近添加' },
+    { key: 'manual', label: '手动录入' },
+    { key: 'multi', label: '多行文本' },
+    { key: 'receipt', label: '小票识别' }
+  ];
+  const tabButtons = tabs.map(tab => `<button class="${state.addTab === tab.key ? 'active' : ''}" onclick="setAddTab('${tab.key}')">${tab.label}</button>`).join('');
+  let content = '';
+  if (state.addTab === 'recent') {
+    const names = [];
+    state.inventory.forEach(item => { if (!names.includes(item.name)) names.push(item.name); });
+    const recent = names.slice(0, 5).map(name => {
+      const item = state.inventory.find(entry => entry.name === name);
+      const status = statusOf(item);
+      return `<div class="recent-row">
+        <span style="font-size:24px;">${item.icon || '🥬'}</span>
+        <div class="recent-main"><div class="recent-name">${esc(name)}</div><div class="muted">${esc(status.amount)} · ${esc(status.tag)}</div></div>
+        <button class="btn small secondary" onclick="addRecentDraft('${esc(name)}')">再记一次</button>
+      </div>`;
+    }).join('');
+    content = `<div class="panel-body">${pageBanner()}<div class="muted">从最近添加过的食材快速带入草稿，仍可修改日期、数量和位置。</div>${recent}</div>`;
+  } else if (state.addTab === 'manual') {
+    content = `<div class="panel-body">${pageBanner()}
+      <div class="notice">手动录入会生成与多行文本、小票相同的可编辑草稿；可选具体数量或只记有无。</div>
+      <button class="btn primary full" style="margin-top:16px;" onclick="createManualDraft()">新建手动草稿</button>
+    </div>`;
+  } else if (state.addTab === 'multi') {
+    content = `<div class="panel-body">${pageBanner()}
+      <div class="muted">每行一条，例如：鸡蛋6个、土豆500g。支持空行、重复行和无法识别行，解析后统一复核。</div>
+      <label class="field-label">原始文本</label>
+      <textarea class="textarea" oninput="onMultiTextInput(this.value)">${esc(state.addText)}</textarea>
+      <button class="btn primary full" style="margin-top:14px;" onclick="parseMultiDrafts()">解析为草稿</button>
+    </div>`;
+  } else {
+    content = `<div class="panel-body">${pageBanner()}
+      <div class="muted">小票原文示例：</div>
+      <div class="receipt-box" style="margin-top:8px;">${esc(RECEIPT_LINES)}</div>
+      ${!state.ocrFailure ? `
+        <button class="btn primary full" style="margin-top:14px;" onclick="parseReceiptSuccess()">识别并生成草稿</button>
+        <button class="btn ghost full" style="margin-top:10px;" onclick="simulateOcrFailure()">模拟识别失败</button>
+      ` : `
+        <div class="notice" style="background:#fff0e8;color:#a83a1c;margin-left:0;margin-right:0;">识别失败：小票识别服务暂不可用。已确认内容：鸡蛋 6 个（已保留）。</div>
+        <button class="btn secondary full" style="margin-top:14px;" onclick="ocrToManual()">转手动录入（保留已确认内容）</button>
+        <button class="btn ghost full" style="margin-top:10px;" onclick="parseReceiptSuccess()">重试识别</button>
+      `}
+    </div>`;
+  }
+  return `<div class="page">
+    <div class="topbar">
+      <button class="back-btn" onclick="backFromAdd()">‹ 返回库存</button>
+      <div class="title">添加食材</div>
+      <span></span>
+    </div>
+    <div class="tabs">${tabButtons}</div>
+    <div class="page-scroll" onscroll="rememberScroll(this.scrollTop)">${content}</div>
+  </div>`;
+}
+
+function simulateOcrFailure() {
+  state.ocrFailure = true;
+  state.banner = null;
+  render(true);
+}
+
+function modalHtml() {
+  if (!state.modal) return '';
+  return `<div class="modal-mask" onclick="closeModal()">
+    <div class="modal-card" onclick="event.stopPropagation()">
+      <h3>${esc(state.modal.title)}</h3>
+      <p>${esc(state.modal.text)}</p>
+      <button class="btn primary full" onclick="closeModal()">${esc(state.modal.confirm || '知道了')}</button>
+    </div>
+  </div>`;
+}
+function closeModal() {
+  state.modal = null;
+  render(true);
+}
+
+function render(preserveScroll = false) {
+  const oldScroll = preserveScroll && typeof document.querySelector === 'function'
+    ? document.querySelector('.page-scroll') : null;
+  const oldTop = oldScroll ? oldScroll.scrollTop : 0;
+  let content = '';
+  if (state.screen === 'results') content = resultsHtml();
+  else if (state.screen === 'recipe') content = recipeHtml();
+  else if (state.screen === 'add') content = state.reviewing ? draftsHtml() : addScreenHtml();
+  else content = inventoryHtml();
+  document.getElementById('app').innerHTML = content + modalHtml();
+  const nextScroll = typeof document.querySelector === 'function'
+    ? document.querySelector('.page-scroll') : null;
+  if (nextScroll) {
+    nextScroll.scrollTop = preserveScroll ? oldTop : (state.scroll[state.screen] || 0);
+  }
+}
+
+render();
+</script>
+</body>
+</html>
