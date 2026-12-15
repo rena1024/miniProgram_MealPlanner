@@ -1,393 +1,280 @@
 // pages/ocr-review/index.js
 const inventoryService = require('../../services/inventory');
+const inventoryDraft = require('../../services/inventory-draft');
 const ocrService = require('../../services/ocr');
+
+const CATEGORIES = ['蔬菜', '肉类', '水果', '乳制品', '零食', '调料', '其他'];
+const LOCATIONS = [
+    { id: 'fridge_cold', name: '冷藏' },
+    { id: 'fridge_freeze', name: '冷冻' },
+    { id: 'room', name: '室温' }
+];
+
+function cloneDrafts(drafts) {
+    return drafts.map((draft, index) => {
+        const categoryInfo = ocrService.getCategoryInfo(ocrService.detectCategory(draft.name || ''));
+        const category = draft.category || categoryInfo.name;
+        const location = draft.location || 'fridge_cold';
+        const unit = draft.unit || '';
+        return {
+            key: 'draft_' + index,
+            selected: true,
+            source: draft.source || '手动',
+            rawText: draft.rawText || '',
+            name: draft.name || '',
+            quantityMode: draft.quantityMode || 'unknown',
+            quantity: draft.quantity !== null && draft.quantity !== undefined ? String(draft.quantity) : '',
+            unit,
+            unitIndex: Math.max(0, ['个', '根', '只', '盒', '袋', '瓶', '包', 'g', 'kg', '斤', 'ml', 'l'].indexOf(unit)),
+            category,
+            categoryIcon: draft.categoryIcon || categoryInfo.icon,
+            categoryIndex: Math.max(0, CATEGORIES.indexOf(category)),
+            location,
+            locationIndex: Math.max(0, LOCATIONS.findIndex(item => item.id === location)),
+            date: draft.date || inventoryDraft.estimatedDate(draft.name || ''),
+            dateEstimated: draft.dateEstimated !== false,
+            confirmReasons: Array.isArray(draft.confirmReasons) ? draft.confirmReasons.slice() : [],
+            duplicate: !!draft.duplicate,
+            unrecognized: !!draft.unrecognized,
+            errors: [],
+            saveError: ''
+        };
+    });
+}
 
 Page({
     data: {
-        step: 1, // 1: Select Lines, 2: Review Items
-        rawLines: [], // Raw text lines from OCR
-        items: [], // Parsed items
-        locationIndex: 0,
-        isLocationDropdownOpen: false, // Location dropdown state
-        locations: [
-            { id: 'fridge_cold', name: '冷藏' },
-            { id: 'fridge_freeze', name: '冷冻' },
-            { id: 'room', name: '室温' }
-        ],
-        categories: [
-            { id: 'vegetable', name: '蔬菜', icon: '🥬' },
-            { id: 'meat', name: '肉类', icon: '🥩' },
-            { id: 'fruit', name: '水果', icon: '🍎' },
-            { id: 'dairy', name: '乳制品', icon: '🥛' },
-            { id: 'snack', name: '零食', icon: '🍪' },
-            { id: 'spice', name: '调料', icon: '🧂' },
-            { id: 'other', name: '其他', icon: '📦' }
-        ],
-        units: ['个', '斤', 'kg', 'g', '包', '瓶', '盒'],
-        today: ''
+        drafts: [],
+        units: ['个', '根', '只', '盒', '袋', '瓶', '包', 'g', 'kg', '斤', 'ml', 'l'],
+        categories: CATEGORIES,
+        locations: LOCATIONS,
+        locationNames: LOCATIONS.map(item => item.name),
+        today: '',
+        source: '草稿复核',
+        summary: '',
+        banner: null,
+        selectedCount: 0,
+        failedCount: 0
     },
 
     onLoad(options) {
-        const today = new Date().toISOString().split('T')[0];
-
-        // Get raw lines from global data
         const app = getApp();
-        const ocrLines = app.globalData.ocrTextLines || [];
-
-        // Initialize raw lines with auto-selection
-        const rawLines = ocrLines.map(text => ({
-            text: text,
-            selected: false // Default uncheck all
-        }));
-
-        // Determine location index
-        let locationIndex = 0;
-        if (options.location && options.location !== 'all') {
-            const index = this.data.locations.findIndex(l => l.id === options.location);
-            locationIndex = index >= 0 ? index : 0;
+        let drafts = Array.isArray(app.globalData.reviewDrafts) ? app.globalData.reviewDrafts : null;
+        let source = app.globalData.reviewSource || '';
+        if (!drafts) {
+            const lines = Array.isArray(app.globalData.ocrTextLines) ? app.globalData.ocrTextLines : [];
+            const parsed = inventoryDraft.parseLines(lines, source || '小票识别');
+            drafts = parsed.drafts;
+            source = source || '小票识别';
         }
-
+        const location = options && options.location && LOCATIONS.some(item => item.id === options.location)
+            ? options.location : 'fridge_cold';
+        const prepared = cloneDrafts(drafts || []).map(draft => {
+            draft.location = location;
+            draft.locationIndex = Math.max(0, LOCATIONS.findIndex(item => item.id === draft.location));
+            return draft;
+        });
+        app.globalData.reviewDrafts = null;
+        app.globalData.reviewSource = '';
+        app.globalData.ocrTextLines = [];
+        const today = inventoryDraft.formatLocalDate(new Date());
         this.setData({
-            rawLines,
+            drafts: prepared,
+            source: source || '草稿复核',
             today,
-            locationIndex
+            summary: `共 ${prepared.length} 条草稿；来源：${source || '草稿复核'}。请核对名称、数量或只记有无，以及估算日期。`
         });
+        this.refreshCounts();
     },
 
-    // --- Step 1: Text Selection ---
-
-    /**
-     * Toggle selection of a raw text line
-     */
-    onToggleLine(e) {
-        const index = e.currentTarget.dataset.index;
-        const selected = !this.data.rawLines[index].selected;
-
+    refreshCounts() {
+        const drafts = this.data.drafts;
         this.setData({
-            [`rawLines[${index}].selected`]: selected
+            selectedCount: drafts.filter(draft => draft.selected).length,
+            failedCount: drafts.filter(draft => draft.selected && draft.saveError).length
         });
     },
 
-    /**
-     * Select or Deselect All lines
-     */
-    onToggleSelectAll() {
-        const rawLines = this.data.rawLines;
-        const hasUnselected = rawLines.some(line => !line.selected);
-
-        // If there are unselected items, select all. Otherwise, deselect all.
-        const newStatus = hasUnselected;
-
-        const newRawLines = rawLines.map(line => ({
-            ...line,
-            selected: newStatus
-        }));
-
-        this.setData({ rawLines: newRawLines });
+    toggleSelected(e) {
+        const index = Number(e.currentTarget.dataset.index);
+        const drafts = this.data.drafts.slice();
+        const draft = { ...drafts[index], selected: !drafts[index].selected };
+        drafts[index] = draft;
+        this.setData({ drafts });
+        this.refreshCounts();
     },
 
-    /**
-     * Get count of selected lines
-     */
-    getSelectedCount() {
-        return this.data.rawLines.filter(l => l.selected).length;
+    onNameInput(e) {
+        const index = Number(e.currentTarget.dataset.index);
+        const drafts = this.data.drafts.slice();
+        drafts[index] = { ...drafts[index], name: e.detail.value, errors: [], saveError: '' };
+        this.setData({ drafts });
     },
 
-    /**
-     * Proceed to Step 2: Parse selected lines into items
-     */
-    onProceedToReview() {
-        const selectedLines = this.data.rawLines
-            .filter(line => line.selected)
-            .map(line => line.text);
+    setMode(e) {
+        const index = Number(e.currentTarget.dataset.index);
+        const mode = e.currentTarget.dataset.mode;
+        const drafts = this.data.drafts.slice();
+        const draft = drafts[index];
+        const confirmReasons = draft.confirmReasons.filter(reason =>
+            !/未标明数量|未标明单位|无法识别名称和数量/.test(reason));
+        drafts[index] = {
+            ...draft,
+            quantityMode: mode,
+            quantity: mode === 'presence' ? '' : draft.quantity,
+            confirmReasons,
+            errors: [],
+            saveError: ''
+        };
+        this.setData({ drafts });
+        this.refreshCounts();
+    },
 
-        if (selectedLines.length === 0) {
-            wx.showToast({
-                title: '请至少选择一行文字',
-                icon: 'none'
+    onQuantityInput(e) {
+        const index = Number(e.currentTarget.dataset.index);
+        const drafts = this.data.drafts.slice();
+        drafts[index] = { ...drafts[index], quantity: e.detail.value, errors: [], saveError: '' };
+        this.setData({ drafts });
+    },
+
+    onUnitChange(e) {
+        const index = Number(e.currentTarget.dataset.index);
+        const unitIndex = Number(e.detail.value);
+        const drafts = this.data.drafts.slice();
+        drafts[index] = { ...drafts[index], unit: this.data.units[unitIndex], unitIndex, errors: [], saveError: '' };
+        this.setData({ drafts });
+    },
+
+    onDateChange(e) {
+        const index = Number(e.currentTarget.dataset.index);
+        const drafts = this.data.drafts.slice();
+        drafts[index] = { ...drafts[index], date: e.detail.value, dateEstimated: false, errors: [], saveError: '' };
+        this.setData({ drafts });
+    },
+
+    onCategoryChange(e) {
+        const index = Number(e.currentTarget.dataset.index);
+        const categoryIndex = Number(e.detail.value);
+        const drafts = this.data.drafts.slice();
+        drafts[index] = {
+            ...drafts[index],
+            category: CATEGORIES[categoryIndex],
+            categoryIcon: ocrService.getCategoryInfo(ocrService.detectCategory(drafts[index].name || '')).icon,
+            categoryIndex
+        };
+        this.setData({ drafts });
+    },
+
+    onLocationChange(e) {
+        const index = Number(e.currentTarget.dataset.index);
+        const locationIndex = Number(e.detail.value);
+        const drafts = this.data.drafts.slice();
+        drafts[index] = { ...drafts[index], locationIndex, location: LOCATIONS[locationIndex].id, errors: [], saveError: '' };
+        this.setData({ drafts });
+    },
+
+    onSave() {
+        const drafts = this.data.drafts.slice();
+        const selectedEntries = [];
+        let hasErrors = false;
+        drafts.forEach((draft, index) => {
+            if (!draft.selected) return;
+            const defaultPresence = draft.quantityMode === 'unknown';
+            const working = defaultPresence
+                ? {
+                    ...draft,
+                    quantityMode: 'presence',
+                    quantity: '',
+                    unit: '',
+                    wasDefaulted: true,
+                    confirmReasons: draft.confirmReasons.filter(reason => !/未标明数量|未标明单位/.test(reason))
+                }
+                : draft;
+            const errors = inventoryDraft.validateDraft({
+                name: working.name,
+                quantityMode: working.quantityMode,
+                quantity: working.quantity,
+                unit: working.unit,
+                date: working.date,
+                location: working.location
             });
+            drafts[index] = { ...draft, errors, saveError: errors.length ? draft.saveError : '' };
+            if (errors.length) hasErrors = true;
+            else selectedEntries.push({
+                draftIndex: index,
+                item: inventoryDraft.toInventoryItem(working),
+                defaulted: defaultPresence || !!draft.wasDefaulted,
+                working
+            });
+        });
+
+        if (!selectedEntries.length && !hasErrors) {
+            wx.showToast({ title: '请至少勾选一条要保存的草稿', icon: 'none' });
+            return;
+        }
+        if (hasErrors) {
+            this.setData({ drafts, banner: { type: 'error', text: '有草稿字段待确认，请先修正标红项；所有输入已保留。' } });
+            this.refreshCounts();
             return;
         }
 
-        // Process each selected line individually to ensure NO items are lost
-        let items = selectedLines.map(line => {
-            // Try to parse quantity/unit from this specific line
-            const parsed = ocrService.parseReceiptText(line);
+        selectedEntries.forEach(entry => {
+            if (entry.working !== drafts[entry.draftIndex]) {
+                drafts[entry.draftIndex] = { ...entry.working, errors: [], saveError: '' };
+            }
+        });
 
-            if (parsed && parsed.length > 0) {
-                // If parser found structure (name + qty), use it
-                return parsed[0];
+        const result = inventoryService.saveItems(selectedEntries.map(entry => entry.item));
+        const failedMap = new Map();
+        (result.failed || []).forEach(failure => {
+            failedMap.set(failure.index, (failure.errors || ['保存失败，请重试']).join('；'));
+        });
+        const savedDraftIndexes = new Set();
+        let savedDefaultedCount = 0;
+        selectedEntries.forEach((entry, itemIndex) => {
+            if (!failedMap.has(itemIndex)) {
+                savedDraftIndexes.add(entry.draftIndex);
+                if (entry.defaulted) savedDefaultedCount++;
             } else {
-                // Fallback: Use the whole line as the item name
-                return {
-                    name: line,
-                    quantity: 1,
-                    unit: '个',
-                    originalText: line
+                drafts[entry.draftIndex] = {
+                    ...drafts[entry.draftIndex],
+                    saveError: failedMap.get(itemIndex),
+                    errors: []
                 };
             }
         });
-
-        // Add metadata (category, expiration, etc.)
-        items = items.map(item => {
-            const categoryId = ocrService.detectCategory(item.name);
-            const categoryInfo = ocrService.getCategoryInfo(categoryId);
-            return {
-                ...item,
-                expireDate: this.getDefaultExpireDate(item.name),
-                category: categoryInfo.name,
-                categoryIcon: categoryInfo.icon,
-                selected: true,
-                isCategoryDropdownOpen: false, // Track dropdown state for each item
-                isUnitDropdownOpen: false // Track unit dropdown state
-            };
-        });
-
-        this.setData({
-            items,
-            step: 2
-        });
-    },
-
-    // --- Step 2: Item Review ---
-
-    /**
-     * Go back to Step 1
-     */
-    onBackToSelect() {
-        this.setData({ step: 1 });
-    },
-
-    /**
-     * Get default expiration date based on item name
-     */
-    getDefaultExpireDate(name) {
-        const days = inventoryService.autoDetectShelfLife(name);
-        const date = new Date();
-        date.setDate(date.getDate() + days);
-        return date.toISOString().split('T')[0];
-    },
-
-    /**
-     * Toggle item selection
-     */
-    onToggleItem(e) {
-        const index = e.currentTarget.dataset.index;
-        const items = this.data.items;
-        items[index].selected = !items[index].selected;
-        this.setData({ items });
-    },
-
-    /**
-     * Update item name
-     */
-    onNameInput(e) {
-        const index = e.currentTarget.dataset.index;
-        const items = this.data.items;
-        items[index].name = e.detail.value;
-        this.setData({ items });
-    },
-
-    /**
-     * Update item quantity
-     */
-    onQuantityInput(e) {
-        const index = e.currentTarget.dataset.index;
-        const value = e.detail.value;
-
-        // Allow empty string for editing, convert to number if valid
-        const quantity = value === '' ? '' : (parseFloat(value) || 1);
-
-        this.setData({
-            [`items[${index}].quantity`]: quantity
-        });
-    },
-
-    /**
-     * Toggle unit dropdown for a specific item
-     */
-    toggleUnitDropdown(e) {
-        const index = e.currentTarget.dataset.index;
-        const items = this.data.items;
-
-        // Close all other dropdowns
-        items.forEach((item, i) => {
-            if (i !== index) {
-                item.isUnitDropdownOpen = false;
-            }
-        });
-
-        // Toggle this dropdown
-        items[index].isUnitDropdownOpen = !items[index].isUnitDropdownOpen;
-
-        this.setData({ items });
-    },
-
-    /**
-     * Close unit dropdown
-     */
-    closeUnitDropdown() {
-        const items = this.data.items.map(item => ({
-            ...item,
-            isUnitDropdownOpen: false
-        }));
-        this.setData({ items });
-    },
-
-    /**
-     * Select unit from dropdown
-     */
-    selectUnitOption(e) {
-        const itemIndex = parseInt(e.currentTarget.dataset.itemIndex);
-        const unit = e.currentTarget.dataset.unit;
-
-        if (itemIndex >= 0 && itemIndex < this.data.items.length) {
-            // Clone the items array to trigger view update
-            const items = JSON.parse(JSON.stringify(this.data.items));
-            items[itemIndex].unit = unit;
-            items[itemIndex].isUnitDropdownOpen = false;
-
-
-            this.setData({ items });
+        const remaining = drafts.filter((_, index) => !savedDraftIndexes.has(index));
+        const failedCount = remaining.filter(draft => draft.selected && draft.saveError).length;
+        const savedCount = savedDraftIndexes.size;
+        const defaultHint = savedDefaultedCount
+            ? `其中 ${savedDefaultedCount} 项未确认数量，已按“只记有无”保存。`
+            : '';
+        let banner;
+        if (failedCount) {
+            banner = { type: 'error', text: `已保存 ${savedCount} 项，${failedCount} 项失败；失败项已保留，仅需重试失败项。${defaultHint}` };
+        } else if (remaining.some(draft => !draft.selected)) {
+            banner = { type: 'success', text: `已保存 ${savedCount} 项，未勾选的 ${remaining.length} 项已跳过。${defaultHint}` };
+        } else {
+            banner = { type: 'success', text: `成功保存 ${savedCount} 项。${defaultHint}` };
         }
-    },
+        this.setData({ drafts: remaining, banner });
+        this.refreshCounts();
 
-    /**
-     * Update item expiration date
-     */
-    onDateChange(e) {
-        const index = e.currentTarget.dataset.index;
-        const items = this.data.items;
-        items[index].expireDate = e.detail.value;
-        this.setData({ items });
-    },
-
-    /**
-     * Toggle category dropdown for a specific item
-     */
-    toggleCategoryDropdown(e) {
-        const index = e.currentTarget.dataset.index;
-        const items = this.data.items;
-
-        // Close all other dropdowns
-        items.forEach((item, i) => {
-            if (i !== index) {
-                item.isCategoryDropdownOpen = false;
-            }
-        });
-
-        // Toggle this dropdown
-        items[index].isCategoryDropdownOpen = !items[index].isCategoryDropdownOpen;
-
-        this.setData({ items });
-    },
-
-    /**
-     * Close category dropdown
-     */
-    closeCategoryDropdown() {
-        const items = this.data.items.map(item => ({
-            ...item,
-            isCategoryDropdownOpen: false
-        }));
-        this.setData({ items });
-    },
-
-    /**
-     * Select category from dropdown
-     */
-    selectCategoryOption(e) {
-        const itemIndex = e.currentTarget.dataset.itemIndex;
-        const categoryIndex = e.currentTarget.dataset.categoryIndex;
-        const items = this.data.items;
-
-        const selectedCategory = this.data.categories[categoryIndex];
-
-        items[itemIndex].category = selectedCategory.name;
-        items[itemIndex].categoryIcon = selectedCategory.icon;
-        items[itemIndex].isCategoryDropdownOpen = false;
-
-        this.setData({ items });
-    },
-
-    /**
-     * Toggle location dropdown
-     */
-    toggleLocationDropdown() {
-        this.setData({ isLocationDropdownOpen: !this.data.isLocationDropdownOpen });
-    },
-
-    /**
-     * Close location dropdown
-     */
-    closeLocationDropdown() {
-        this.setData({ isLocationDropdownOpen: false });
-    },
-
-    /**
-     * Select location from dropdown
-     */
-    selectLocationOption(e) {
-        const index = e.currentTarget.dataset.index;
-        this.setData({
-            locationIndex: index,
-            isLocationDropdownOpen: false
-        });
-    },
-
-    /**
-     * Delete an item from the list
-     */
-    onDeleteItem(e) {
-        const index = e.currentTarget.dataset.index;
-        const items = this.data.items;
-        items.splice(index, 1);
-        this.setData({ items });
-    },
-
-    /**
-     * Confirm and add selected items to inventory
-     */
-    onConfirm() {
-        const selectedItems = this.data.items.filter(item => item.selected);
-
-        if (selectedItems.length === 0) {
+        if (savedDefaultedCount) {
             wx.showToast({
-                title: '请至少选择一个物品',
-                icon: 'none'
+                title: `${savedDefaultedCount} 项按“只记有无”保存`,
+                icon: 'none',
+                duration: 2000
             });
-            return;
         }
-
-        // Get selected location
-        const location = this.data.locations[this.data.locationIndex].id;
-
-        // Add all selected items to inventory
-        selectedItems.forEach(item => {
-            inventoryService.addItem({
-                name: item.name,
-                quantity: parseFloat(item.quantity) || 1, // Ensure valid quantity
-                unit: item.unit,
-                category: item.category,
-                categoryIcon: item.categoryIcon,
-                location: location,
-                expireDate: new Date(item.expireDate).getTime()
-            });
-        });
-
-        wx.showToast({
-            title: `成功添加 ${selectedItems.length} 个物品`,
-            icon: 'success'
-        });
-
-        setTimeout(() => {
-            wx.navigateBack();
-        }, 1500);
+        if (!failedCount && !remaining.length) {
+            if (!savedDefaultedCount) {
+                wx.showToast({ title: `成功保存 ${savedCount} 项`, icon: 'success' });
+            }
+            setTimeout(() => wx.navigateBack(), 800);
+        }
     },
 
-    /**
-     * Cancel and go back
-     */
     onCancel() {
         wx.navigateBack();
     }

@@ -1,12 +1,22 @@
 // pages/add-item/index.js
 const inventoryService = require('../../services/inventory');
-const util = require('../../utils/util');
+const inventoryDraft = require('../../services/inventory-draft');
+
+function pad2(value) { return String(value).padStart(2, '0'); }
+function localDate(date) {
+    return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
+}
 
 Page({
     data: {
+        mode: 'entry',
+        fromEntry: false,
+        recentItems: [],
+        multiText: '',
         name: '',
-        quantity: 1,
-        units: ['个', '斤', 'kg', 'g', '包', '瓶', '盒'],
+        quantityMode: 'exact',
+        quantity: '',
+        units: ['个', '斤', 'kg', 'g', 'ml', 'l', '包', '瓶', '盒', '袋'],
         unitIndex: 0,
         categories: [
             { id: 'vegetable', name: '蔬菜', icon: '🥬' },
@@ -17,7 +27,7 @@ Page({
             { id: 'spice', name: '调料', icon: '🧂' },
             { id: 'other', name: '其他', icon: '📦' }
         ],
-        categoryIndex: 6, // Default to "Other"
+        categoryIndex: 6,
         locations: [
             { id: 'fridge_cold', name: '冷藏' },
             { id: 'fridge_freeze', name: '冷冻' },
@@ -26,63 +36,188 @@ Page({
         locationIndex: 0,
         date: '',
         today: '',
-        editId: null, // Store ID if editing
+        dateEstimated: false,
+        editId: null,
+        isRecent: false,
         isCategoryDropdownOpen: false,
         isUnitDropdownOpen: false,
         isLocationDropdownOpen: false
     },
 
     onLoad(options) {
-        const today = new Date().toISOString().split('T')[0];
+        const today = localDate(new Date());
+        let locationIndex = 0;
+        if (options.location && options.location !== 'all') {
+            const index = this.data.locations.findIndex(l => l.id === options.location);
+            if (index >= 0) locationIndex = index;
+        }
+
+        if (options.mode === 'multi') {
+            this.setData({ mode: 'multi', today, locationIndex, multiText: '' });
+            wx.setNavigationBarTitle({ title: '多行文本录入' });
+            return;
+        }
+
+        if (!options.id && !options.recent && !options.name && !options.mode) {
+            this.setData({ mode: 'entry', today, locationIndex });
+            wx.setNavigationBarTitle({ title: '添加食材' });
+            return;
+        }
 
         if (options.id) {
-            // Edit Mode
-            const items = inventoryService.getItems(); // Need a getItemById method ideally, or just find it
+            const items = inventoryService.getItems();
             const item = items.find(i => i.id === options.id);
             if (item) {
-                // Find unit and location indices
                 const unitIndex = this.data.units.indexOf(item.unit);
                 const locIndex = this.data.locations.findIndex(l => l.id === item.location);
-
-                // Find category index - match by name or id? We saved name.
-                // If we saved name, we need to find index by name.
-                // Wait, in previous step we saved category.name.
                 const catIndex = this.data.categories.findIndex(c => c.name === item.category);
-
-                const dateStr = new Date(item.expireDate).toISOString().split('T')[0];
-
+                const dateStr = item.expireDate ? localDate(new Date(item.expireDate)) : today;
                 this.setData({
+                    mode: 'manual',
+                    fromEntry: false,
                     editId: options.id,
                     name: item.name,
-                    quantity: item.quantity,
+                    quantityMode: item.quantityMode === 'presence' ? 'presence' : 'exact',
+                    quantity: item.quantityMode === 'presence' ? '' : item.quantity,
                     unitIndex: unitIndex >= 0 ? unitIndex : 0,
                     locationIndex: locIndex >= 0 ? locIndex : 0,
                     categoryIndex: catIndex >= 0 ? catIndex : 0,
                     date: dateStr,
-                    today
+                    today,
+                    dateEstimated: false
                 });
-
                 wx.setNavigationBarTitle({ title: '编辑物品' });
                 return;
             }
         }
 
-        // Add Mode
-        let locIndex = 0;
-        if (options.location) {
-            locIndex = this.data.locations.findIndex(l => l.id === options.location);
+        if (options.recent === '1' && options.name) {
+            const name = decodeURIComponent(options.name);
+            const item = inventoryService.getItems()
+                .slice()
+                .sort((a, b) => (b.addDate || 0) - (a.addDate || 0))
+                .find(entry => entry.name === name);
+            if (item) {
+                const unitIndex = this.data.units.indexOf(item.unit);
+                const locIndex = this.data.locations.findIndex(l => l.id === item.location);
+                const catIndex = this.data.categories.findIndex(c => c.name === item.category);
+                const dateStr = item.expireDate ? localDate(new Date(item.expireDate)) : today;
+                this.setData({
+                    mode: 'manual',
+                    fromEntry: false,
+                    name: item.name,
+                    quantityMode: item.quantityMode === 'presence' ? 'presence' : 'exact',
+                    quantity: item.quantityMode === 'presence' ? '' : item.quantity,
+                    unitIndex: unitIndex >= 0 ? unitIndex : 0,
+                    locationIndex: locIndex >= 0 ? locIndex : 0,
+                    categoryIndex: catIndex >= 0 ? catIndex : 0,
+                    date: dateStr,
+                    today,
+                    dateEstimated: false,
+                    isRecent: true
+                });
+                wx.setNavigationBarTitle({ title: '最近添加' });
+                return;
+            }
         }
 
-        this.setData({
-            today,
-            date: today,
-            locationIndex: locIndex >= 0 ? locIndex : 0,
-            name: options.name || ''
-        });
-
+        this.setData({ mode: 'manual', fromEntry: false, today, date: today, locationIndex, name: options.name || '' });
         if (options.name) {
             this.autoSetExpireDate(options.name);
         }
+    },
+
+    onSelectMethod(e) {
+        const method = e.currentTarget.dataset.method;
+        if (method === 'manual') {
+            this.setData({
+                mode: 'manual',
+                fromEntry: true,
+                editId: null,
+                isRecent: false,
+                name: '',
+                quantityMode: 'exact',
+                quantity: '',
+                date: this.data.today,
+                dateEstimated: false,
+                unitIndex: 0,
+                categoryIndex: 6,
+                locationIndex: 0
+            });
+            wx.setNavigationBarTitle({ title: '手动录入' });
+            return;
+        }
+        if (method === 'multi') {
+            this.setData({ mode: 'multi', multiText: '', fromEntry: true });
+            wx.setNavigationBarTitle({ title: '多行文本录入' });
+            return;
+        }
+        if (method === 'recent') {
+            const seen = new Set();
+            const recentItems = inventoryService.getItems()
+                .slice()
+                .sort((a, b) => (b.addDate || 0) - (a.addDate || 0))
+                .filter(item => {
+                    if (!item.name || seen.has(item.name)) return false;
+                    seen.add(item.name);
+                    return true;
+                })
+                .slice(0, 8)
+                .map(item => ({
+                    id: item.id,
+                    name: item.name,
+                    icon: item.categoryIcon || '🥬',
+                    quantityText: item.quantityMode === 'presence'
+                        ? '有 · 数量未记录'
+                        : `${item.quantity !== undefined && item.quantity !== null ? item.quantity : '数量未知'}${item.unit ? ' ' + item.unit : ''}`
+                }));
+            this.setData({ mode: 'recent', recentItems, fromEntry: true });
+            wx.setNavigationBarTitle({ title: '最近添加' });
+            return;
+        }
+        if (method === 'receipt') {
+            const app = getApp();
+            app.globalData.startReceiptScan = {
+                location: this.data.locations[this.data.locationIndex].id
+            };
+            wx.navigateBack();
+        }
+    },
+
+    onRecentPick(e) {
+        const name = e.currentTarget.dataset.name;
+        const item = inventoryService.getItems()
+            .slice()
+            .sort((a, b) => (b.addDate || 0) - (a.addDate || 0))
+            .find(entry => entry.name === name);
+        if (!item) return;
+        const unitIndex = this.data.units.indexOf(item.unit);
+        const locIndex = this.data.locations.findIndex(l => l.id === item.location);
+        const catIndex = this.data.categories.findIndex(c => c.name === item.category);
+        const dateStr = item.expireDate ? localDate(new Date(item.expireDate)) : this.data.today;
+        this.setData({
+            mode: 'manual',
+            fromEntry: true,
+            isRecent: true,
+            name: item.name,
+            quantityMode: item.quantityMode === 'presence' ? 'presence' : 'exact',
+            quantity: item.quantityMode === 'presence' ? '' : item.quantity,
+            unitIndex: unitIndex >= 0 ? unitIndex : 0,
+            locationIndex: locIndex >= 0 ? locIndex : 0,
+            categoryIndex: catIndex >= 0 ? catIndex : 0,
+            date: dateStr,
+            dateEstimated: false
+        });
+        wx.setNavigationBarTitle({ title: '最近添加' });
+    },
+
+    onBackToEntry() {
+        if (!this.data.fromEntry) {
+            wx.navigateBack();
+            return;
+        }
+        this.setData({ mode: 'entry', fromEntry: false, isRecent: false, editId: null });
+        wx.setNavigationBarTitle({ title: '添加食材' });
     },
 
     onNameInput(e) {
@@ -90,27 +225,48 @@ Page({
     },
 
     onNameBlur(e) {
-        // Auto-detect shelf life when user finishes typing (only for new items)
-        if (!this.data.editId) {
+        if (!this.data.editId && !this.data.isRecent) {
             const name = e.detail.value;
-            if (name && name.trim()) {
-                this.autoSetExpireDate(name);
-            }
+            if (name && name.trim()) this.autoSetExpireDate(name);
         }
     },
 
     autoSetExpireDate(name) {
         const days = inventoryService.autoDetectShelfLife(name);
-        const now = new Date();
-        now.setDate(now.getDate() + days);
-        const dateStr = now.toISOString().split('T')[0];
-
-        this.setData({ date: dateStr });
+        const date = new Date();
+        date.setDate(date.getDate() + days);
+        this.setData({ date: localDate(date), dateEstimated: true });
         wx.showToast({
             title: `已自动推算保质期: ${days}天`,
             icon: 'none',
             duration: 1500
         });
+    },
+
+    setQuantityMode(e) {
+        this.setData({ quantityMode: e.currentTarget.dataset.mode });
+    },
+
+    onMultiInput(e) {
+        this.setData({ multiText: e.detail.value });
+    },
+
+    onParseMulti() {
+        const text = this.data.multiText || '';
+        if (!text.trim()) {
+            wx.showToast({ title: '请输入要解析的文本', icon: 'none' });
+            return;
+        }
+        const drafts = inventoryDraft.buildDrafts(text, '多行文本');
+        if (!drafts.length) {
+            wx.showToast({ title: '没有解析出可确认的食材', icon: 'none' });
+            return;
+        }
+        const app = getApp();
+        app.globalData.reviewDrafts = drafts;
+        app.globalData.reviewSource = '多行文本';
+        const location = this.data.locations[this.data.locationIndex].id;
+        wx.navigateTo({ url: `/pages/ocr-review/index?source=multi&location=${location}` });
     },
 
     onQuantityInput(e) {
@@ -120,84 +276,68 @@ Page({
     toggleUnitDropdown() {
         this.setData({ isUnitDropdownOpen: !this.data.isUnitDropdownOpen });
     },
-
     closeUnitDropdown() {
         this.setData({ isUnitDropdownOpen: false });
     },
-
     selectUnit(e) {
-        const index = e.currentTarget.dataset.index;
-        this.setData({
-            unitIndex: index,
-            isUnitDropdownOpen: false
-        });
+        this.setData({ unitIndex: e.currentTarget.dataset.index, isUnitDropdownOpen: false });
     },
 
     toggleCategoryDropdown() {
         this.setData({ isCategoryDropdownOpen: !this.data.isCategoryDropdownOpen });
     },
-
     closeCategoryDropdown() {
         this.setData({ isCategoryDropdownOpen: false });
     },
-
     selectCategory(e) {
-        const index = e.currentTarget.dataset.index;
-        this.setData({
-            categoryIndex: index,
-            isCategoryDropdownOpen: false
-        });
+        this.setData({ categoryIndex: e.currentTarget.dataset.index, isCategoryDropdownOpen: false });
     },
 
     toggleLocationDropdown() {
         this.setData({ isLocationDropdownOpen: !this.data.isLocationDropdownOpen });
     },
-
     closeLocationDropdown() {
         this.setData({ isLocationDropdownOpen: false });
     },
-
     selectLocation(e) {
-        const index = e.currentTarget.dataset.index;
-        this.setData({
-            locationIndex: index,
-            isLocationDropdownOpen: false
-        });
+        this.setData({ locationIndex: e.currentTarget.dataset.index, isLocationDropdownOpen: false });
     },
 
     onDateChange(e) {
-        this.setData({ date: e.detail.value });
+        this.setData({ date: e.detail.value, dateEstimated: false });
     },
 
     onSave() {
-        if (!this.data.name) {
-            wx.showToast({ title: '请输入名称', icon: 'none' });
+        const category = this.data.categories[this.data.categoryIndex];
+        const unit = this.data.units[this.data.unitIndex];
+        const location = this.data.locations[this.data.locationIndex];
+        const draft = {
+            name: String(this.data.name || '').trim(),
+            quantityMode: this.data.quantityMode,
+            quantity: this.data.quantity,
+            unit,
+            date: this.data.date,
+            location: location.id,
+            category: category.name,
+            categoryIcon: category.icon
+        };
+        const errors = inventoryDraft.validateDraft(draft);
+        if (errors.length) {
+            wx.showToast({ title: errors[0], icon: 'none' });
             return;
         }
-
-        const expireDate = new Date(this.data.date).getTime();
-        const category = this.data.categories[this.data.categoryIndex];
-
-        const itemData = {
-            name: this.data.name,
-            quantity: this.data.quantity,
-            unit: this.data.units[this.data.unitIndex],
-            category: category.name,
-            categoryIcon: category.icon,
-            location: this.data.locations[this.data.locationIndex].id,
-            expireDate: expireDate
-        };
-
+        const itemData = inventoryDraft.toInventoryItem(draft);
+        let saved;
         if (this.data.editId) {
-            inventoryService.updateItem(this.data.editId, itemData);
-            wx.showToast({ title: '更新成功' });
+            saved = inventoryService.updateItem(this.data.editId, itemData);
         } else {
-            inventoryService.addItem(itemData);
-            wx.showToast({ title: '添加成功' });
+            saved = !!inventoryService.addItem(itemData);
         }
-
-        setTimeout(() => {
-            wx.navigateBack();
-        }, 1000);
+        if (!saved) {
+            wx.showToast({ title: '保存失败，请重试', icon: 'none' });
+            return;
+        }
+        wx.showToast({ title: this.data.editId ? '更新成功' : '添加成功' });
+        setTimeout(() => wx.navigateBack(), 800);
     }
-})
+});

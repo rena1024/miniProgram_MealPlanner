@@ -1,122 +1,247 @@
 // pages/inventory/inventory.js
 const inventoryService = require('../../services/inventory');
+const { getItemState, normalize } = require('../../services/ingredient-match');
+const recipeService = require('../../services/recipes');
 const util = require('../../utils/util');
 
 Page({
     data: {
-        currentTab: 'all', // Default to "All" tab
+        mode: 'manage', // manage: 管理; cook: 选食材做菜
+        currentTab: 'all',
         items: [],
         sortOptions: ['添加时间 (新→旧)', '过期时间 (近→远)', '名称 (A-Z)', '分类', '数量 (多→少)'],
-        sortIndex: 0, // Default to Add Time (newest first)
+        sortIndex: 0,
         isSortDropdownOpen: false,
         isSelectionMode: false,
         selectedCount: 0,
+        manageSelectedCount: 0,
+        cookSelectedCount: 0,
         showExpired: false,
         showUrgent: false,
-        counts: {
-            all: 0,
-            fridge_cold: 0,
-            fridge_freeze: 0,
-            room: 0
-        }
+        showResults: false,
+        fabVisible: true,
+        resultTab: 'all',
+        allHits: [],
+        partialHits: [],
+        resultSelectedNames: [],
+        resultCounts: { all: 0, partial: 0 },
+        counts: { all: 0, fridge_cold: 0, fridge_freeze: 0, room: 0 }
     },
 
     onLoad() {
-        // Initialize page data on first load
+        this.cookSelected = new Set();
+        this.manageSelected = new Set();
+        this.scrollTop = 0;
+        this.lastListScrollTop = 0;
         this.loadData();
+    },
+
+    onInventoryScroll(e) {
+        const top = e && e.detail ? (e.detail.scrollTop || 0) : 0;
+        const last = this.lastListScrollTop || 0;
+        let visible = this.data.fabVisible;
+        if (top <= 20) visible = true;
+        else if (top - last > 8) visible = false;
+        else if (last - top > 8) visible = true;
+        this.lastListScrollTop = top;
+        if (visible !== this.data.fabVisible) this.setData({ fabVisible: visible });
     },
 
     onShow() {
-        // Check for filter from home page
+        this.lastListScrollTop = 0;
+        if (!this.data.fabVisible) this.setData({ fabVisible: true });
         const app = getApp();
         if (app.globalData.inventoryFilter) {
             const filterType = app.globalData.inventoryFilter;
-            app.globalData.inventoryFilter = null; // Clear it
-
+            app.globalData.inventoryFilter = null;
             if (filterType === 'expired') {
-                this.setData({
-                    showExpired: true,
-                    showUrgent: false
-                });
+                this.setData({ showExpired: true, showUrgent: false, mode: 'manage' });
             } else if (filterType === 'urgent') {
-                this.setData({
-                    showExpired: false,
-                    showUrgent: true
-                });
+                this.setData({ showExpired: false, showUrgent: true, mode: 'manage' });
             }
         }
+        this.loadData();
+        if (this.scrollTop > 0 && wx.pageScrollTo) {
+            wx.pageScrollTo({ scrollTop: this.scrollTop, duration: 0 });
+        }
+        if (app.globalData.startReceiptScan) {
+            const task = app.globalData.startReceiptScan;
+            app.globalData.startReceiptScan = null;
+            this.ocrLocation = task.location || 'fridge_cold';
+            this.handleOCR();
+        }
+    },
 
-        // Reload data when page becomes visible
+    onPageScroll(e) {
+        this.scrollTop = e.scrollTop || 0;
+    },
+
+    switchMode(e) {
+        const mode = e.currentTarget.dataset.mode;
+        if (mode === this.data.mode) return;
+        this.lastListScrollTop = 0;
+        this.setData({
+            mode,
+            isSelectionMode: false,
+            showResults: false,
+            showExpired: false,
+            showUrgent: false,
+            isSortDropdownOpen: false,
+            fabVisible: true
+        });
         this.loadData();
     },
 
-    toggleSelectionMode() {
-        const isSelectionMode = !this.data.isSelectionMode;
-        // Reset selection when toggling
-        const items = this.data.items.map(item => ({ ...item, selected: false }));
-        this.setData({
-            isSelectionMode,
-            items,
-            selectedCount: 0
+    onItemTap(e) {
+        const index = e.currentTarget.dataset.index;
+        const item = this.data.items[index];
+        if (!item) return;
+        if (this.data.mode === 'cook') {
+            this.onCookToggle(e);
+            return;
+        }
+        if (this.data.isSelectionMode) {
+            this.onToggleSelect(e);
+        } else {
+            this.onEditItem(e);
+        }
+    },
+
+    clearCookSelection() {
+        this.cookSelected = new Set();
+        this.loadData();
+    },
+
+    onCookToggle(e) {
+        const index = e.currentTarget.dataset.index;
+        const item = this.data.items[index];
+        if (!item) return;
+        if (!item.selectable) {
+            wx.showToast({ title: item.disabledReason || '当前不可选', icon: 'none' });
+            return;
+        }
+        if (this.cookSelected.has(item.id)) this.cookSelected.delete(item.id);
+        else this.cookSelected.add(item.id);
+        this.loadData();
+    },
+
+    onFindRecipes() {
+        const names = [];
+        inventoryService.getItems().forEach(item => {
+            if (!this.cookSelected.has(item.id)) return;
+            const state = getItemState(item);
+            if (state.status !== 'available') return;
+            const normalized = normalize(item.name);
+            if (!names.some(existing => normalize(existing) === normalized)) names.push(item.name);
         });
+        if (!names.length) {
+            wx.showToast({ title: '请先选择可用食材', icon: 'none' });
+            return;
+        }
+        const result = recipeService.findByIngredients(names);
+        const decorate = entry => ({
+            id: entry.id,
+            title: entry.title,
+            time: entry.time,
+            usedText: entry.used.join('、'),
+            missingText: entry.missing.join('、'),
+            usedCount: entry.used.length,
+            missingCount: entry.missing.length
+        });
+        const allHits = result.allHits.map(decorate);
+        const partialHits = result.partialHits.map(decorate);
+        this.setData({
+            showResults: true,
+            resultTab: allHits.length ? 'all' : 'partial',
+            allHits,
+            partialHits,
+            resultSelectedNames: names,
+            resultCounts: { all: allHits.length, partial: partialHits.length }
+        });
+    },
+
+    cycleSort() {
+        this.setData({ sortIndex: (this.data.sortIndex + 1) % this.data.sortOptions.length });
+        this.loadData();
+    },
+
+    closeResults() {
+        this.setData({ showResults: false });
+        this.loadData();
+    },
+
+    switchResultTab(e) {
+        this.setData({ resultTab: e.currentTarget.dataset.tab });
+    },
+
+    openResultRecipe(e) {
+        const { id, name } = e.currentTarget.dataset;
+        const query = [id ? 'id=' + encodeURIComponent(id) : '', name ? 'name=' + encodeURIComponent(name) : '']
+            .filter(Boolean).join('&');
+        wx.navigateTo({ url: '/pages/recipe-detail/index?' + query });
+    },
+
+    toggleSelectionMode() {
+        if (this.data.mode !== 'manage') return;
+        const isSelectionMode = !this.data.isSelectionMode;
+        if (!isSelectionMode) this.manageSelected = new Set();
+        this.setData({ isSelectionMode });
+        this.loadData();
     },
 
     onToggleSelect(e) {
         const index = e.currentTarget.dataset.index;
-        const items = this.data.items;
-        items[index].selected = !items[index].selected;
-
-        const selectedCount = items.filter(i => i.selected).length;
-        this.setData({ items, selectedCount });
+        const item = this.data.items[index];
+        if (!item) return;
+        if (this.manageSelected.has(item.id)) this.manageSelected.delete(item.id);
+        else this.manageSelected.add(item.id);
+        this.loadData();
     },
 
     onSelectAll() {
         const items = this.data.items;
-        // Check if all are already selected
-        const allSelected = items.every(item => item.selected);
-
-        // Toggle: if all selected, deselect all; otherwise, select all
-        const newSelectedState = !allSelected;
-
-        const updatedItems = items.map(item => ({
-            ...item,
-            selected: newSelectedState
-        }));
-
-        const selectedCount = newSelectedState ? items.length : 0;
-
-        this.setData({
-            items: updatedItems,
-            selectedCount
-        });
+        const allSelected = items.length > 0 && items.every(item => this.manageSelected.has(item.id));
+        if (allSelected) {
+            items.forEach(item => this.manageSelected.delete(item.id));
+        } else {
+            items.forEach(item => this.manageSelected.add(item.id));
+        }
+        this.loadData();
     },
 
     onBatchDelete() {
-        const selectedIds = this.data.items.filter(i => i.selected).map(i => i.id);
+        const selectedIds = Array.from(this.manageSelected);
         if (selectedIds.length === 0) return;
-
         wx.showModal({
             title: '确认删除',
             content: `确定要删除选中的 ${selectedIds.length} 个物品吗？`,
             success: (res) => {
                 if (res.confirm) {
-                    selectedIds.forEach(id => inventoryService.removeItem(id));
+                    let ok = true;
+                    selectedIds.forEach(id => {
+                        if (!inventoryService.removeItem(id)) ok = false;
+                    });
+                    if (ok) {
+                        this.manageSelected = new Set();
+                        this.setData({ isSelectionMode: false });
+                    }
                     this.loadData();
-                    this.toggleSelectionMode(); // Exit mode
+                    if (!ok) {
+                        wx.showToast({ title: '删除失败，请重试', icon: 'none' });
+                        return;
+                    }
                 }
             }
         });
     },
 
     onBatchEdit() {
-        const selectedIds = this.data.items.filter(i => i.selected).map(i => i.id);
+        const selectedIds = Array.from(this.manageSelected);
         if (selectedIds.length === 0) return;
-
         wx.showActionSheet({
             itemList: ['修改分类', '修改位置', '修改过期时间', '修改数量'],
             success: (res) => {
-                const type = res.tapIndex; // 0: Category, 1: Location, 2: Date, 3: Quantity
-                this.handleBatchEdit(type, selectedIds);
+                this.handleBatchEdit(res.tapIndex, selectedIds);
             }
         });
     },
@@ -158,29 +283,35 @@ Page({
         const ids = this.data.batchEditIds;
         const type = this.data.batchEditType;
 
+        let ok = true;
         ids.forEach(id => {
             let updates = {};
             if (type === 0) { // Category
                 updates = { category: value.name, categoryIcon: value.icon };
             } else if (type === 1) { // Location
                 updates = { location: value.id };
+            } else {
+                return;
             }
-            inventoryService.updateItem(id, updates);
+            if (!inventoryService.updateItem(id, updates)) ok = false;
         });
 
-        this.finishBatchEdit();
+        if (ok) this.finishBatchEdit();
+        else this.failBatchEdit();
     },
 
     confirmBatchEditDate(e) {
         const dateStr = e.detail.value;
         const expireDate = new Date(dateStr).getTime();
         const ids = this.data.batchEditIds;
+        let ok = true;
 
         ids.forEach(id => {
-            inventoryService.updateItem(id, { expireDate });
+            if (!inventoryService.updateItem(id, { expireDate })) ok = false;
         });
 
-        this.finishBatchEdit();
+        if (ok) this.finishBatchEdit();
+        else this.failBatchEdit();
     },
 
     onBatchQuantityInput(e) {
@@ -192,11 +323,13 @@ Page({
         if (!quantity || quantity <= 0) return;
 
         const ids = this.data.batchEditIds;
+        let ok = true;
         ids.forEach(id => {
-            inventoryService.updateItem(id, { quantity });
+            if (!inventoryService.updateItem(id, { quantity })) ok = false;
         });
 
-        this.finishBatchEdit();
+        if (ok) this.finishBatchEdit();
+        else this.failBatchEdit();
     },
 
     finishBatchEdit() {
@@ -206,11 +339,18 @@ Page({
         this.toggleSelectionMode(); // Exit mode
     },
 
+    failBatchEdit() {
+        wx.showToast({ title: '保存失败，请重试', icon: 'none' });
+        this.loadData();
+    },
+
     switchTab(e) {
         const tab = e.currentTarget.dataset.tab;
+        this.lastListScrollTop = 0;
         this.setData({
             currentTab: tab,
-            isSortDropdownOpen: false // Close dropdown when switching tabs
+            isSortDropdownOpen: false,
+            fabVisible: true
         }, () => {
             this.loadData();
         });
@@ -250,7 +390,6 @@ Page({
     },
 
     loadData() {
-        // Calculate counts for all tabs
         const allItems = inventoryService.getItems();
         const counts = {
             all: allItems.length,
@@ -258,73 +397,123 @@ Page({
             fridge_freeze: allItems.filter(i => i.location === 'fridge_freeze').length,
             room: allItems.filter(i => i.location === 'room').length
         };
+        const mode = this.data.mode;
+        const selectedIds = mode === 'cook' ? this.cookSelected : this.manageSelected;
+        const validIds = new Set(allItems.map(item => item.id));
+        Array.from(selectedIds).forEach(id => { if (!validIds.has(id)) selectedIds.delete(id); });
 
-        let items;
-        if (this.data.currentTab === 'all') {
-            items = allItems;
-        } else {
-            items = inventoryService.getItems(this.data.currentTab);
-        }
+        let items = this.data.currentTab === 'all'
+            ? allItems
+            : inventoryService.getItems(this.data.currentTab);
+        const now = new Date();
 
-        const now = Date.now();
-
-        // Calculate days left first to filter based on it
         let itemsWithDays = items.map(item => {
-            const diff = item.expireDate - now;
-            const daysLeft = Math.ceil(diff / (1000 * 60 * 60 * 24));
-            return { ...item, daysLeft, x: 0 };
+            const state = getItemState(item, now);
+            const presence = state.presence || item.quantityMode === 'presence';
+            const quantity = item.quantity;
+            const quantityMissing = !presence && (quantity === undefined || quantity === null || quantity === '' || !Number.isFinite(Number(quantity)));
+            let expireText;
+            let expireClass;
+            if (state.status === 'unknownDate') {
+                expireText = '日期待确认';
+                expireClass = 'urgent';
+            } else if (state.status === 'expired') {
+                expireText = '已过期 ' + (-state.daysLeft) + ' 天';
+                expireClass = 'expired';
+            } else {
+                expireText = state.daysLeft === 0 ? '今天到期' : state.daysLeft + '天后到期';
+                expireClass = state.daysLeft <= 3 ? 'urgent' : '';
+            }
+            let quantityText;
+            if (presence) quantityText = '有 · 数量未记录';
+            else if (quantityMissing) quantityText = '数量未知';
+            else quantityText = `${quantity}${item.unit ? ' ' + item.unit : ''}`;
+            const selectable = state.status === 'available';
+            let disabledReason = '';
+            if (!selectable) {
+                if (state.status === 'expired') disabledReason = '已过期，不可选';
+                else if (state.status === 'zeroQuantity') disabledReason = '数量为 0，不可选';
+                else if (state.status === 'unknownDate') disabledReason = '日期待确认，不可选';
+                else disabledReason = '数量未知，不可选';
+            }
+            return {
+                ...item,
+                daysLeft: state.daysLeft,
+                stockStatus: state.status,
+                presence,
+                quantityText,
+                expireText,
+                expireClass,
+                selectable,
+                disabledReason,
+                selected: selectedIds.has(item.id),
+                x: 0
+            };
         });
 
-        // Apply Filter (OR logic - show items matching any active filter)
-        if (this.data.showExpired || this.data.showUrgent) {
+        if (mode === 'manage' && (this.data.showExpired || this.data.showUrgent)) {
             itemsWithDays = itemsWithDays.filter(i => {
-                const matchesExpired = this.data.showExpired && i.daysLeft < 0;
-                const matchesUrgent = this.data.showUrgent && i.daysLeft >= 0 && i.daysLeft <= 3;
+                const matchesExpired = this.data.showExpired && i.stockStatus === 'expired';
+                const matchesUrgent = this.data.showUrgent && i.daysLeft !== null && i.daysLeft >= 0 && i.daysLeft <= 3;
                 return matchesExpired || matchesUrgent;
             });
         }
 
-        // Sort items
-        const sortType = this.data.sortIndex; // 0: Add Time, 1: Date, 2: Name, 3: Category, 4: Quantity
-
+        const sortType = this.data.sortIndex;
         itemsWithDays.sort((a, b) => {
-            if (sortType == 0) {
-                // Add Time: Descending (newest first)
-                return b.addDate - a.addDate;
-            } else if (sortType == 1) {
-                // Expiration Date: Ascending (soonest first)
-                return a.expireDate - b.expireDate;
-            } else if (sortType == 2) {
-                // Name: A-Z (Chinese Pinyin ideally, but simple string compare for now)
-                return a.name.localeCompare(b.name, 'zh-Hans-CN');
-            } else if (sortType == 3) {
-                // Category: Group by category name
-                const catA = a.category || '';
-                const catB = b.category || '';
-                return catA.localeCompare(catB, 'zh-Hans-CN');
-            } else if (sortType == 4) {
-                // Quantity: Descending (Most first)
-                return b.quantity - a.quantity;
+            if (sortType == 0) return (b.addDate || 0) - (a.addDate || 0);
+            if (sortType == 1) {
+                const leftA = a.daysLeft === null ? Infinity : a.daysLeft;
+                const leftB = b.daysLeft === null ? Infinity : b.daysLeft;
+                return leftA - leftB;
             }
+            if (sortType == 2) return String(a.name || '').localeCompare(String(b.name || ''), 'zh-Hans-CN');
+            if (sortType == 3) return String(a.category || '').localeCompare(String(b.category || ''), 'zh-Hans-CN');
+            if (sortType == 4) return (Number(b.quantity) || 0) - (Number(a.quantity) || 0);
             return 0;
         });
 
+        const manageCount = this.manageSelected.size;
         this.setData({
             items: itemsWithDays,
-            counts: counts
+            counts,
+            selectedCount: mode === 'manage' && this.data.isSelectionMode ? manageCount : 0,
+            manageSelectedCount: manageCount,
+            cookSelectedCount: this.cookSelected.size
         });
     },
 
     onAddTap() {
+        wx.navigateTo({ url: '/pages/add-item/index' });
+    },
+
+    handleRecentAdd() {
+        const seen = new Set();
+        const names = [];
+        inventoryService.getItems()
+            .slice()
+            .sort((a, b) => (b.addDate || 0) - (a.addDate || 0))
+            .forEach(item => {
+                if (!item.name || seen.has(item.name)) return;
+                seen.add(item.name);
+                names.push(item.name);
+            });
+        if (!names.length) {
+            wx.showToast({ title: '还没有最近添加的食材', icon: 'none' });
+            return;
+        }
         wx.showActionSheet({
-            itemList: ['拍照识别小票', '手动输入'],
-            success: (res) => {
-                if (res.tapIndex === 0) {
-                    this.handleOCR();
-                } else {
-                    this.handleManualAdd();
-                }
+            itemList: names.slice(0, 6),
+            success: res => {
+                const name = names[res.tapIndex];
+                wx.navigateTo({ url: `/pages/add-item/index?recent=1&name=${encodeURIComponent(name)}` });
             }
+        });
+    },
+
+    handleMultiLineAdd() {
+        wx.navigateTo({
+            url: `/pages/add-item/index?mode=multi&location=${this.data.currentTab === 'all' ? 'fridge_cold' : this.data.currentTab}`
         });
     },
 
@@ -444,7 +633,7 @@ Page({
                                     app.globalData.ocrTextLines = ocrLines;
 
                                     wx.navigateTo({
-                                        url: `/pages/ocr-review/index?location=${this.data.currentTab}`
+                                        url: `/pages/ocr-review/index?location=${this.ocrLocation || this.data.currentTab}`
                                     });
                                 }).catch(err => {
                                     wx.hideLoading();
@@ -496,12 +685,24 @@ Page({
      * Fallback when OCR plugin is not available
      */
     handleOCRFallback(imagePath, errorMsg = '') {
+        const app = getApp();
+        const preservedDrafts = Array.isArray(app.globalData.reviewDrafts) && app.globalData.reviewDrafts.length
+            ? app.globalData.reviewDrafts
+            : (Array.isArray(app.globalData.ocrTextLines) && app.globalData.ocrTextLines.length
+                ? require('../../services/inventory-draft').buildDrafts(app.globalData.ocrTextLines, '小票识别')
+                : []);
         wx.showModal({
             title: '识别失败',
-            content: errorMsg ? `错误: ${errorMsg}` : 'OCR识别遇到问题，建议使用手动添加',
-            confirmText: '手动添加',
+            content: (errorMsg ? `错误: ${errorMsg}\n` : 'OCR识别遇到问题\n') + '可以转手动录入；已确认内容会保留。',
+            confirmText: '转手动录入',
             success: (res) => {
-                if (res.confirm) {
+                if (!res.confirm) return;
+                if (preservedDrafts.length) {
+                    app.globalData.reviewDrafts = preservedDrafts;
+                    app.globalData.reviewSource = '小票识别失败转手动';
+                    const location = this.data.currentTab === 'all' ? 'fridge_cold' : this.data.currentTab;
+                    wx.navigateTo({ url: `/pages/ocr-review/index?source=manual&location=${location}` });
+                } else {
                     this.handleManualAdd();
                 }
             }
@@ -532,16 +733,21 @@ Page({
     },
 
     onDeleteTap(e) {
+        if (this.data.mode !== 'manage') return;
         const id = e.currentTarget.dataset.id;
         wx.showModal({
             title: '确认删除',
             content: '确定要删除这个物品吗？',
             success: (res) => {
                 if (res.confirm) {
-                    inventoryService.removeItem(id);
+                    const ok = inventoryService.removeItem(id);
+                    if (!ok) {
+                        wx.showToast({ title: '删除失败，请重试', icon: 'none' });
+                    } else {
+                        this.manageSelected.delete(id);
+                    }
                     this.loadData();
                 } else {
-                    // Reset slide if cancelled
                     this.loadData();
                 }
             }
@@ -561,22 +767,18 @@ Page({
     },
 
     onEditItem(e) {
+        if (this.data.mode !== 'manage') return;
         const id = e.currentTarget.dataset.id;
-        wx.navigateTo({
-            url: `/pages/add-item/index?id=${id}`
-        });
+        wx.navigateTo({ url: `/pages/add-item/index?id=${id}` });
     },
 
     onLongPressItem(e) {
+        if (this.data.mode !== 'manage') return;
         const index = e.currentTarget.dataset.index;
-        // Enter selection mode
+        const item = this.data.items[index];
+        if (!item) return;
+        this.manageSelected.add(item.id);
         this.setData({ isSelectionMode: true });
-
-        // Select the item
-        const items = this.data.items;
-        items[index].selected = true;
-
-        const selectedCount = items.filter(i => i.selected).length;
-        this.setData({ items, selectedCount });
+        this.loadData();
     }
 })

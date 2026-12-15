@@ -1,88 +1,88 @@
 <!--pages/inventory/inventory.wxml-->
-<view class="container">
-  <!-- Tabs -->
-  <view class="tabs">
-    <view class="tab-item {{currentTab === 'all' ? 'active' : ''}}" bindtap="switchTab" data-tab="all">全部({{counts.all}})</view>
-    <view class="tab-item {{currentTab === 'fridge_cold' ? 'active' : ''}}" bindtap="switchTab" data-tab="fridge_cold">冷藏({{counts.fridge_cold}})</view>
-    <view class="tab-item {{currentTab === 'fridge_freeze' ? 'active' : ''}}" bindtap="switchTab" data-tab="fridge_freeze">冷冻({{counts.fridge_freeze}})</view>
-    <view class="tab-item {{currentTab === 'room' ? 'active' : ''}}" bindtap="switchTab" data-tab="room">室温({{counts.room}})</view>
+<view class="ui-page inventory-page">
+  <view class="page-head">
+    <view>
+      <text class="ui-page-title">我的冰箱</text>
+      <view class="ui-muted head-sub">共 {{counts.all}} 项{{mode === 'cook' ? ' · 已选 ' + cookSelectedCount + ' 种' : ''}}</view>
+    </view>
   </view>
 
-  <!-- Sort Control -->
-  <view class="sort-bar">
-    <view class="sort-trigger" bindtap="toggleSortDropdown">
-      <text>排序: {{sortOptions[sortIndex]}}</text>
-      <text class="arrow {{isSortDropdownOpen ? 'up' : 'down'}}">▾</text>
-    </view>
-
-    <!-- Filter Buttons -->
-    <view class="filter-group">
-      <view class="filter-btn {{showExpired ? 'active expired' : ''}}" bindtap="toggleFilter" data-type="expired">已过期</view>
-      <view class="filter-btn {{showUrgent ? 'active urgent' : ''}}" bindtap="toggleFilter" data-type="urgent">临期</view>
-    </view>
-
-    <!-- Manage Button -->
-    <view class="manage-btn" bindtap="toggleSelectionMode">
-      {{isSelectionMode ? '取消' : '管理'}}
-    </view>
-    
-    <!-- Dropdown List -->
-    <view class="sort-dropdown" wx:if="{{isSortDropdownOpen}}">
-      <view class="sort-option {{index === sortIndex ? 'active' : ''}}" 
-            wx:for="{{sortOptions}}" 
-            wx:key="*this" 
-            bindtap="selectSortOption" 
-            data-index="{{index}}">
-        {{item}}
-        <text wx:if="{{index === sortIndex}}">✓</text>
-      </view>
-    </view>
-    
-    <!-- Mask to close dropdown -->
-    <view class="dropdown-mask" wx:if="{{isSortDropdownOpen}}" bindtap="closeSortDropdown"></view>
+  <view class="mode-switch">
+    <button class="{{mode === 'manage' ? 'active' : ''}}" data-mode="manage" bindtap="switchMode">管理</button>
+    <button class="{{mode === 'cook' ? 'active' : ''}}" data-mode="cook" bindtap="switchMode">选食材做菜</button>
   </view>
 
-
-
-  <!-- List -->
-  <scroll-view scroll-y class="inventory-list" style="padding-bottom: {{isSelectionMode ? '120rpx' : '20rpx'}}">
-    <view class="empty-tip" wx:if="{{items.length === 0}}">
-      <text>空空如也，快去进货吧！</text>
-    </view>
-    
-    <view class="item-wrapper" wx:for="{{items}}" wx:key="id">
-      <movable-area class="item-movable-area">
-        <movable-view class="item-movable-view" direction="{{isSelectionMode ? 'none' : 'horizontal'}}" out-of-bounds="true" damping="40" x="{{item.x}}" bindchange="onMovableChange" bindtouchend="onMovableTouchEnd" data-index="{{index}}" style="width: calc(100vw + 140rpx)">
-          <view class="item-card" bindtap="{{isSelectionMode ? 'onToggleSelect' : 'onEditItem'}}" bindlongpress="onLongPressItem" data-id="{{item.id}}" data-index="{{index}}">
-            <!-- Checkbox for Selection Mode -->
-            <view class="checkbox-container" wx:if="{{isSelectionMode}}">
-              <view class="checkbox {{item.selected ? 'checked' : ''}}">
-                <text wx:if="{{item.selected}}">✓</text>
-              </view>
-            </view>
-
-            <view class="item-info">
-              <view class="item-header">
-                <text class="item-name">{{item.name}}</text>
-                <text class="category-tag" wx:if="{{item.category}}">{{item.categoryIcon}} {{item.category}}</text>
-              </view>
-              <text class="item-quantity">{{item.quantity}} {{item.unit}}</text>
-            </view>
-            <view class="item-status">
-              <text class="expire-tag {{item.daysLeft < 0 ? 'expired' : (item.daysLeft <= 3 ? 'urgent' : '')}}">{{item.daysLeft < 0 ? '已过期 ' + (-item.daysLeft) + ' 天' : (item.daysLeft === 0 ? '今天过期' : item.daysLeft + '天后过期')}}</text>
-            </view>
-          </view>
-          <view class="delete-btn" catchtap="onDeleteTap" data-id="{{item.id}}" wx:if="{{!isSelectionMode}}">删除</view>
-        </movable-view>
-      </movable-area>
+  <scroll-view scroll-x class="tabs-scroll" enable-flex>
+    <view class="tabs-row">
+      <button class="ui-chip {{currentTab === 'all' ? 'ui-chip-active' : ''}}" data-tab="all" bindtap="switchTab">全部({{counts.all}})</button>
+      <button class="ui-chip {{currentTab === 'fridge_cold' ? 'ui-chip-active' : ''}}" data-tab="fridge_cold" bindtap="switchTab">冷藏({{counts.fridge_cold}})</button>
+      <button class="ui-chip {{currentTab === 'fridge_freeze' ? 'ui-chip-active' : ''}}" data-tab="fridge_freeze" bindtap="switchTab">冷冻({{counts.fridge_freeze}})</button>
+      <button class="ui-chip {{currentTab === 'room' ? 'ui-chip-active' : ''}}" data-tab="room" bindtap="switchTab">室温({{counts.room}})</button>
     </view>
   </scroll-view>
 
-  <!-- Bottom Action Bar for Selection Mode -->
-  <view class="bottom-bar" wx:if="{{isSelectionMode}}">
-    <view class="selection-info">
-      <text>已选 {{selectedCount}} 项</text>
+  <view wx:if="{{mode === 'manage'}}" class="manage-toolbar">
+    <button class="sort-btn" bindtap="cycleSort">排序：{{sortOptions[sortIndex]}} ▾</button>
+    <view class="filter-row">
+      <button class="filter-chip {{showExpired ? 'active' : ''}}" bindtap="toggleFilter" data-type="expired">已过期</button>
+      <button class="filter-chip {{showUrgent ? 'active' : ''}}" bindtap="toggleFilter" data-type="urgent">临期</button>
+      <button class="manage-btn" bindtap="toggleSelectionMode">{{isSelectionMode ? '取消' : '管理'}}</button>
     </view>
+  </view>
+
+  <view wx:if="{{mode === 'cook'}}" class="cook-notice">
+    <text>过期、零数量、日期/数量待确认项不可选；切换分类会保留已选食材。</text>
+    <button wx:if="{{cookSelectedCount}}" class="link-btn" bindtap="clearCookSelection">清空</button>
+  </view>
+
+  <scroll-view scroll-y class="inventory-list" bindscroll="onInventoryScroll" style="padding-bottom: {{mode === 'cook' ? '150rpx' : (isSelectionMode ? '170rpx' : '120rpx')}}">
+    <view wx:if="{{items.length === 0}}" class="ui-empty">
+      <text class="ui-empty-icon">🧺</text>
+      <text class="ui-empty-title">当前分类下没有食材</text>
+      <text class="ui-empty-hint">{{mode === 'cook' ? '切换到管理或其他分类查看库存。' : '点击右下角“添加食材”录入。'}}</text>
+    </view>
+
+    <view wx:if="{{items.length}}" class="inventory-card">
+      <view class="item-card {{mode}} {{item.selected ? 'selected' : ''}} {{mode === 'cook' && !item.selectable ? 'disabled' : ''}}"
+        wx:for="{{items}}" wx:key="id"
+        data-index="{{index}}" data-id="{{item.id}}"
+        bindtap="onItemTap" bindlongpress="onLongPressItem">
+        <view wx:if="{{mode === 'manage' && isSelectionMode}}" class="check-box {{item.selected ? 'checked' : ''}}">
+          <text wx:if="{{item.selected}}">✓</text>
+        </view>
+        <view wx:if="{{mode === 'cook'}}" class="check-box cook {{item.selected ? 'checked' : ''}} {{!item.selectable ? 'disabled' : ''}}">
+          <text wx:if="{{item.selected}}">✓</text>
+          <text wx:elif="{{!item.selectable}}">×</text>
+        </view>
+
+        <view class="item-info">
+          <view class="item-title-line">
+            <text class="item-name">{{item.name}}</text>
+            <text wx:if="{{item.presence}}" class="ui-tag ui-tag-blue">只记有无</text>
+            <text wx:if="{{item.category}}" class="ui-tag">{{item.categoryIcon}} {{item.category}}</text>
+          </view>
+          <view class="item-meta">
+            <text class="item-quantity">{{item.quantityText}}</text>
+            <text class="expire-tag {{item.expireClass}}">{{item.expireText}}</text>
+            <text wx:if="{{mode === 'cook' && !item.selectable}}" class="disabled-tag">{{item.disabledReason}}</text>
+          </view>
+        </view>
+
+        <button wx:if="{{mode === 'manage' && !isSelectionMode}}" class="delete-btn" data-id="{{item.id}}" catchtap="onDeleteTap">删除</button>
+      </view>
+    </view>
+  </scroll-view>
+
+  <view wx:if="{{mode === 'cook'}}" class="cook-footer">
+    <view class="footer-info">
+      <text class="footer-count">已选 {{cookSelectedCount}} 种食材</text>
+      <text class="footer-sub">可跨分类保留选择</text>
+    </view>
+    <button class="primary-action" disabled="{{cookSelectedCount === 0}}" bindtap="onFindRecipes">找菜（{{cookSelectedCount}}）</button>
+  </view>
+
+  <view wx:if="{{mode === 'manage' && isSelectionMode}}" class="bottom-bar">
+    <view class="selection-info">已选 {{manageSelectedCount}} 项</view>
     <view class="action-buttons">
       <view class="action-btn select-all" bindtap="onSelectAll">全选</view>
       <view class="action-btn edit" bindtap="onBatchEdit">编辑</view>
@@ -90,47 +90,89 @@
     </view>
   </view>
 
-  <!-- FAB (Hidden in Selection Mode) -->
-  <view class="fab" bindtap="onAddTap" wx:if="{{!isSelectionMode}}">
-    <text class="fab-icon">+</text>
-  </view>
+  <button wx:if="{{mode === 'manage' && !isSelectionMode}}" class="fab {{fabVisible ? '' : 'hidden'}}" bindtap="onAddTap">＋ 添加食材</button>
 
-  <!-- Batch Edit Modal -->
-  <view class="modal-mask" wx:if="{{showBatchModal}}" bindtap="closeBatchModal"></view>
-  <view class="modal-container" wx:if="{{showBatchModal}}">
+  <!-- 批量编辑弹层 -->
+  <view class="ui-modal-mask" wx:if="{{showBatchModal}}" bindtap="closeBatchModal"></view>
+  <view class="ui-modal-panel batch-modal" wx:if="{{showBatchModal}}">
     <view class="modal-header">
-      <text>批量修改</text>
+      <text class="ui-modal-title">批量修改</text>
       <text class="close-btn" bindtap="closeBatchModal">×</text>
     </view>
     <view class="modal-content">
-      
-      <!-- Category Picker -->
       <view wx:if="{{batchEditType === 0}}">
         <view class="modal-option" wx:for="{{categories}}" wx:key="id" bindtap="confirmBatchEdit" data-value="{{item}}">
           <text>{{item.icon}} {{item.name}}</text>
         </view>
       </view>
-
-      <!-- Location Picker -->
       <view wx:if="{{batchEditType === 1}}">
         <view class="modal-option" wx:for="{{locations}}" wx:key="id" bindtap="confirmBatchEdit" data-value="{{item}}">
           <text>{{item.name}}</text>
         </view>
       </view>
-
-      <!-- Date Picker -->
       <view wx:if="{{batchEditType === 2}}">
         <picker mode="date" bindchange="confirmBatchEditDate">
-          <button>选择新日期</button>
+          <button class="ui-btn ui-btn-ghost">选择新日期</button>
         </picker>
       </view>
-
-      <!-- Quantity Input -->
       <view wx:if="{{batchEditType === 3}}">
         <input type="number" placeholder="输入新数量" bindinput="onBatchQuantityInput" class="modal-input"/>
-        <button bindtap="confirmBatchEditQuantity" class="modal-btn">确定</button>
+        <button class="ui-btn ui-btn-primary" bindtap="confirmBatchEditQuantity">确定</button>
+      </view>
+    </view>
+  </view>
+
+  <!-- 多选找菜结果覆盖层 -->
+  <view wx:if="{{showResults}}" class="results-overlay">
+    <view class="results-head">
+      <button class="back-btn" bindtap="closeResults">‹ 返回库存</button>
+      <text class="results-title">用食材找菜</text>
+      <span></span>
+    </view>
+    <scroll-view scroll-y class="results-scroll">
+      <view class="results-summary">
+        <text class="ui-muted">已选食材（{{resultSelectedNames.length}}）：</text>
+        <view class="selected-tags">
+          <text class="ui-tag ui-tag-green" wx:for="{{resultSelectedNames}}" wx:key="*this">{{item}}</text>
+        </view>
+        <view class="notice">返回库存后会保留选择、分类和排序；找菜过程没有删除入口。</view>
+      </view>
+      <view class="result-tabs">
+        <button class="{{resultTab === 'all' ? 'active' : ''}}" data-tab="all" bindtap="switchResultTab">全部命中（{{resultCounts.all}}）</button>
+        <button class="{{resultTab === 'partial' ? 'active' : ''}}" data-tab="partial" bindtap="switchResultTab">部分命中（{{resultCounts.partial}}）</button>
       </view>
 
-    </view>
+      <block wx:if="{{resultTab === 'all'}}">
+        <view wx:if="{{allHits.length}}">
+          <button class="result-row" wx:for="{{allHits}}" wx:key="id" data-id="{{item.id}}" data-name="{{item.title}}" bindtap="openResultRecipe">
+            <view class="row-main">
+              <text class="result-name">{{item.title}} ›</text>
+              <text class="result-sub">{{item.time ? item.time + ' 分钟 · ' : ''}}全部命中</text>
+              <text class="match-ok">用上：{{item.usedText}}</text>
+            </view>
+          </button>
+        </view>
+        <view wx:else class="ui-empty">
+          <text class="ui-empty-title">暂无全部命中的菜谱</text>
+          <text class="ui-empty-hint">可以查看“部分命中”，或返回增加食材。</text>
+        </view>
+      </block>
+      <block wx:else>
+        <view wx:if="{{partialHits.length}}">
+          <button class="result-row" wx:for="{{partialHits}}" wx:key="id" data-id="{{item.id}}" data-name="{{item.title}}" bindtap="openResultRecipe">
+            <view class="row-main">
+              <text class="result-name">{{item.title}} ›</text>
+              <text class="result-sub">{{item.time ? item.time + ' 分钟 · ' : ''}}用上 {{item.usedCount}} 种，还缺 {{item.missingCount}} 种</text>
+              <text class="match-ok">用上：{{item.usedText}}</text>
+              <text class="match-miss">还缺：{{item.missingText}}</text>
+            </view>
+          </button>
+        </view>
+        <view wx:else class="ui-empty">
+          <text class="ui-empty-title">暂无部分命中的菜谱</text>
+          <text class="ui-empty-hint">返回库存换个食材组合。</text>
+        </view>
+      </block>
+    </scroll-view>
   </view>
 </view>

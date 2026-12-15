@@ -1,91 +1,167 @@
 <!--pages/add-item/index.wxml-->
-<view class="container">
-  <view class="form-group">
-    <view class="form-item">
-      <text class="label">名称</text>
-      <input class="input" placeholder="请输入食材名称" value="{{name}}" bindinput="onNameInput" bindblur="onNameBlur"/>
+<view class="ui-page add-page">
+  <block wx:if="{{mode === 'entry'}}">
+    <view class="entry-head">
+      <text class="ui-page-title">添加食材</text>
+      <text class="ui-muted">选择一种记录方式</text>
     </view>
-    
-    <view class="form-item">
-      <text class="label">数量</text>
-      <input class="input" type="number" placeholder="0" value="{{quantity}}" bindinput="onQuantityInput"/>
+    <view class="method-list">
+      <button class="method-card" data-method="recent" bindtap="onSelectMethod">
+        <text class="method-icon">🕘</text>
+        <view class="method-main">
+          <text class="method-title">最近添加</text>
+          <text class="method-desc">从买过的食材快速再记一次</text>
+        </view>
+        <text class="method-arrow">›</text>
+      </button>
+      <button class="method-card" data-method="manual" bindtap="onSelectMethod">
+        <text class="method-icon">✏️</text>
+        <view class="method-main">
+          <text class="method-title">手动录入</text>
+          <text class="method-desc">逐项填写名称、数量或只记有无</text>
+        </view>
+        <text class="method-arrow">›</text>
+      </button>
+      <button class="method-card" data-method="multi" bindtap="onSelectMethod">
+        <text class="method-icon">📝</text>
+        <view class="method-main">
+          <text class="method-title">多行文本</text>
+          <text class="method-desc">粘贴“鸡蛋6个”“土豆500g”等文本批量解析</text>
+        </view>
+        <text class="method-arrow">›</text>
+      </button>
+      <button class="method-card" data-method="receipt" bindtap="onSelectMethod">
+        <text class="method-icon">🧾</text>
+        <view class="method-main">
+          <text class="method-title">小票识别</text>
+          <text class="method-desc">拍照识别小票内容，失败可转手动复核</text>
+        </view>
+        <text class="method-arrow">›</text>
+      </button>
     </view>
-    
-    <view class="form-item" style="z-index: 20;">
-      <text class="label">单位</text>
-      <view class="dropdown-container">
-        <view class="dropdown-trigger" bindtap="toggleUnitDropdown">
-          <text>{{units[unitIndex]}}</text>
-          <text class="arrow {{isUnitDropdownOpen ? 'up' : 'down'}}">▾</text>
-        </view>
-        
-        <view class="dropdown-list" wx:if="{{isUnitDropdownOpen}}">
-          <view class="dropdown-option {{index === unitIndex ? 'active' : ''}}" 
-                wx:for="{{units}}" 
-                wx:key="*this" 
-                bindtap="selectUnit" 
-                data-index="{{index}}">
-            <text>{{item}}</text>
-            <text wx:if="{{index === unitIndex}}">✓</text>
-          </view>
-        </view>
-      </view>
-      <view class="dropdown-mask" wx:if="{{isUnitDropdownOpen}}" bindtap="closeUnitDropdown"></view>
-    </view>
-    
-    <view class="form-item" style="z-index: 10;">
-      <text class="label">分类</text>
-      <view class="dropdown-container">
-        <view class="dropdown-trigger" bindtap="toggleCategoryDropdown">
-          <text>{{categories[categoryIndex].icon}} {{categories[categoryIndex].name}}</text>
-          <text class="arrow {{isCategoryDropdownOpen ? 'up' : 'down'}}">▾</text>
-        </view>
-        
-        <view class="dropdown-list" wx:if="{{isCategoryDropdownOpen}}">
-          <view class="dropdown-option {{index === categoryIndex ? 'active' : ''}}" 
-                wx:for="{{categories}}" 
-                wx:key="id" 
-                bindtap="selectCategory" 
-                data-index="{{index}}">
-            <text>{{item.icon}} {{item.name}}</text>
-            <text wx:if="{{index === categoryIndex}}">✓</text>
-          </view>
-        </view>
-      </view>
-      <view class="dropdown-mask" wx:if="{{isCategoryDropdownOpen}}" bindtap="closeCategoryDropdown"></view>
-    </view>
+  </block>
 
-    <view class="form-item" style="z-index: 5;">
-      <text class="label">位置</text>
-      <view class="dropdown-container">
-        <view class="dropdown-trigger" bindtap="toggleLocationDropdown">
-          <text>{{locations[locationIndex].name}}</text>
-          <text class="arrow {{isLocationDropdownOpen ? 'up' : 'down'}}">▾</text>
+  <block wx:elif="{{mode === 'recent'}}">
+    <view class="sub-head">
+      <button class="back-to-entry" bindtap="onBackToEntry">‹ 选择其他方式</button>
+      <text class="ui-muted">点击最近食材带入草稿</text>
+    </view>
+    <view wx:if="{{recentItems.length}}">
+      <button class="recent-item" wx:for="{{recentItems}}" wx:key="name" data-name="{{item.name}}" bindtap="onRecentPick">
+        <text class="recent-icon">{{item.icon}}</text>
+        <view class="recent-main">
+          <text class="recent-name">{{item.name}}</text>
+          <text class="ui-muted">{{item.quantityText}}</text>
         </view>
-        
-        <view class="dropdown-list" wx:if="{{isLocationDropdownOpen}}">
-          <view class="dropdown-option {{index === locationIndex ? 'active' : ''}}" 
-                wx:for="{{locations}}" 
-                wx:key="id" 
-                bindtap="selectLocation" 
-                data-index="{{index}}">
-            <text>{{item.name}}</text>
-            <text wx:if="{{index === locationIndex}}">✓</text>
-          </view>
+        <text class="method-arrow">›</text>
+      </button>
+    </view>
+    <view wx:else class="ui-empty">
+      <text class="ui-empty-icon">🕘</text>
+      <text class="ui-empty-title">还没有最近添加记录</text>
+      <text class="ui-empty-hint">可以返回选择手动录入或多行文本。</text>
+    </view>
+  </block>
+
+  <block wx:elif="{{mode === 'multi'}}">
+    <view class="multi-wrap">
+      <button wx:if="{{fromEntry}}" class="back-to-entry" bindtap="onBackToEntry">‹ 选择其他方式</button>
+      <view class="ui-muted">每行一条，例如“鸡蛋6个”“土豆500g”“牛奶”。无法判断的行会标记待确认，可在下一步复核。</view>
+      <textarea class="multi-textarea" placeholder="请输入或粘贴多行食材" value="{{multiText}}" bindinput="onMultiInput" maxlength="-1"/>
+      <button class="btn-save" bindtap="onParseMulti">解析并进入复核</button>
+    </view>
+  </block>
+
+  <block wx:else>
+    <view wx:if="{{fromEntry}}" class="back-line">
+      <button class="back-to-entry" bindtap="onBackToEntry">‹ 选择其他方式</button>
+    </view>
+    <view class="form-group">
+      <view wx:if="{{isRecent}}" class="recent-tip">已从最近添加带入，可修改后再保存</view>
+      <view class="form-item">
+        <text class="label">名称</text>
+        <input class="input" placeholder="请输入食材名称" value="{{name}}" bindinput="onNameInput" bindblur="onNameBlur"/>
+      </view>
+
+      <view class="form-item">
+        <text class="label">数量记录</text>
+        <view class="mode-toggle">
+          <button class="{{quantityMode === 'exact' ? 'active' : ''}}" data-mode="exact" bindtap="setQuantityMode">具体数量</button>
+          <button class="{{quantityMode === 'presence' ? 'active' : ''}}" data-mode="presence" bindtap="setQuantityMode">只记有无</button>
         </view>
       </view>
-      <view class="dropdown-mask" wx:if="{{isLocationDropdownOpen}}" bindtap="closeLocationDropdown"></view>
-    </view>
-    
-    <view class="form-item">
-      <text class="label">过期时间</text>
-      <picker mode="date" value="{{date}}" bindchange="onDateChange">
-        <view class="picker">
-          {{date}}
-        </view>
-      </picker>
-    </view>
-  </view>
 
-  <button class="btn-save" bindtap="onSave">保存</button>
+      <view wx:if="{{quantityMode === 'exact'}}" class="form-item">
+        <text class="label">数量</text>
+        <input class="input" type="digit" placeholder="请输入数量" value="{{quantity}}" bindinput="onQuantityInput"/>
+      </view>
+
+      <view wx:if="{{quantityMode === 'presence'}}" class="form-item">
+        <text class="label">状态</text>
+        <text class="presence-note">有 · 数量未记录（不会默认填 1）</text>
+      </view>
+
+      <view wx:if="{{quantityMode === 'exact'}}" class="form-item" style="z-index: 20;">
+        <text class="label">单位</text>
+        <view class="dropdown-container">
+          <view class="dropdown-trigger" bindtap="toggleUnitDropdown">
+            <text>{{units[unitIndex]}}</text>
+            <text class="arrow {{isUnitDropdownOpen ? 'up' : 'down'}}">▾</text>
+          </view>
+          <view class="dropdown-list" wx:if="{{isUnitDropdownOpen}}">
+            <view class="dropdown-option {{index === unitIndex ? 'active' : ''}}" wx:for="{{units}}" wx:key="*this" bindtap="selectUnit" data-index="{{index}}">
+              <text>{{item}}</text>
+              <text wx:if="{{index === unitIndex}}">✓</text>
+            </view>
+          </view>
+        </view>
+        <view class="dropdown-mask" wx:if="{{isUnitDropdownOpen}}" bindtap="closeUnitDropdown"></view>
+      </view>
+
+      <view class="form-item" style="z-index: 10;">
+        <text class="label">分类</text>
+        <view class="dropdown-container">
+          <view class="dropdown-trigger" bindtap="toggleCategoryDropdown">
+            <text>{{categories[categoryIndex].icon}} {{categories[categoryIndex].name}}</text>
+            <text class="arrow {{isCategoryDropdownOpen ? 'up' : 'down'}}">▾</text>
+          </view>
+          <view class="dropdown-list" wx:if="{{isCategoryDropdownOpen}}">
+            <view class="dropdown-option {{index === categoryIndex ? 'active' : ''}}" wx:for="{{categories}}" wx:key="id" bindtap="selectCategory" data-index="{{index}}">
+              <text>{{item.icon}} {{item.name}}</text>
+              <text wx:if="{{index === categoryIndex}}">✓</text>
+            </view>
+          </view>
+        </view>
+        <view class="dropdown-mask" wx:if="{{isCategoryDropdownOpen}}" bindtap="closeCategoryDropdown"></view>
+      </view>
+
+      <view class="form-item" style="z-index: 5;">
+        <text class="label">位置</text>
+        <view class="dropdown-container">
+          <view class="dropdown-trigger" bindtap="toggleLocationDropdown">
+            <text>{{locations[locationIndex].name}}</text>
+            <text class="arrow {{isLocationDropdownOpen ? 'up' : 'down'}}">▾</text>
+          </view>
+          <view class="dropdown-list" wx:if="{{isLocationDropdownOpen}}">
+            <view class="dropdown-option {{index === locationIndex ? 'active' : ''}}" wx:for="{{locations}}" wx:key="id" bindtap="selectLocation" data-index="{{index}}">
+              <text>{{item.name}}</text>
+              <text wx:if="{{index === locationIndex}}">✓</text>
+            </view>
+          </view>
+        </view>
+        <view class="dropdown-mask" wx:if="{{isLocationDropdownOpen}}" bindtap="closeLocationDropdown"></view>
+      </view>
+
+      <view class="form-item">
+        <text class="label">过期时间</text>
+        <view class="date-wrap">
+          <picker mode="date" value="{{date}}" bindchange="onDateChange">
+            <view class="picker">{{date}}</view>
+          </picker>
+          <text wx:if="{{dateEstimated}}" class="estimate-tag">估算日期，可修改</text>
+        </view>
+      </view>
+    </view>
+    <button class="btn-save" bindtap="onSave">保存</button>
+  </block>
 </view>
