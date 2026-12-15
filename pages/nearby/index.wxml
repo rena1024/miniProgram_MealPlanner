@@ -1,61 +1,354 @@
-<view class="container">
-  <view class="header">
-    <text class="title">今天吃什么，喵～</text>
-    <text class="subtitle">转盘帮你做决定</text>
-    <view class="settings-btn" bindtap="goToSettings">🐾</view>
+<view class="nearby-page">
+  <view class="brand" style="padding-top:{{top}}px;height:{{barHeight}}px">
+    <image src="/assets/home/logo.png" />iChi 饭搭子
+  </view>
+  <view class="row heading">
+    <text>附近吃啥</text>
+    <button class="link heading-link" bindtap="goToSettings" disabled="{{isSpinning}}">设置 ›</button>
   </view>
 
-  <!-- Turntable Area -->
-  <view class="turntable-container">
-    <view class="turntable-wrapper">
-      <!-- The Wheel -->
-      <view class="wheel" style="transform: rotate({{rotation}}deg); transition: transform {{duration}}s cubic-bezier(0.2, 0.8, 0.3, 1);">
-        <view class="sector" 
-              wx:for="{{restaurants}}" 
-              wx:key="id" 
-              style="transform: rotate({{item.angle}}deg); clip-path: {{item.clipPath}};">
-          <view class="sector-inner" style="transform: rotate({{textRotation}}deg);">
-            <text class="sector-text">{{item.name}}</text>
+  <view class="source-tabs" role="tablist" aria-label="候选来源">
+    <button
+      wx:for="{{sourceTabs}}"
+      wx:key="key"
+      class="source-tab {{source === item.key ? 'active' : ''}}"
+      data-source="{{item.key}}"
+      bindtap="switchSource"
+      disabled="{{isSpinning}}"
+      aria-selected="{{source === item.key}}"
+    >
+      <text>{{item.label}}</text>
+      <text class="count-badge">{{item.count}}</text>
+    </button>
+  </view>
+
+  <view class="context-row">
+    <view class="context-main">
+      <view class="context-title">{{contextTitle}}</view>
+      <view class="context-text">{{contextText}}</view>
+    </view>
+    <button
+      wx:if="{{contextAction === 'location'}}"
+      class="link-btn"
+      bindtap="chooseLocation"
+      disabled="{{isSpinning}}"
+    >{{contextActionLabel}}</button>
+    <button
+      wx:elif="{{contextAction === 'edit'}}"
+      class="link-btn"
+      bindtap="openEditSheet"
+      disabled="{{isSpinning}}"
+    >{{contextActionLabel}}</button>
+  </view>
+
+  <view wx:if="{{reusedFromHome}}" class="banner success">
+    <view>{{reusedText}}</view>
+    <view class="banner-actions">
+      <button class="banner-link" bindtap="dismissReusedBanner">知道了</button>
+    </view>
+  </view>
+  <view wx:if="{{locationDenied}}" class="banner error">
+    <view>定位权限被拒绝，当前来源、位置和候选未改变。</view>
+    <view class="banner-actions">
+      <button class="banner-link" bindtap="chooseLocation" disabled="{{isSpinning}}">重试选择位置</button>
+      <button wx:if="{{source !== 'food'}}" class="banner-link" bindtap="useFoodSource" disabled="{{isSpinning}}">改用美食类型</button>
+      <button wx:else class="banner-link" bindtap="dismissDenied">知道了</button>
+    </view>
+  </view>
+  <view wx:if="{{notice}}" class="banner info">
+    <view>{{notice}}</view>
+    <view class="banner-actions">
+      <button class="banner-link" bindtap="dismissNotice">知道了</button>
+    </view>
+  </view>
+
+  <view wx:if="{{layout === 'loading'}}" class="state-card">
+    <view class="spinner"></view>
+    <view class="state-title">正在查询「{{loadingLabel}}」附近门店…</view>
+    <view class="state-hint">等待期间不会显示旧门店伪装成新位置结果。现在可以主动切换来源，晚到的旧响应会被丢弃。</view>
+    <view class="state-actions">
+      <button class="ui-btn ui-btn-small ui-btn-ghost" bindtap="switchSource" data-source="custom">先去「我的候选」看看</button>
+    </view>
+  </view>
+
+  <view wx:elif="{{layout === 'error'}}" class="state-card error-card">
+    <view class="state-icon">!</view>
+    <view class="state-title">附近门店查询失败</view>
+    <view class="state-text">{{errorDetail}}</view>
+    <view class="state-hint">当前没有门店候选，也不会保留旧位置距离或虚构距离。可以重试、换个位置，或明确改用美食类型。</view>
+    <view class="state-actions">
+      <button class="ui-btn ui-btn-primary primary-btn" bindtap="retryNearby" disabled="{{isSpinning}}">重试这个位置</button>
+      <button class="ui-btn ui-btn-small ui-btn-secondary" bindtap="chooseLocation" disabled="{{isSpinning}}">换个位置</button>
+      <button class="ui-btn ui-btn-small ui-btn-ghost" bindtap="useFoodSource" disabled="{{isSpinning}}">改用美食类型</button>
+    </view>
+  </view>
+
+  <view wx:elif="{{layout === 'idle'}}" class="state-card">
+    <view class="state-icon">📍</view>
+    <view class="state-title">选个位置，找找附近门店</view>
+    <view class="state-hint">真实门店会显示地址、可用距离和地图导航。拒绝定位或取消选择都不改变原有候选；也可以先用美食类型。</view>
+    <view class="state-actions row">
+      <button class="ui-btn ui-btn-primary" bindtap="chooseLocation" disabled="{{isSpinning}}">选择位置</button>
+      <button class="ui-btn ui-btn-small ui-btn-ghost" bindtap="useFoodSource" disabled="{{isSpinning}}">先用美食类型</button>
+    </view>
+  </view>
+
+  <view wx:elif="{{layout === 'empty'}}" class="state-card">
+    <view class="state-icon">{{source === 'custom' ? '📝' : source === 'nearby' ? '🍽' : '🍜'}}</view>
+    <view class="state-title">{{emptyTitle}}</view>
+    <view class="state-hint">{{emptyHint}}</view>
+    <view class="state-actions">
+      <block wx:if="{{source === 'nearby'}}">
+        <button class="ui-btn ui-btn-primary primary-btn" bindtap="chooseLocation" disabled="{{isSpinning}}">换个位置</button>
+        <button class="ui-btn ui-btn-small ui-btn-secondary" bindtap="retryNearby" disabled="{{isSpinning}}">重试这个位置</button>
+        <button class="ui-btn ui-btn-small ui-btn-ghost" bindtap="useFoodSource" disabled="{{isSpinning}}">用美食类型</button>
+      </block>
+      <block wx:elif="{{source === 'custom'}}">
+        <button wx:if="{{customExcludedCount > 0}}" class="ui-btn ui-btn-primary primary-btn" bindtap="restoreAllExcluded" disabled="{{isSpinning}}">恢复全部临时排除</button>
+        <button wx:if="{{customExcludedCount > 0}}" class="ui-btn ui-btn-small ui-btn-secondary" bindtap="openEditSheet" disabled="{{isSpinning}}">管理候选</button>
+        <button wx:if="{{customExcludedCount === 0}}" class="ui-btn ui-btn-primary primary-btn" bindtap="openEditSheetWithBlank" disabled="{{isSpinning}}">添加候选</button>
+        <button class="ui-btn ui-btn-small ui-btn-ghost" bindtap="useFoodSource" disabled="{{isSpinning}}">用美食类型</button>
+      </block>
+      <block wx:else>
+        <button class="ui-btn ui-btn-small ui-btn-ghost" bindtap="switchSource" data-source="custom" disabled="{{isSpinning}}">去我的候选</button>
+      </block>
+    </view>
+  </view>
+
+  <view wx:elif="{{layout === 'single' && single}}" class="single-card">
+    <view class="single-kicker">只有 1 个候选</view>
+    <view class="single-head">
+      <view class="cand-title">{{single.name}}</view>
+      <button
+        wx:if="{{single.canFavorite}}"
+        class="fav-icon {{single.favorite ? 'saved' : ''}}"
+        bindtap="toggleStoreFavorite"
+        data-id="{{single.id}}"
+        data-source="{{single.source}}"
+        disabled="{{isSpinning}}"
+        aria-label="{{single.favoriteLabel}}"
+      >{{single.favorite ? '♥' : '♡'}}</button>
+    </view>
+    <view class="cand-meta">
+      <text class="tag {{single.source === 'food' ? 'orange' : ''}}">{{single.source === 'food' ? '随机美食类型' : single.sourceLabel}}</text>
+      <text wx:if="{{single.isStore && single.hasDistance}}" class="distance">{{single.distanceText}}</text>
+      <text wx:elif="{{single.isStore}}" class="muted">距离未知</text>
+      <text wx:if="{{single.source === 'food'}}" class="muted">非真实门店 · 不显示距离</text>
+      <text wx:if="{{single.source === 'custom'}}" class="muted">不显示门店距离</text>
+    </view>
+    <view wx:if="{{single.hasAddress}}" class="cand-address">{{single.address}}</view>
+    <view class="state-hint left">无需旋转转盘，确认后直接给出这一项。</view>
+    <view class="state-actions single-actions">
+      <button class="ui-btn ui-btn-primary primary-btn" bindtap="chooseCandidate" data-id="{{single.id}}" disabled="{{isSpinning}}">确认选它</button>
+    </view>
+  </view>
+
+  <view wx:elif="{{layout === 'two'}}" class="two-wrap">
+    <view class="state-title">两个候选，直接二选一</view>
+    <view class="state-hint">不使用转盘，避免扇区过窄；长店名在卡片内完整换行。</view>
+    <view class="two-list">
+      <view wx:for="{{twoList}}" wx:key="id" class="two-card">
+        <view class="two-headline">
+          <view class="two-title-wrap">
+            <text class="two-num">{{index + 1}}</text>
+            <view class="cand-title">{{item.name}}</view>
           </view>
+          <button
+            wx:if="{{item.canFavorite}}"
+            class="fav-icon {{item.favorite ? 'saved' : ''}}"
+            bindtap="toggleStoreFavorite"
+            data-id="{{item.id}}"
+            data-source="{{item.source}}"
+            disabled="{{isSpinning}}"
+            aria-label="{{item.favoriteLabel}}"
+          >{{item.favorite ? '♥' : '♡'}}</button>
+        </view>
+        <view class="cand-meta">
+          <text class="tag {{item.source === 'food' ? 'orange' : ''}}">{{item.source === 'food' ? '随机美食类型' : item.sourceLabel}}</text>
+          <text wx:if="{{item.isStore && item.hasDistance}}" class="distance">{{item.distanceText}}</text>
+          <text wx:elif="{{item.isStore}}" class="muted">距离未知</text>
+          <text wx:if="{{item.source === 'food'}}" class="muted">非真实门店 · 不显示距离</text>
+          <text wx:if="{{item.source === 'custom'}}" class="muted">不显示门店距离</text>
+        </view>
+        <view wx:if="{{item.hasAddress}}" class="cand-address">{{item.address}}</view>
+        <button class="ui-btn ui-btn-small ui-btn-secondary full-btn" bindtap="chooseCandidate" data-id="{{item.id}}" disabled="{{isSpinning}}">选这个</button>
+      </view>
+    </view>
+  </view>
+
+  <block wx:elif="{{layout === 'multi'}}">
+    <view class="multi-toolbar">
+      <view class="multi-summary">
+        <view class="count-line">{{countLine}}</view>
+        <view class="muted">
+          <text wx:if="{{source === 'nearby'}}">真实门店保留地址、可用距离与导航；列表可查看全部。</text>
+          <text wx:elif="{{source === 'food'}}">随机抽取美食类型，不代表附近商家。</text>
+          <text wx:else>临时排除的候选不进入转盘或列表，可随时恢复。</text>
         </view>
       </view>
-      
-      <!-- The Pointer -->
-      <view class="pointer"></view>
-    </view>
-  </view>
-
-  <!-- Control Area -->
-  <view class="controls">
-    <button class="spin-btn" bindtap="startSpin" disabled="{{isSpinning}}">
-      {{isSpinning ? '抽取中...' : '开始抽取'}}
-    </button>
-    <button class="search-nearby-btn" bindtap="searchNearby">
-      🔍 寻找附近美食
-    </button>
-    <view class="location-info" bindtap="viewLocation">
-      <text>📍 {{locationStatus}}</text>
-    </view>
-    <view class="restaurant-count">
-      <text>找到 {{allRestaurants.length}} 家餐厅（每次显示 {{restaurants.length}} 家）</text>
-    </view>
-    <Button class="reset-btn" wx:if="{{locationStatus !== '默认推荐'}}" bindtap="resetToDefault">
-      🔄 返回默认列表
-    </Button>
-  </view>
-
-  <!-- Result Modal -->
-  <view class="modal-mask" wx:if="{{showResult}}" bindtap="closeResult">
-    <view class="modal-content" catchtap="stopProp">
-      <view class="modal-header">🎉 决定就是你了！</view>
-      <view class="result-info">
-        <text class="result-name">{{selectedRestaurant.name}}</text>
-        <text class="result-type">{{selectedRestaurant.type}}</text>
-        <text class="result-dist">距离 {{selectedRestaurant.distance}}</text>
+      <view class="view-toggle" role="group" aria-label="候选视图">
+        <button class="{{view === 'wheel' ? 'active' : ''}}" bindtap="setView" data-view="wheel" disabled="{{isSpinning}}">转盘</button>
+        <button class="{{view === 'list' ? 'active' : ''}}" bindtap="setView" data-view="list" disabled="{{isSpinning}}">直接列表</button>
       </view>
-      <view class="modal-actions">
-        <button class="modal-btn confirm" bindtap="closeResult">这就去吃</button>
-        <button class="modal-btn retry" bindtap="retrySpin">再抽一次</button>
+    </view>
+
+    <block wx:if="{{view === 'list'}}">
+      <view class="muted list-note">直接列表点「选它」即可确认，不消耗抽取次数；长店名完整换行展示。</view>
+      <view class="direct-list">
+        <view wx:for="{{listRows}}" wx:key="id" class="direct-row">
+          <view class="direct-main">
+            <view class="cand-title">{{item.name}}</view>
+            <view class="cand-meta">
+              <text class="tag {{item.source === 'food' ? 'orange' : ''}}">{{item.source === 'food' ? '随机美食类型' : item.sourceLabel}}</text>
+              <text wx:if="{{item.isStore && item.hasDistance}}" class="distance">{{item.distanceText}}</text>
+              <text wx:elif="{{item.isStore}}" class="muted">距离未知</text>
+              <text wx:if="{{item.source === 'food'}}" class="muted">非真实门店 · 不显示距离</text>
+              <text wx:if="{{item.source === 'custom'}}" class="muted">不显示门店距离</text>
+            </view>
+            <view wx:if="{{item.hasAddress}}" class="cand-address">{{item.address}}</view>
+          </view>
+          <button
+            wx:if="{{item.canFavorite}}"
+            class="fav-icon {{item.favorite ? 'saved' : ''}}"
+            bindtap="toggleStoreFavorite"
+            data-id="{{item.id}}"
+            data-source="{{item.source}}"
+            disabled="{{isSpinning}}"
+            aria-label="{{item.favoriteLabel}}"
+          >{{item.favorite ? '♥' : '♡'}}</button>
+          <button class="ui-btn ui-btn-tiny ui-btn-secondary choose-btn" bindtap="chooseCandidate" data-id="{{item.id}}" disabled="{{isSpinning}}">选它</button>
+        </view>
+      </view>
+    </block>
+
+    <view wx:else class="wheel-panel {{isSpinning ? 'locked' : ''}}">
+      <view class="wheel-wrap">
+        <block wx:if="{{pawIsAll}}">
+          <view class="paw-row" style="height:{{pawRowHeight}}rpx;" aria-hidden="true">
+            <image
+              wx:for="{{pawRow}}"
+              wx:key="key"
+              class="paw-row-item"
+              src="{{item.src}}"
+              mode="aspectFit"
+              style="width:{{item.width}}rpx;height:{{pawRowHeight}}rpx;"
+            />
+          </view>
+        </block>
+        <view wx:else class="paw-pointer" style="width:{{pawWidth}}rpx;height:{{pawHeight}}rpx;" aria-hidden="true">
+          <image class="paw-pointer-img" src="{{pawSrc}}" mode="aspectFit" />
+        </view>
+        <view
+          class="wheel"
+          style="transform: rotate({{rotation}}deg); transition: transform {{duration}}s cubic-bezier(0.2, 0.8, 0.3, 1);"
+        >
+          <view
+            wx:for="{{wheelRestaurants}}"
+            wx:key="id"
+            class="sector"
+            style="transform: rotate({{item.angle}}deg); clip-path: {{item.clipPath}};"
+          >
+            <view class="sector-inner" style="transform: rotate({{textRotation}}deg);">
+              <text class="sector-text">{{item.wheelLabel}}</text>
+            </view>
+          </view>
+        </view>
+        <view class="wheel-hub" aria-hidden="true">
+          <image class="wheel-hub-logo" src="/assets/home/logo.png" mode="aspectFit" />
+        </view>
+      </view>
+      <view wx:if="{{isSpinning}}" class="banner info center-text">
+        抽取中，本轮 {{groupCount}} 个候选已锁定；来源与候选管理暂不可切换。
+      </view>
+      <view wx:else class="refresh-hint">{{refreshHint}}</view>
+      <button class="ui-btn ui-btn-primary full-btn spin-btn" bindtap="startSpin" disabled="{{isSpinning}}">{{spinLabel}}</button>
+      <view wx:if="{{source === 'nearby'}}" class="muted center-text wheel-foot">
+        真实门店结果可查看地址、距离并地图导航；美食类型与我的候选不显示距离。
+      </view>
+    </view>
+  </block>
+
+  <view wx:if="{{showResult && result}}" class="modal-mask" bindtap="closeResult">
+    <view class="sheet-panel result-panel" catchtap="stopProp">
+      <view class="sheet-handle"></view>
+      <view class="result-kicker">{{result.fromRefresh ? '换组后抽出' : '就它啦'}}</view>
+      <view class="result-tags">
+        <text class="tag orange">{{result.sourceLabel}}</text>
+        <text wx:if="{{result.isStore}}" class="tag green">真实门店</text>
+        <text wx:if="{{result.fromRefresh}}" class="tag blue">换组后抽出</text>
+      </view>
+      <view class="result-name">{{result.name}}</view>
+      <block wx:if="{{result.isStore}}">
+        <view class="result-detail">
+          <view>📍 {{result.addressText}}</view>
+          <view>{{result.distanceHint}}</view>
+        </view>
+        <button
+          class="fav-btn {{result.favorite ? 'saved' : ''}}"
+          bindtap="toggleStoreFavorite"
+          data-id="{{result.id}}"
+          data-source="{{result.source}}"
+          aria-pressed="{{result.favorite}}"
+        >{{result.favorite ? '♥ 已收藏门店' : '♡ 收藏门店'}}</button>
+        <view class="muted fav-note">门店收藏按来源与门店 ID 独立保存，不影响菜谱收藏。</view>
+      </block>
+      <view wx:else class="result-note">
+        {{result.source === 'food' ? '这是随机美食类型，不是真实门店，不显示距离或导航。' : '来自「我的候选」，不显示地址、距离或导航。'}}
+      </view>
+      <view class="result-hint">选择或打开地图导航都不会自动记为「吃过」，也不扣库存。</view>
+      <view wx:if="{{result.chosen}}" class="banner success chosen-banner">已选定：{{result.name}}（仅记录本次选择）</view>
+      <block wx:if="{{result.isStore}}">
+        <view class="sheet-actions two">
+          <button class="ui-btn ui-btn-primary" bindtap="navigateResult">地图导航</button>
+          <button class="ui-btn ui-btn-secondary" bindtap="chooseResult" disabled="{{result.chosen}}">{{result.chosen ? '已选定' : '就选这家'}}</button>
+        </view>
+        <button class="link-btn center-link" bindtap="retryFromResult" disabled="{{!result.canRetry}}">{{result.canRetry ? '再抽一次' : '返回候选'}}</button>
+        <button class="link-btn center-link" bindtap="closeResult">关闭，返回候选</button>
+      </block>
+      <block wx:else>
+        <view class="sheet-actions">
+          <button class="ui-btn ui-btn-primary" bindtap="chooseResult" disabled="{{result.chosen}}">{{result.chosen ? '已选定' : '就吃这个'}}</button>
+          <button wx:if="{{result.canRetry}}" class="ui-btn ui-btn-secondary" bindtap="retryFromResult">再抽一次</button>
+        </view>
+        <button class="link-btn center-link" bindtap="closeResult">返回候选</button>
+      </block>
+    </view>
+  </view>
+
+  <view wx:if="{{showEditSheet}}" class="modal-mask" bindtap="cancelEditSheet">
+    <view class="sheet-panel edit-panel" catchtap="stopProp">
+      <view class="sheet-handle"></view>
+      <view class="sheet-head">
+        <view class="sheet-title">编辑我的候选</view>
+        <text class="tag">{{editDraft.length}} 项 · 可用 {{draftAvailable}}</text>
+      </view>
+      <view class="sheet-desc">修改名称并点“完成”后保存到本机设置；临时排除只在本次会话生效，可逐项恢复，不删除设置里的候选。点“取消”或关闭不提交本次草稿。</view>
+      <view class="edit-list">
+        <view wx:for="{{editDraft}}" wx:key="id" class="edit-row {{item.excluded ? 'excluded' : ''}}">
+          <view class="edit-row-main">
+            <input
+              class="text-input"
+              data-id="{{item.id}}"
+              value="{{item.name}}"
+              placeholder="输入店名或选项"
+              maxlength="200"
+              bindinput="onEditInput"
+            />
+            <view class="edit-row-meta">{{item.metaText}}</view>
+          </view>
+          <button
+            class="ui-btn ui-btn-tiny {{item.excluded ? 'ui-btn-secondary' : 'ui-btn-ghost'}} edit-toggle-btn"
+            data-id="{{item.id}}"
+            bindtap="toggleEditExclude"
+          >{{item.excluded ? '恢复' : '临时排除'}}</button>
+        </view>
+        <view wx:if="{{!editDraft.length}}" class="muted center-text">还没有候选，点下方按钮添加。</view>
+      </view>
+      <button class="ui-btn ui-btn-small ui-btn-ghost full-btn add-row-btn" bindtap="addEditCandidate">＋ 添加候选</button>
+      <view wx:if="{{editError}}" class="banner error edit-error">{{editError}}</view>
+      <view class="sheet-actions two">
+        <button class="ui-btn ui-btn-ghost" bindtap="cancelEditSheet">取消</button>
+        <button class="ui-btn ui-btn-primary" bindtap="saveEditSheet">完成</button>
       </view>
     </view>
   </view>

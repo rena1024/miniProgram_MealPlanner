@@ -1,286 +1,1030 @@
 const locationService = require('../../services/location');
+const session = require('../../services/outing-session');
+const storeFavorites = require('../../services/store-favorites');
+const turntableSettings = require('../../services/turntable-settings');
+
+const SOURCE_LABEL = { food: '美食类型', nearby: '附近门店', custom: '我的候选' };
+const MAX_WHEEL = 10;
+const SPIN_DURATION = 3;
+const SPIN_MS = 3000;
+
+function toast(title) {
+    wx.showToast({ title, icon: 'none' });
+}
+
+function isStoreCandidate(candidate) {
+    return !!(candidate && candidate.source === 'nearby' &&
+        typeof candidate.latitude === 'number' && Number.isFinite(candidate.latitude) &&
+        typeof candidate.longitude === 'number' && Number.isFinite(candidate.longitude));
+}
+
+function wheelLabel(name) {
+    const text = String(name || '');
+    return text.length > 7 ? text.slice(0, 6) + '…' : text;
+}
+
+function radiusLabel(radius) {
+    return (Number(radius) / 1000) + 'km';
+}
+
+// 用多段折线近似圆弧，保证每个扇区是完整扇形而不是三角形。
+function buildSectorClipPath(anglePerSector) {
+    const radius = 50.5;
+    const steps = Math.max(8, Math.ceil(anglePerSector / 4));
+    const points = ['50% 50%'];
+    for (let i = 0; i <= steps; i++) {
+        const radians = (anglePerSector * i / steps) * Math.PI / 180;
+        const x = 50 + radius * Math.sin(radians);
+        const y = 50 - radius * Math.cos(radians);
+        points.push(x.toFixed(3) + '% ' + y.toFixed(3) + '%');
+    }
+    return 'polygon(' + points.join(', ') + ')';
+}
 
 Page({
     data: {
-        restaurants: [],
-        allRestaurants: [], // 所有搜索到的餐厅
-        spinCount: 0, // 抽取次数
+        top: 28,
+        barHeight: 34,
+        pawStyle: 'orange',
+        pawSrc: '/assets/home/paws/paw-orange.png',
+        pawWidth: 123,
+        pawHeight: 152,
+        pawIsAll: false,
+        pawRow: [],
+        pawRowHeight: 136,
+        source: 'food',
+        sourceTabs: [],
+        contextTitle: '',
+        contextText: '',
+        contextAction: '',
+        contextActionLabel: '',
+        layout: 'idle',
+        nearbyEmpty: false,
+        emptyTitle: '',
+        emptyHint: '',
+        customExcludedCount: 0,
+        loadingLabel: '',
+        errorMessage: '',
+        errorDetail: '',
+        single: null,
+        twoList: [],
+        totalCount: 0,
+        groupCount: 0,
+        countLine: '',
+        view: 'wheel',
+        wheelRestaurants: [],
+        textRotation: 0,
         rotation: 0,
         duration: 0,
         isSpinning: false,
-        skew: 0,
-        sectorTextRotation: 0,
-        locationStatus: '定位中...',
-        latitude: 0,
-        longitude: 0,
-        radius: 2000,
+        spinLabel: '开始抽取',
+        spinCount: 0,
+        refreshThreshold: 3,
+        canRefresh: false,
+        needsRefresh: false,
+        refreshHint: '',
+        listRows: [],
         showResult: false,
-        selectedRestaurant: null
+        result: null,
+        radiusLabel: '2km',
+        locationDenied: false,
+        reusedFromHome: false,
+        reusedText: '',
+        notice: '',
+        showEditSheet: false,
+        editDraft: [],
+        editError: '',
+        draftAvailable: 0
+    },
+
+    onLoad() {
+        this.ensureUi();
+        const capsule = wx.getMenuButtonBoundingClientRect();
+        if (capsule && capsule.height) this.setData({ top: capsule.top, barHeight: capsule.height });
+    },
+
+    ensureUi() {
+        if (this.ui) return;
+        this.ui = {
+            view: 'wheel',
+            groupStart: 0,
+            spinCount: 0,
+            rotation: 0,
+            duration: 0,
+            isSpinning: false,
+            spinTimer: null,
+            spinToken: 0,
+            lockSnapshot: null,
+            showResult: false,
+            resultCandidate: null,
+            resultSource: '',
+            resultFromRefresh: false,
+            resultChosen: false,
+            showEditSheet: false,
+            editDraft: [],
+            editExcluded: [],
+            editError: '',
+            searching: false,
+            searchingLabel: '',
+            lookup: null,
+            lookupToken: null,
+            lookupPlace: null,
+            locationDenied: false,
+            reusedFromHome: false,
+            notice: '',
+            settings: turntableSettings.normalizeSettings({}),
+            stateKey: ''
+        };
     },
 
     onShow() {
-        this.loadSettings();
+        this.ensureUi();
+        storeFavorites.loadFromStorage();
+        const previousSettings = this.ui.settings;
+        const previousRadius = previousSettings ? previousSettings.radius : null;
+        const previousKey = this.ui.stateKey || '';
+        const { settings, error } = turntableSettings.readSettings();
+        if (error) {
+            console.warn('设置读取失败', error);
+            toast('设置读取失败，已使用默认值');
+        }
+        this.ui.settings = settings;
+        session.setRadius(settings.radius);
+        session.setCustomItems(settings.customListItems);
+        if (!session.getSource()) {
+            session.setSource(settings.customListMode ? 'custom' : 'food');
+        }
+        session.ensureFoodCandidates(locationService.foodTypes());
+        const newKey = this.computeStateKey();
+        if (previousKey && previousKey !== newKey) {
+            this.resetTransient();
+        }
+        if (session.consumeReusedFromHome()) {
+            this.ui.reusedFromHome = true;
+        }
+        const nearby = session.getNearby();
+        const radiusChanged = previousRadius != null && previousRadius !== settings.radius;
+        if (radiusChanged && session.getSource() === 'nearby' &&
+            nearby.status === 'ready' && nearby.location && !this.ui.searching && !this.ui.isSpinning) {
+            this.startNearbyLookup(nearby.location);
+            return;
+        }
+        this.renderView();
     },
 
-    loadSettings() {
-        const settings = wx.getStorageSync('turntableSettings') || {};
-        const oldRadius = this.data.radius;
-        const oldCustomMode = this.data.customListMode;
+    onHide() {
+        if (!this.ui) return;
+        this.cancelSpin(false);
+        this.cancelPendingLookup(false);
+        this.renderView();
+    },
 
-        this.setData({
-            radius: settings.radius || 2000,
-            refreshThreshold: settings.refreshThreshold || 3,
-            customListMode: settings.customListMode || false,
-            customListText: settings.customListText || ''
+    onUnload() {
+        if (!this.ui) return;
+        this.cancelSpinTimerOnly();
+        if (this.ui.lookupToken) session.cancelRequest(this.ui.lookupToken);
+        this.ui.lookup = null;
+        this.ui.lookupToken = null;
+        this.ui.searching = false;
+        this.ui.isSpinning = false;
+    },
+
+    computeStateKey() {
+        const source = session.getSource();
+        const nearby = session.getNearby();
+        const food = session.getFoodCandidates();
+        const custom = session.getCustomItems();
+        return JSON.stringify({
+            source,
+            food: food.map(item => item.id + ':' + item.name),
+            nearby: {
+                status: nearby.status,
+                location: nearby.location ? [nearby.location.label, nearby.location.latitude, nearby.location.longitude] : null,
+                candidates: nearby.candidates.map(item => [item.id, item.name, item.distance || ''])
+            },
+            custom: custom.map(item => [item.id, item.name]),
+            excluded: session.getCustomExcluded()
         });
+    },
 
-        // If custom list mode is on, use custom items
-        if (this.data.customListMode) {
-            if (settings.customItems && settings.customItems.length > 0) {
-                const customRestaurants = settings.customItems.map((item, index) => ({
-                    id: `custom_${index}`,
-                    name: item,
-                    type: '自定义',
-                    distance: '-'
-                }));
+    cancelSpinTimerOnly() {
+        if (!this.ui) return;
+        if (this.ui.spinTimer) clearTimeout(this.ui.spinTimer);
+        this.ui.spinTimer = null;
+        this.ui.spinToken += 1;
+        this.ui.lockSnapshot = null;
+    },
 
-                // Check if custom items have changed by comparing with current restaurants
-                const itemsChanged = !this.data.allRestaurants ||
-                    this.data.allRestaurants.length !== customRestaurants.length ||
-                    this.data.allRestaurants.some((r, i) => r.name !== customRestaurants[i].name);
+    resetTransient() {
+        if (!this.ui) return;
+        this.cancelSpinTimerOnly();
+        this.cancelPendingLookup(false);
+        this.ui.view = 'wheel';
+        this.ui.groupStart = 0;
+        this.ui.spinCount = 0;
+        this.ui.rotation = 0;
+        this.ui.duration = 0;
+        this.ui.isSpinning = false;
+        this.ui.showResult = false;
+        this.ui.resultCandidate = null;
+        this.ui.resultSource = '';
+        this.ui.resultFromRefresh = false;
+        this.ui.resultChosen = false;
+        this.ui.showEditSheet = false;
+        this.ui.editDraft = [];
+        this.ui.editExcluded = [];
+        this.ui.editError = '';
+        this.ui.locationDenied = false;
+        this.ui.reusedFromHome = false;
+        this.ui.notice = '';
+    },
 
-                // Reset state when switching to custom mode or when items change
-                this.setData({
-                    allRestaurants: customRestaurants,
-                    locationStatus: '自定义列表',
-                    rotation: 0,
-                    spinCount: 0,
-                    showResult: false
-                });
+    cancelSpin(render) {
+        if (!this.ui) return;
+        this.cancelSpinTimerOnly();
+        if (this.ui.isSpinning) {
+            this.ui.isSpinning = false;
+            this.ui.duration = 0;
+        }
+        if (render) this.renderView();
+    },
 
-                // Always reinitialize wheel to ensure it shows current items
-                this.initWheel(customRestaurants);
+    cancelPendingLookup(render) {
+        if (!this.ui) return;
+        if (this.ui.lookupToken) session.cancelRequest(this.ui.lookupToken);
+        this.ui.lookup = null;
+        this.ui.lookupToken = null;
+        this.ui.lookupPlace = null;
+        if (this.ui.searching) {
+            this.ui.searching = false;
+            this.ui.searchingLabel = '';
+        }
+        if (render) this.renderView();
+    },
+
+    getActiveList() {
+        const source = session.getSource();
+        if (source === 'nearby' && (this.ui.searching || session.getNearby().status !== 'ready')) return [];
+        return session.getActiveCandidates(source);
+    },
+
+    getGroup(list) {
+        if (!Array.isArray(list) || !list.length) return [];
+        if (list.length <= MAX_WHEEL) return list.slice();
+        const start = ((this.ui.groupStart || 0) % list.length + list.length) % list.length;
+        const group = [];
+        for (let i = 0; i < MAX_WHEEL; i++) group.push(list[(start + i) % list.length]);
+        return group;
+    },
+
+    decorateCandidate(candidate) {
+        const source = candidate.source || '';
+        const name = candidate.name || candidate.title || '';
+        const real = isStoreCandidate(candidate);
+        const favorite = real && storeFavorites.isFavorite(candidate);
+        const distance = real && candidate.distance ? candidate.distance : '';
+        const address = real && candidate.address ? candidate.address : '';
+        return {
+            id: candidate.id || '',
+            source,
+            name,
+            type: candidate.type || '',
+            sourceLabel: SOURCE_LABEL[source] || '',
+            isStore: real,
+            canFavorite: real,
+            favorite,
+            favoriteLabel: favorite ? '已收藏门店' : '收藏门店',
+            hasDistance: !!distance,
+            distance,
+            distanceText: distance ? '约 ' + distance : '',
+            distanceHint: distance ? '可用距离：约 ' + distance : '未返回可用距离',
+            hasAddress: !!address,
+            address,
+            addressText: address || '地址未提供',
+            latitude: real ? candidate.latitude : null,
+            longitude: real ? candidate.longitude : null,
+            wheelLabel: wheelLabel(name)
+        };
+    },
+
+    renderView() {
+        this.ensureUi();
+        const source = session.getSource() || 'food';
+        const nearby = session.getNearby();
+        const settings = this.ui.settings || turntableSettings.normalizeSettings({});
+        const excluded = session.getCustomExcluded();
+        const customTotal = session.getCustomItems().length;
+        const customActive = session.getActiveCandidates('custom');
+        const foodCandidates = session.getFoodCandidates();
+
+        let nearbyCount = '—';
+        if (this.ui.searching) nearbyCount = '…';
+        else if (nearby.status === 'ready') nearbyCount = nearby.candidates.length;
+        else if (nearby.status === 'error') nearbyCount = 0;
+
+        const sourceTabs = ['food', 'nearby', 'custom'].map(key => ({
+            key,
+            label: SOURCE_LABEL[key],
+            count: key === 'food' ? foodCandidates.length : key === 'nearby' ? nearbyCount : customActive.length
+        }));
+
+        let contextTitle = '';
+        let contextText = '';
+        let contextAction = '';
+        let contextActionLabel = '';
+        if (source === 'food') {
+            contextTitle = '随机美食类型';
+            contextText = '不按位置查询，也不代表附近商家；不显示地址或距离。';
+            contextAction = 'location';
+            contextActionLabel = '选位置找门店';
+        } else if (source === 'nearby') {
+            if (this.ui.searching) {
+                contextTitle = '正在查询「' + this.ui.searchingLabel + '」';
+                contextText = '半径 ' + radiusLabel(settings.radius) + ' · 查询期间可主动切换来源，旧响应不会覆盖新来源。';
+            } else if (nearby.status === 'error') {
+                contextTitle = nearby.location ? nearby.location.label : '附近门店';
+                contextText = nearby.location
+                    ? '半径 ' + radiusLabel(settings.radius) + ' · 查询失败，当前没有可用门店'
+                    : '尚未选择位置';
+                contextAction = 'location';
+                contextActionLabel = '换位置';
+            } else if (nearby.status === 'ready' && nearby.location) {
+                contextTitle = nearby.location.label + ' · ' + radiusLabel(settings.radius) + ' 内';
+                contextText = '真实门店结果会显示地址与查询返回的可用距离；不返回距离时不显示。';
+                contextAction = 'location';
+                contextActionLabel = '换位置';
             } else {
-                // Fallback if empty
-                this.setData({
-                    locationStatus: '自定义列表(空)',
-                    rotation: 0,
-                    spinCount: 0,
-                    showResult: false
-                });
-                this.initWheel([{ name: '请添加选项', id: 'empty' }]);
+                contextTitle = '尚未选择位置';
+                contextText = '选个位置查找真实门店，或先用美食类型决定；不选位置不会显示虚构门店。';
+                contextAction = 'location';
+                contextActionLabel = '选择位置';
             }
         } else {
-            // If switched back from custom mode or radius changed, refresh location search
-            if (oldCustomMode || oldRadius !== this.data.radius) {
-                // Reset state when switching modes
-                this.setData({
-                    rotation: 0,
-                    spinCount: 0,
-                    showResult: false
-                });
+            contextTitle = '我的候选';
+            contextText = '共 ' + customTotal + ' 项 · 可用 ' + customActive.length + ' 项' +
+                (excluded.length ? ' · 已临时排除 ' + excluded.length + ' 项' : '') + '；不显示门店距离。';
+            contextAction = 'edit';
+            contextActionLabel = '编辑候选';
+        }
 
-                // Always load restaurants when switching from custom mode
-                if (this.data.latitude && this.data.longitude) {
-                    // If we have location, search nearby using EXISTING coordinates
-                    locationService.searchNearbyRestaurants(this.data.latitude, this.data.longitude, this.data.radius)
-                        .then(result => {
-                            const restaurants = result.list || [];
-                            this.setData({ allRestaurants: restaurants });
-                            const displayRestaurants = restaurants.slice(0, 10);
-                            this.initWheel(displayRestaurants);
-                        });
+        let layout = 'multi';
+        let nearbyEmpty = false;
+        let emptyTitle = '';
+        let emptyHint = '';
+        let single = null;
+        let twoList = [];
+        let listRows = [];
+        let wheelRestaurants = [];
+        let textRotation = 0;
+        let totalCount = 0;
+        let groupCount = 0;
+        let countLine = '';
+        let canRefresh = false;
+        let needsRefresh = false;
+        let refreshHint = '';
+
+        const nearbyBlocked = source === 'nearby' && (this.ui.searching || nearby.status === 'error' ||
+            (nearby.status === 'idle' && !nearby.location));
+        if (source === 'nearby' && this.ui.searching) {
+            layout = 'loading';
+        } else if (source === 'nearby' && nearby.status === 'error') {
+            layout = 'error';
+        } else if (source === 'nearby' && nearby.status === 'idle' && !nearby.location) {
+            layout = 'idle';
+        } else {
+            const active = source === 'nearby' ? (nearby.status === 'ready' ? nearby.candidates : [])
+                : source === 'custom' ? customActive : foodCandidates;
+            totalCount = active.length;
+            if (!active.length) {
+                layout = 'empty';
+                if (source === 'nearby') {
+                    nearbyEmpty = true;
+                    emptyTitle = '附近没有找到门店';
+                    emptyHint = (nearby.message || '周围未找到餐厅，请换个位置') + '；这里不会显示虚构门店或距离。';
+                } else if (source === 'custom') {
+                    emptyTitle = customTotal === 0 ? '我的候选还是空的' : '候选都已被临时排除';
+                    emptyHint = customTotal === 0
+                        ? '添加常吃的店或选项后再抽取；也可以先用美食类型。'
+                        : '共 ' + customTotal + ' 项，已临时排除 ' + excluded.length + ' 项；恢复后即可抽取，不会删除设置里的候选。';
                 } else {
-                    // Otherwise load mock data
-                    this.loadMockData();
+                    emptyTitle = '暂时没有可抽取的美食类型';
+                    emptyHint = '请检查本地配置后重试，或切换到我的候选。';
                 }
-            } else if (!this.data.restaurants || this.data.restaurants.length === 0) {
-                // If no restaurants loaded yet, load mock data
-                this.loadMockData();
+            } else if (active.length === 1) {
+                layout = 'single';
+                single = this.decorateCandidate(active[0]);
+            } else if (active.length === 2) {
+                layout = 'two';
+                twoList = active.map(candidate => this.decorateCandidate(candidate));
+            } else {
+                layout = 'multi';
+                listRows = active.map(candidate => this.decorateCandidate(candidate));
+                const group = this.getGroup(active);
+                groupCount = group.length;
+                const anglePerSector = 360 / group.length;
+                const clipPath = buildSectorClipPath(anglePerSector);
+                wheelRestaurants = group.map((candidate, index) => ({
+                    ...this.decorateCandidate(candidate),
+                    angle: index * anglePerSector,
+                    clipPath
+                }));
+                textRotation = anglePerSector / 2;
+                countLine = active.length > MAX_WHEEL
+                    ? '共 ' + active.length + ' 个候选 · 本轮转盘显示 ' + group.length + ' 个'
+                    : '共 ' + active.length + ' 个候选';
+                canRefresh = active.length > MAX_WHEEL;
+                const threshold = Number(settings.refreshThreshold) || 3;
+                needsRefresh = canRefresh && this.ui.spinCount >= threshold;
+                if (canRefresh) {
+                    refreshHint = needsRefresh
+                        ? '已抽 ' + this.ui.spinCount + '/' + threshold + ' 次 · 下次点击将换组并直接抽取'
+                        : '本组已抽 ' + this.ui.spinCount + '/' + threshold + ' 次 · 达到后下次点击换组并抽取';
+                } else {
+                    refreshHint = '共 ' + active.length + ' 个候选，已全部展示在本轮转盘中';
+                }
             }
         }
+
+        let result = null;
+        if (this.ui.showResult && this.ui.resultCandidate) {
+            const decorated = this.decorateCandidate(this.ui.resultCandidate);
+            const resultSource = this.ui.resultSource || decorated.source || source;
+            const resultActive = session.getActiveCandidates(resultSource);
+            result = {
+                ...decorated,
+                source: resultSource,
+                sourceLabel: SOURCE_LABEL[resultSource] || decorated.sourceLabel,
+                fromRefresh: this.ui.resultFromRefresh,
+                chosen: this.ui.resultChosen,
+                canRetry: resultActive.length > 2
+            };
+        }
+
+        const editDraft = this.ui.editDraft.map(item => {
+            const excludedItem = this.ui.editExcluded.includes(item.id);
+            return {
+                ...item,
+                excluded: excludedItem,
+                metaText: excludedItem ? '已临时排除，不进入转盘和列表（仅本次会话）' : '可被抽取 · 固定 ID ' + item.id
+            };
+        });
+
+        let spinLabel = '开始抽取';
+        if (this.ui.isSpinning) spinLabel = '抽取中…候选已锁定';
+        else if (needsRefresh) spinLabel = '换组并抽取';
+
+        let reusedText = '';
+        if (this.ui.reusedFromHome) {
+            const locationText = source === 'nearby' && nearby.location && !this.ui.searching
+                ? ' · ' + nearby.location.label : '';
+            reusedText = '已沿用首页的「' + SOURCE_LABEL[source] + locationText + '」，' +
+                (nearbyBlocked && !this.ui.searching ? '候选保持原状态' : totalCount + ' 个候选') + '未重新查询。';
+        }
+
+        const paw = turntableSettings.getPawStyle(settings.pawStyle);
+        const pawIsAll = paw.key === 'all';
+        const pawRowHeight = 136;
+        const pawRow = pawIsAll
+            ? turntableSettings.getPawRowStyles().map(item => ({
+                ...item,
+                width: Math.round(item.width * pawRowHeight / item.height)
+            }))
+            : [];
+        this.ui.stateKey = this.computeStateKey();
+        this.setData({
+            pawStyle: paw.key,
+            pawSrc: paw.src || '/assets/home/paws/paw-orange.png',
+            pawWidth: paw.width,
+            pawHeight: paw.height,
+            pawIsAll,
+            pawRow,
+            pawRowHeight,
+            source,
+            sourceTabs,
+            contextTitle,
+            contextText,
+            contextAction,
+            contextActionLabel,
+            layout,
+            nearbyEmpty,
+            emptyTitle,
+            emptyHint,
+            customExcludedCount: excluded.length,
+            loadingLabel: this.ui.searching ? this.ui.searchingLabel : '',
+            errorMessage: nearby.error || '',
+            errorDetail: (nearby.error || '') + (contextTitle && contextTitle !== '附近门店' ? ' · ' + contextTitle : ''),
+            single,
+            twoList,
+            totalCount,
+            groupCount,
+            countLine,
+            view: this.ui.view,
+            wheelRestaurants,
+            textRotation,
+            rotation: this.ui.rotation,
+            duration: this.ui.duration,
+            isSpinning: this.ui.isSpinning,
+            spinLabel,
+            spinCount: this.ui.spinCount,
+            refreshThreshold: Number(settings.refreshThreshold) || 3,
+            canRefresh,
+            needsRefresh,
+            refreshHint,
+            listRows,
+            showResult: this.ui.showResult,
+            result,
+            radiusLabel: radiusLabel(settings.radius),
+            locationDenied: this.ui.locationDenied,
+            reusedFromHome: this.ui.reusedFromHome,
+            reusedText,
+            notice: this.ui.notice,
+            showEditSheet: this.ui.showEditSheet,
+            editDraft,
+            editError: this.ui.editError,
+            draftAvailable: editDraft.filter(item => !item.excluded).length
+        });
     },
 
     goToSettings() {
-        wx.navigateTo({
-            url: '/pages/settings/index'
-        });
+        if (this.ui && this.ui.isSpinning) {
+            toast('抽取中，本轮候选已锁定');
+            return;
+        }
+        wx.navigateTo({ url: '/pages/settings/index' });
     },
 
-    loadMockData() {
-        locationService.getMockData().then(restaurants => {
-            if (this.data.customListMode) return; // Skip if custom mode
-            this.setData({
-                allRestaurants: restaurants,
-                locationStatus: '默认推荐'
-            });
-            const displayRestaurants = restaurants.slice(0, 10);
-            this.initWheel(displayRestaurants);
-        });
+    changeSource(key) {
+        this.ensureUi();
+        if (this.ui.isSpinning) {
+            toast('抽取中，本轮候选已锁定');
+            return;
+        }
+        if (!SOURCE_LABEL[key] || key === session.getSource()) return;
+        this.cancelPendingLookup(false);
+        session.setSource(key);
+        if (key === 'food') session.ensureFoodCandidates(locationService.foodTypes());
+        this.resetTransient();
+        this.renderView();
     },
 
-    searchNearby() {
-        // 直接打开地图让用户选择位置
-        this.viewLocation();
+    switchSource(e) {
+        const key = e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.source;
+        this.changeSource(key);
     },
 
-    // Deprecated: Auto-location is disabled due to platform restrictions
-    initLocation() {
-        // Keep for reference or future use if permissions allowed
+    useFoodSource() {
+        this.ensureUi();
+        if (session.getSource() === 'food') {
+            this.ui.locationDenied = false;
+            this.renderView();
+            return;
+        }
+        this.changeSource('food');
     },
 
-    viewLocation() {
-        if (this.data.customListMode) return;
+    dismissDenied() {
+        this.ensureUi();
+        this.ui.locationDenied = false;
+        this.renderView();
+    },
 
-        const { latitude, longitude } = this.data;
+    dismissNotice() {
+        this.ensureUi();
+        this.ui.notice = '';
+        this.renderView();
+    },
+
+    dismissReusedBanner() {
+        this.ensureUi();
+        this.ui.reusedFromHome = false;
+        this.renderView();
+    },
+
+    chooseLocation() {
+        this.ensureUi();
+        if (this.ui.isSpinning) {
+            toast('抽取中，本轮候选已锁定');
+            return;
+        }
+        const nearby = session.getNearby();
+        const location = nearby.location;
         wx.chooseLocation({
-            latitude: latitude || undefined,
-            longitude: longitude || undefined,
-            success: (res) => {
-                this.setData({
+            latitude: location && location.latitude ? location.latitude : undefined,
+            longitude: location && location.longitude ? location.longitude : undefined,
+            success: res => {
+                this.startNearbyLookup({
+                    label: res.name || res.address || '已选位置',
                     latitude: res.latitude,
-                    longitude: res.longitude,
-                    locationStatus: res.name || res.address || '已选位置'
+                    longitude: res.longitude
                 });
-
-                // Refresh restaurants based on new location
-                locationService.searchNearbyRestaurants(res.latitude, res.longitude, this.data.radius)
-                    .then(result => {
-                        const restaurants = result.list || [];
-                        this.setData({ allRestaurants: restaurants, spinCount: 0 });
-                        const displayRestaurants = restaurants.slice(0, 10);
-                        this.initWheel(displayRestaurants);
-                    });
             },
-            fail: (err) => {
-                // If chooseLocation fails (e.g. cancel), do nothing or show toast
+            fail: err => {
+                if (/cancel/.test((err && err.errMsg) || '')) return;
+                this.ui.locationDenied = true;
+                wx.showToast({ title: '无法选择位置，请检查定位权限', icon: 'none' });
+                this.renderView();
             }
         });
     },
 
-    initWheel(restaurants) {
-        const count = restaurants.length;
-        const anglePerSector = 360 / count;
+    startNearbyLookup(place) {
+        this.ensureUi();
+        if (this.ui.isSpinning) {
+            toast('抽取中，本轮候选已锁定');
+            return Promise.resolve(false);
+        }
+        this.cancelPendingLookup(false);
+        const token = session.beginRequest('nearby', place);
+        const lookup = {};
+        this.ui.lookup = lookup;
+        this.ui.lookupToken = token;
+        this.ui.lookupPlace = place;
+        this.ui.searching = true;
+        this.ui.searchingLabel = place.label;
+        this.ui.locationDenied = false;
+        this.ui.reusedFromHome = false;
+        this.ui.notice = '';
+        this.ui.showResult = false;
+        this.ui.resultCandidate = null;
+        this.ui.resultSource = '';
+        this.ui.resultFromRefresh = false;
+        this.ui.resultChosen = false;
+        this.ui.groupStart = 0;
+        this.ui.spinCount = 0;
+        this.ui.view = 'wheel';
+        session.setSource('nearby');
+        this.renderView();
 
-        // 计算clip-path: 从圆心出发，画一个扇形
-        // 需要计算扇形终点的坐标
-        const angleRad = (anglePerSector * Math.PI) / 180;
-        const endX = 50 + 50 * Math.sin(angleRad);
-        const endY = 50 - 50 * Math.cos(angleRad);
-
-        const clipPath = `polygon(50% 50%, 50% 0%, ${endX}% ${endY}%)`;
-
-        // 文字旋转角度：扇形角度的一半，使文字指向圆心
-        const textRotation = anglePerSector / 2;
-
-        const restaurantsWithAngle = restaurants.map((r, i) => ({
-            ...r,
-            angle: i * anglePerSector,
-            clipPath: clipPath
-        }));
-
-        this.setData({
-            restaurants: restaurantsWithAngle,
-            textRotation: textRotation
+        const radius = session.getRadius() || 2000;
+        let pending;
+        try {
+            pending = locationService.searchNearbyRestaurants(place.latitude, place.longitude, radius);
+        } catch (err) {
+            pending = Promise.reject(err);
+        }
+        return Promise.resolve(pending).then(result => {
+            if (this.ui.lookup !== lookup || !session.isCurrentRequest(token)) return false;
+            this.ui.lookup = null;
+            this.ui.lookupToken = null;
+            this.ui.lookupPlace = null;
+            this.ui.searching = false;
+            this.ui.searchingLabel = '';
+            const normalized = result && typeof result === 'object' ? result : {};
+            const list = Array.isArray(normalized.list) ? normalized.list : [];
+            if (normalized.reason === 'error' || !Array.isArray(normalized.list)) {
+                session.applyNearbyFailure(token, place, normalized.message || '网络异常，请重试');
+            } else {
+                session.applyNearbySuccess(token, place, list);
+            }
+            this.resetTransient();
+            this.renderView();
+            return true;
+        }).catch(err => {
+            if (this.ui.lookup !== lookup || !session.isCurrentRequest(token)) return false;
+            this.ui.lookup = null;
+            this.ui.lookupToken = null;
+            this.ui.lookupPlace = null;
+            this.ui.searching = false;
+            this.ui.searchingLabel = '';
+            console.warn('附近门店查询异常', err && (err.errMsg || err.message));
+            session.applyNearbyFailure(token, place, '网络异常，请重试');
+            this.resetTransient();
+            this.renderView();
+            return true;
         });
+    },
+
+    retryNearby() {
+        this.ensureUi();
+        if (this.ui.isSpinning) return;
+        const location = session.getNearby().location;
+        if (!location) {
+            this.chooseLocation();
+            return;
+        }
+        return this.startNearbyLookup(location);
+    },
+
+    setView(e) {
+        this.ensureUi();
+        if (this.ui.isSpinning) {
+            toast('抽取中，本轮候选已锁定');
+            return;
+        }
+        const view = e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.view;
+        if (view !== 'wheel' && view !== 'list') return;
+        this.ui.view = view;
+        this.renderView();
     },
 
     startSpin() {
-        if (this.data.isSpinning || this.data.restaurants.length === 0) return;
+        this.ensureUi();
+        if (this.ui.isSpinning) return;
+        const source = session.getSource();
+        if (!source) return;
+        if (source === 'nearby' && (this.ui.searching || session.getNearby().status !== 'ready')) return;
+        const list = this.getActiveList();
+        if (list.length <= 2) return;
 
-        // 增加抽取次数
-        const newSpinCount = this.data.spinCount + 1;
-        const threshold = this.data.refreshThreshold || 3;
-
-        // 如果抽取次数超过阈值，从所有餐厅中随机更换 (Only in nearby mode)
-        if (!this.data.customListMode && newSpinCount > threshold && this.data.allRestaurants.length > 10) {
-            const shuffled = [...this.data.allRestaurants].sort(() => Math.random() - 0.5);
-            const newDisplay = shuffled.slice(0, 10);
-
-            // 先更新餐厅列表，重置计数
-            this.initWheel(newDisplay);
-            this.setData({ spinCount: 0 });
-
-            wx.showToast({
-                title: '已更新餐厅列表',
-                icon: 'success',
-                duration: 1500
-            });
-            return; // 不继续执行抽取，等待用户下次点击
+        const settings = this.ui.settings || turntableSettings.normalizeSettings({});
+        const threshold = Number(settings.refreshThreshold) || 3;
+        const beforeGroup = this.getGroup(list).map(item => item.id);
+        let refreshed = false;
+        if (list.length > MAX_WHEEL && this.ui.spinCount >= threshold) {
+            this.ui.groupStart = (this.ui.groupStart + MAX_WHEEL) % list.length;
+            this.ui.spinCount = 0;
+            refreshed = true;
+            this.ui.notice = '已达到刷新次数，已换组并直接开始抽取';
+        } else {
+            this.ui.notice = '';
         }
-
-        // 更新抽取次数并开始旋转
-        this.setData({ spinCount: newSpinCount, isSpinning: true });
-
-        const count = this.data.restaurants.length;
-        const randomIndex = Math.floor(Math.random() * count);
+        const group = this.getGroup(list);
+        const lockedGroup = group.slice();
+        const afterGroup = lockedGroup.map(item => item.id);
+        const randomIndex = Math.floor(Math.random() * lockedGroup.length);
+        const selected = lockedGroup[randomIndex];
+        const count = lockedGroup.length;
         const anglePerSector = 360 / count;
-
-        // 计算扇形中心角度
-        // 扇形i的范围是 [i*angle, (i+1)*angle]
-        // 中心是 i*angle + angle/2
         const sectorCenterAngle = randomIndex * anglePerSector + anglePerSector / 2;
-
-        // 计算目标视觉角度：我们需要转盘最终停在 -sectorCenterAngle (mod 360) 的位置
-        // 这样扇形中心才会对准正上方(0度)
-        // 目标角度在 0-360 范围内应该是：(360 - sectorCenterAngle) % 360
         const targetVisualAngle = (360 - sectorCenterAngle) % 360;
-
-        // 当前角度
-        const currentRotation = this.data.rotation;
-        const currentVisualAngle = currentRotation % 360;
-
-        // 计算需要旋转的差值
+        const currentRotation = this.ui.rotation || 0;
+        const currentVisualAngle = ((currentRotation % 360) + 360) % 360;
         let diff = targetVisualAngle - currentVisualAngle;
-        // 确保差值是正数，保证顺时针旋转
-        if (diff < 0) {
-            diff += 360;
+        if (diff < 0) diff += 360;
+        const finalRotation = currentRotation + 360 * 5 + diff;
+
+        this.cancelSpinTimerOnly();
+        const token = this.ui.spinToken;
+        this.ui.isSpinning = true;
+        this.ui.spinCount = refreshed ? 1 : this.ui.spinCount + 1;
+        this.ui.rotation = finalRotation;
+        this.ui.duration = SPIN_DURATION;
+        this.ui.lockSnapshot = {
+            token,
+            source,
+            groupIds: afterGroup,
+            selectedId: selected.id,
+            selected,
+            refreshed,
+            groupChanged: refreshed && afterGroup.some(id => !beforeGroup.includes(id))
+        };
+        this.ui.showResult = false;
+        this.ui.resultCandidate = null;
+        this.ui.resultSource = '';
+        this.ui.resultFromRefresh = false;
+        this.ui.resultChosen = false;
+        this.renderView();
+
+        this.ui.spinTimer = setTimeout(() => this.finishSpin(token), SPIN_MS);
+    },
+
+    finishSpin(token) {
+        this.ensureUi();
+        const lock = this.ui.lockSnapshot;
+        if (!lock || lock.token !== token) return;
+        this.ui.spinTimer = null;
+        this.ui.isSpinning = false;
+        this.ui.duration = 0;
+        const source = session.getSource();
+        if (source !== lock.source) {
+            this.ui.lockSnapshot = null;
+            this.renderView();
+            return;
         }
+        const active = this.getActiveList();
+        const selected = active.find(item => item.id === lock.selectedId && lock.groupIds.includes(item.id));
+        this.ui.lockSnapshot = null;
+        if (!selected) {
+            this.renderView();
+            return;
+        }
+        this.ui.resultCandidate = selected;
+        this.ui.resultSource = lock.source;
+        this.ui.resultFromRefresh = !!lock.refreshed;
+        this.ui.resultChosen = false;
+        this.ui.showResult = true;
+        this.renderView();
+    },
 
-        // 加上额外的整圈旋转 (5圈)
-        const extraSpins = 5;
-        const totalRotationToAdd = 360 * extraSpins + diff;
-
-        const finalRotation = currentRotation + totalRotationToAdd;
-
-        this.setData({
-            duration: 3,
-            rotation: finalRotation
-        });
-
-        setTimeout(() => {
-            this.setData({
-                isSpinning: false,
-                selectedRestaurant: this.data.restaurants[randomIndex],
-                showResult: true
-            });
-        }, 3000);
+    chooseCandidate(e) {
+        this.ensureUi();
+        if (this.ui.isSpinning) {
+            toast('抽取中，本轮候选已锁定');
+            return;
+        }
+        const id = e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.id;
+        const candidate = this.getActiveList().find(item => item.id === id);
+        if (!candidate) return;
+        this.ui.resultCandidate = candidate;
+        this.ui.resultSource = session.getSource();
+        this.ui.resultFromRefresh = false;
+        this.ui.resultChosen = false;
+        this.ui.showResult = true;
+        this.ui.notice = '';
+        this.renderView();
     },
 
     closeResult() {
-        this.setData({ showResult: false });
+        this.ensureUi();
+        this.ui.showResult = false;
+        this.ui.resultCandidate = null;
+        this.ui.resultSource = '';
+        this.ui.resultFromRefresh = false;
+        this.ui.resultChosen = false;
+        this.ui.notice = '';
+        this.renderView();
     },
 
-    retrySpin() {
-        this.setData({ showResult: false });
-        this.startSpin();
+    stopProp() { },
+
+    chooseResult() {
+        this.ensureUi();
+        if (!this.ui.resultCandidate) return;
+        const candidate = this.ui.resultCandidate;
+        const title = candidate.name || candidate.title || '';
+        try {
+            wx.setStorageSync('mealChoice', { key: 'out:' + title, at: Date.now() });
+        } catch (err) {
+            console.warn('选择保存失败', err && (err.message || err.errMsg));
+            toast('选择未保存，请重试');
+            return;
+        }
+        this.ui.resultChosen = true;
+        toast('选好了，开饭啦！');
+        this.renderView();
     },
 
-    refreshLocation() {
-        this.initLocation();
-    },
-
-    resetToDefault() {
-        // Reset to default mock data
-        this.setData({
-            latitude: 0,
-            longitude: 0,
-            rotation: 0,
-            spinCount: 0,
-            showResult: false
+    navigateResult() {
+        this.ensureUi();
+        const candidate = this.ui.resultCandidate;
+        if (!isStoreCandidate(candidate)) return;
+        wx.openLocation({
+            latitude: candidate.latitude,
+            longitude: candidate.longitude,
+            name: candidate.name || candidate.title || '',
+            address: candidate.address || '',
+            success: () => this.closeResult(),
+            fail: () => toast('地图打开失败')
         });
-        this.loadMockData();
     },
 
-    stopProp() { }
-})
+    retryFromResult() {
+        this.ensureUi();
+        if (this.ui.isSpinning || !this.ui.showResult) return;
+        this.ui.showResult = false;
+        this.ui.resultCandidate = null;
+        this.ui.resultSource = '';
+        this.ui.resultFromRefresh = false;
+        this.ui.resultChosen = false;
+        this.ui.view = 'wheel';
+        if (this.getActiveList().length > 2) {
+            this.startSpin();
+        } else {
+            this.renderView();
+        }
+    },
+
+    toggleStoreFavorite(e) {
+        this.ensureUi();
+        if (this.ui.isSpinning) {
+            toast('抽取中，本轮候选已锁定');
+            return;
+        }
+        const dataset = (e && e.currentTarget && e.currentTarget.dataset) || {};
+        const id = dataset.id;
+        const source = dataset.source || 'nearby';
+        const candidates = this.getActiveList()
+            .concat(this.ui.resultCandidate ? [this.ui.resultCandidate] : []);
+        const candidate = candidates.find(item => item.id === id && (item.source || 'nearby') === source);
+        if (!candidate || !isStoreCandidate(candidate)) return;
+        const wasFavorite = storeFavorites.isFavorite(candidate);
+        const saved = wasFavorite ? storeFavorites.removeFavorite(candidate) : storeFavorites.addFavorite(candidate);
+        if (!saved) {
+            toast(wasFavorite ? '取消收藏失败，请重试' : '收藏门店失败，请重试');
+            return;
+        }
+        toast(wasFavorite ? '已取消收藏门店' : '已收藏门店');
+        this.renderView();
+    },
+
+    openEditSheet(addBlank) {
+        this.ensureUi();
+        if (this.ui.isSpinning) {
+            toast('抽取中，本轮候选已锁定');
+            return;
+        }
+        this.ui.editDraft = session.getCustomItems().map(item => ({ ...item }));
+        this.ui.editExcluded = session.getCustomExcluded();
+        this.ui.editError = '';
+        if (addBlank) {
+            this.ui.editDraft = this.ui.editDraft.concat([{
+                id: turntableSettings.nextCustomId(this.ui.editDraft),
+                name: ''
+            }]);
+        }
+        this.ui.showEditSheet = true;
+        this.renderView();
+    },
+
+    openEditSheetWithBlank() {
+        this.openEditSheet(true);
+    },
+
+    cancelEditSheet() {
+        this.ensureUi();
+        this.ui.showEditSheet = false;
+        this.ui.editDraft = [];
+        this.ui.editExcluded = [];
+        this.ui.editError = '';
+        this.renderView();
+    },
+
+    onEditInput(e) {
+        this.ensureUi();
+        const id = e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.id;
+        const value = e && e.detail ? e.detail.value : '';
+        const item = this.ui.editDraft.find(entry => entry.id === id);
+        if (item) item.name = value;
+    },
+
+    toggleEditExclude(e) {
+        this.ensureUi();
+        if (this.ui.isSpinning) return;
+        const id = e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.id;
+        if (!this.ui.editDraft.some(item => item.id === id)) return;
+        if (this.ui.editExcluded.includes(id)) {
+            this.ui.editExcluded = this.ui.editExcluded.filter(item => item !== id);
+        } else {
+            this.ui.editExcluded = this.ui.editExcluded.concat([id]);
+        }
+        this.ui.editError = '';
+        this.renderView();
+    },
+
+    addEditCandidate() {
+        this.ensureUi();
+        if (this.ui.isSpinning) return;
+        this.ui.editDraft = this.ui.editDraft.concat([{
+            id: turntableSettings.nextCustomId(this.ui.editDraft),
+            name: ''
+        }]);
+        this.ui.editError = '';
+        this.renderView();
+    },
+
+    saveEditSheet() {
+        this.ensureUi();
+        if (this.ui.isSpinning) return;
+        const draft = this.ui.editDraft || [];
+        if (!draft.length) {
+            this.ui.editError = '至少保留 1 个候选；不想使用可改用美食类型。';
+            this.renderView();
+            return;
+        }
+        const cleaned = draft.map(item => ({ id: item.id, name: String(item.name || '').trim() }));
+        if (cleaned.some(item => !item.name)) {
+            this.ui.editError = '候选名称不能为空，请填写后再完成，或取消本次编辑。';
+            this.renderView();
+            return;
+        }
+        const base = this.ui.settings || turntableSettings.normalizeSettings({});
+        const names = cleaned.map(item => item.name);
+        const nextSettings = {
+            ...base,
+            customListItems: cleaned,
+            customItems: names,
+            customListText: names.join('\n')
+        };
+        const saved = turntableSettings.saveSettings(nextSettings);
+        if (!saved.ok) {
+            console.warn('我的候选保存失败', saved.error);
+            this.ui.editError = '保存失败，草稿和输入已保留；请重试或取消。';
+            this.renderView();
+            return;
+        }
+        this.ui.settings = saved.settings;
+        session.setCustomItems(saved.settings.customListItems);
+        const validIds = saved.settings.customListItems.map(item => item.id);
+        session.setCustomExcluded((this.ui.editExcluded || []).filter(id => validIds.includes(id)));
+        this.ui.showEditSheet = false;
+        this.ui.editDraft = [];
+        this.ui.editExcluded = [];
+        this.ui.editError = '';
+        if (session.getSource() === 'custom') {
+            this.resetTransient();
+        }
+        toast('我的候选已保存');
+        this.renderView();
+    },
+
+    restoreAllExcluded() {
+        this.ensureUi();
+        if (this.ui.isSpinning) {
+            toast('抽取中，本轮候选已锁定');
+            return;
+        }
+        session.setCustomExcluded([]);
+        this.resetTransient();
+        this.renderView();
+    }
+});

@@ -1,6 +1,33 @@
 <!--pages/settings/index.wxml-->
 <view class="container">
   <view class="section">
+    <view class="section-title">猫爪指针</view>
+    <view class="section-desc">选择转盘顶部猫爪指针样式，可单只居中或五只一起；会保存到本机设置。</view>
+    <view class="paw-style-row">
+      <view
+        wx:for="{{pawStyles}}"
+        wx:key="key"
+        class="paw-style-item {{pawStyle === item.key ? 'active' : ''}}"
+        data-value="{{item.key}}"
+        bindtap="onPawStyleChange"
+        role="button"
+        aria-label="选择{{item.label}}"
+        aria-pressed="{{pawStyle === item.key}}"
+      >
+        <view wx:if="{{item.key === 'all'}}" class="paw-style-thumb paw-all-thumb">
+          <view class="paw-all-thumbs">
+            <image wx:for="{{pawAllThumbs}}" wx:for-item="thumb" wx:key="key" src="{{thumb.src}}" mode="aspectFit" />
+          </view>
+        </view>
+        <view wx:else class="paw-style-thumb">
+          <image src="{{item.src}}" mode="aspectFit" />
+        </view>
+        <text class="paw-style-name">{{item.label}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="section">
     <view class="section-title">搜索范围</view>
     <view class="radius-options">
       <view 
@@ -23,17 +50,18 @@
   </view>
 
   <view class="section">
-    <view class="section-title">自动刷新</view>
+    <view class="section-title">自动换组</view>
     <view class="slider-container">
-      <text class="label">每抽取 {{refreshThreshold}} 次后刷新列表</text>
+      <text class="label">每抽取 {{refreshThreshold}} 次后自动换组</text>
       <slider 
         min="1" 
         max="10" 
         value="{{refreshThreshold}}" 
-        activeColor="#FF6B6B" 
-        bindchange="onRefreshThresholdChange" 
+        activeColor="#EB502C"
+        bindchange="onRefreshThresholdChange"
         show-value/>
     </view>
+    <view class="section-desc">达到次数后，下一次点击一次完成换组并继续抽取。</view>
   </view>
 
   <view class="section">
@@ -44,18 +72,18 @@
         min="1" 
         max="10" 
         value="{{historyLimit}}" 
-        activeColor="#FF6B6B" 
-        bindchange="onHistoryLimitChange" 
+        activeColor="#EB502C"
+        bindchange="onHistoryLimitChange"
         show-value/>
     </view>
   </view>
 
   <view class="section">
     <view class="section-header">
-      <view class="section-title">自定义列表模式</view>
-      <switch checked="{{customListMode}}" color="#FF6B6B" bindchange="onCustomListModeChange"/>
+      <view class="section-title">我的候选（默认来源）</view>
+      <switch checked="{{customListMode}}" color="#EB502C" bindchange="onCustomListModeChange"/>
     </view>
-    <view class="section-desc">开启后将使用下方输入的列表进行抽取，不再搜索附近餐厅。</view>
+    <view class="section-desc">开启后，新会话首次进入附近默认抽取我的候选；之后仍可在附近页三个来源间主动切换。</view>
     
     <view class="custom-list-area" wx:if="{{customListMode}}">
       <textarea 
@@ -65,7 +93,7 @@
         maxlength="-1" 
         bindinput="onCustomListInput"
       />
-      <view class="hint">已识别 {{customItemsCount}} 个选项</view>
+      <view class="hint">已识别 {{customItemsCount}} 个选项 · 临时排除只在附近页本次会话生效，不会写入这里</view>
     </view>
   </view>
 
