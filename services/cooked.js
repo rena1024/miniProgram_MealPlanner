@@ -1,5 +1,16 @@
 // services/cooked.js
 // Cooked recipes service to track cooking history
+const { resolveRecipe } = require('./recipe-resolver');
+
+function matchesIdentifier(item, identifier) {
+    if (!item || !identifier) return false;
+    if (typeof identifier === 'object') {
+        return (identifier.id && item.id === identifier.id) ||
+            (identifier.name && item.name === identifier.name) ||
+            (identifier.title && (item.name === identifier.title || item.title === identifier.title));
+    }
+    return item.id === identifier || item.name === identifier || item.title === identifier;
+}
 
 class CookedService {
     constructor() {
@@ -14,9 +25,36 @@ class CookedService {
     loadFromStorage() {
         try {
             const data = wx.getStorageSync(this.storageKey);
-            this.items = data || [];
+            if (data === undefined || data === null || data === '') {
+                this.items = [];
+                return true;
+            }
+            if (!Array.isArray(data)) {
+                console.warn('做过记录数据格式异常，已忽略');
+                return false;
+            }
+            this.items = data.filter(item => item && typeof item === 'object').map(item => {
+                if (!item.id && item.name) {
+                    const resolved = resolveRecipe({ name: item.name });
+                    if (resolved.status === 'found') return { ...item, id: resolved.recipe.id };
+                }
+                return item;
+            });
+            return true;
         } catch (e) {
-            this.items = [];
+            console.warn('做过记录读取失败', e && (e.message || e.errMsg));
+            return false;
+        }
+    }
+
+    persist(items) {
+        try {
+            wx.setStorageSync(this.storageKey, items);
+            this.items = items;
+            return true;
+        } catch (e) {
+            console.warn('做过记录保存失败', e && (e.message || e.errMsg));
+            return false;
         }
     }
 
@@ -24,25 +62,22 @@ class CookedService {
      * Save cooked recipes to storage
      */
     saveToStorage() {
-        try {
-            wx.setStorageSync(this.storageKey, this.items);
-        } catch (e) {
-        }
+        return this.persist(this.items);
     }
 
     /**
      * Get all cooked recipes
      */
     getItems() {
-        return this.items;
+        return Array.isArray(this.items) ? this.items : [];
     }
 
     /**
      * Check if recipe has been cooked
-     * @param {string} recipeName - Recipe name
+     * Accepts recipe object or name/id string.
      */
-    isCooked(recipeName) {
-        return this.items.some(item => item.name === recipeName);
+    isCooked(recipe) {
+        return this.getItems().some(item => matchesIdentifier(item, recipe));
     }
 
     /**
@@ -51,44 +86,36 @@ class CookedService {
      */
     addCooked(recipe) {
         const recipeName = recipe.name || recipe.title;
-
-        // Check if already exists
-        const existingIndex = this.items.findIndex(item => item.name === recipeName);
-
+        const current = this.getItems();
+        const existingIndex = current.findIndex(item => matchesIdentifier(item, recipe));
+        let next;
         if (existingIndex >= 0) {
-            // Update the cooked date
-            this.items[existingIndex].cookedAt = Date.now();
-            this.items[existingIndex].count = (this.items[existingIndex].count || 1) + 1;
+            next = current.map((item, index) => index === existingIndex
+                ? { ...item, id: item.id || recipe.id || '', cookedAt: Date.now(), count: (item.count || 1) + 1 }
+                : item);
         } else {
-            // Add new entry
-            this.items.unshift({
+            next = [{
+                id: recipe.id || '',
                 name: recipeName,
-                title: recipe.title,
+                title: recipe.title || recipeName,
                 tags: recipe.tags || [],
                 calories: recipe.calories,
                 time: recipe.time,
                 cookedAt: Date.now(),
                 count: 1
-            });
+            }].concat(current);
         }
-
-        this.saveToStorage();
-        return true;
+        return this.persist(next);
     }
 
     /**
      * Remove recipe from cooked history
-     * @param {string} recipeName - Recipe name
      */
-    removeCooked(recipeName) {
-        const initialLength = this.items.length;
-        this.items = this.items.filter(item => item.name !== recipeName);
-
-        if (this.items.length < initialLength) {
-            this.saveToStorage();
-            return true;
-        }
-        return false;
+    removeCooked(recipe) {
+        const current = this.getItems();
+        const next = current.filter(item => !matchesIdentifier(item, recipe));
+        if (next.length === current.length) return false;
+        return this.persist(next);
     }
 
     /**
@@ -96,34 +123,31 @@ class CookedService {
      * @param {object} recipe - Recipe object
      */
     toggleCooked(recipe) {
-        const recipeName = recipe.name || recipe.title;
-        if (this.isCooked(recipeName)) {
-            return this.removeCooked(recipeName);
-        } else {
-            return this.addCooked(recipe);
+        if (this.isCooked(recipe)) {
+            return this.removeCooked(recipe);
         }
+        return this.addCooked(recipe);
     }
 
     /**
      * Get count of cooked recipes
      */
     getCount() {
-        return this.items.length;
+        return this.getItems().length;
     }
 
     /**
      * Get total cooking count (sum of all counts)
      */
     getTotalCount() {
-        return this.items.reduce((sum, item) => sum + (item.count || 1), 0);
+        return this.getItems().reduce((sum, item) => sum + (item.count || 1), 0);
     }
 
     /**
      * Clear all cooked history
      */
     clearAll() {
-        this.items = [];
-        this.saveToStorage();
+        return this.persist([]);
     }
 }
 

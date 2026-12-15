@@ -2,9 +2,14 @@
 App({
     onLaunch() {
         // Exhibit local storage capability
-        const logs = wx.getStorageSync('logs') || []
-        logs.unshift(Date.now())
-        wx.setStorageSync('logs', logs)
+        try {
+            const logs = wx.getStorageSync('logs')
+            const list = Array.isArray(logs) ? logs.slice() : []
+            list.unshift(Date.now())
+            wx.setStorageSync('logs', list.slice(0, 50))
+        } catch (err) {
+            console.warn('启动日志保存失败', err && (err.message || err.errMsg))
+        }
 
         // Login
         wx.login({

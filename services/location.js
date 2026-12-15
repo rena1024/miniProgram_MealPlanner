@@ -39,18 +39,10 @@ class LocationService {
 
         // Cache valid for 1 hour
         if (cached && (now - cached.timestamp < 3600000)) {
-            return Promise.resolve({ list: cached.data, message: '' });
+            return Promise.resolve({ list: cached.data, message: '', reason: 'ok' });
         }
 
         return new Promise((resolve) => {
-            // If key is not set, return mock data
-            if (TENCENT_MAP_KEY === 'YOUR_TENCENT_MAP_KEY') {
-                this.getMockData().then(mock => {
-                    resolve({ list: mock, message: '定位失败，显示默认推荐' });
-                });
-                return;
-            }
-
             // Only fetch the first page (20 items) to save quota
             wx.request({
                 url: 'https://apis.map.qq.com/ws/place/v1/search',
@@ -61,42 +53,36 @@ class LocationService {
                     page_size: 20,
                     page_index: 1
                 },
-                success: (res) => {
-                    if (res.data.status === 0) {
-                        const restaurants = (res.data.data || []).map((item, index) => ({
-                            id: item.id || index,
-                            name: item.title,
-                            type: item.category,
-                            distance: item.distance ? `${item.distance}m` : '未知'
-                        }));
-
-                        if (restaurants.length > 0) {
-                            // Save to cache
-                            this.restaurantCache[cacheKey] = {
-                                timestamp: Date.now(),
-                                data: restaurants
+                timeout: 7000,
+                success: ({ data }) => {
+                    if (!data || data.status !== 0 || !Array.isArray(data.data)) {
+                        resolve({ list: [], message: '餐厅查询失败，请重试', reason: 'error' });
+                        return;
+                    }
+                    const list = data.data.filter(item => item.title && item.location &&
+                        Number.isFinite(item.location.lat) && Number.isFinite(item.location.lng))
+                        .map(item => {
+                            const meters = Number(item._distance || item.distance);
+                            return {
+                                id: item.id || item.title,
+                                name: item.title,
+                                type: item.category || '餐厅',
+                                address: item.address || '',
+                                latitude: item.location.lat,
+                                longitude: item.location.lng,
+                                distance: meters > 0 ? Math.round(meters) + 'm' : ''
                             };
-                            resolve({ list: restaurants, message: '' });
-                        } else {
-                            // Empty results -> Mock
-                            this.getMockData().then(mock => {
-                                resolve({ list: mock, message: '周围未找到餐厅，显示默认推荐' });
-                            });
-                        }
-                    } else {
-                        // API Error -> Mock
-                        this.getMockData().then(mock => {
-                            resolve({ list: mock, message: '定位失败，显示默认推荐' });
                         });
-                    }
-                },
-                fail: (err) => {
-                    if (err.errMsg && err.errMsg.includes('domain')) {
-                    }
-                    // Network/System Error -> Mock
-                    this.getMockData().then(mock => {
-                        resolve({ list: mock, message: '定位失败，显示默认推荐' });
+                    if (list.length) this.restaurantCache[cacheKey] = { timestamp: now, data: list };
+                    resolve({
+                        list,
+                        message: list.length ? '' : '周围未找到餐厅，请换个位置',
+                        reason: list.length ? 'ok' : 'empty'
                     });
+                },
+                fail: err => {
+                    console.warn('餐厅查询失败', err.errMsg);
+                    resolve({ list: [], message: '网络异常，请重试', reason: 'error' });
                 }
             });
         });
@@ -139,49 +125,10 @@ class LocationService {
         });
     }
 
-    getMockData() {
-        return new Promise((resolve) => {
-            // A larger pool of mock restaurants to make it feel dynamic
-            const pool = [
-                { name: '麦当劳', type: '快餐' },
-                { name: '肯德基', type: '快餐' },
-                { name: '汉堡王', type: '快餐' },
-                { name: '火锅', type: '火锅' },
-                { name: '日料', type: '日料' },
-                { name: '星巴克', type: '咖啡' },
-                { name: '瑞幸咖啡', type: '咖啡' },
-                { name: '喜茶', type: '奶茶' },
-                { name: '奈雪的茶', type: '奶茶' },
-                { name: '必胜客', type: '披萨' },
-                { name: '达美乐', type: '披萨' },
-                { name: '水饺', type: '中式快餐' },
-                { name: '米线', type: '中式快餐' },
-                { name: '韩国料理', type: '韩国料理' },
-                { name: '螺蛳粉', type: '快餐' },
-                { name: '烧烤', type: '烧烤' },
-                { name: '烤鱼', type: '川菜' },
-                { name: '麻辣烫', type: '小吃' },
-                { name: '绝味鸭脖', type: '卤味' },
-                { name: '炸串', type: '小吃' }
-            ];
-
-            // Randomly select 20 items to ensure we have enough for refresh
-            const count = 20;
-            const shuffled = pool.sort(() => 0.5 - Math.random());
-            const selected = shuffled.slice(0, count);
-
-            // Add random distances
-            const result = selected.map((item, index) => ({
-                id: index,
-                name: item.name,
-                type: item.type,
-                distance: Math.floor(Math.random() * 800 + 100) + 'm' // 100m to 900m
-            }));
-
-            setTimeout(() => {
-                resolve(result);
-            }, 500);
-        });
+    foodTypes() {
+        return ['火锅', '日料', '汉堡', '披萨', '烤肉', '水饺', '米线', '韩国料理', '螺蛳粉',
+            '烧烤', '烤鱼', '麻辣烫', '川菜', '炸串', '牛肉面', '粤菜', '盖饭', '寿司', '小馄饨', '烤鸭']
+            .map((name, index) => ({ name, title: name, type: '美食类型', id: 'food_' + index }));
     }
 }
 

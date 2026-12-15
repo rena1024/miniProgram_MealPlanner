@@ -1,5 +1,16 @@
 // services/favorites.js
 // Favorites service to manage favorite recipes
+const { resolveRecipe } = require('./recipe-resolver');
+
+function matchesIdentifier(item, identifier) {
+    if (!item || !identifier) return false;
+    if (typeof identifier === 'object') {
+        return (identifier.id && item.id === identifier.id) ||
+            (identifier.name && item.name === identifier.name) ||
+            (identifier.title && (item.name === identifier.title || item.title === identifier.title));
+    }
+    return item.id === identifier || item.name === identifier || item.title === identifier;
+}
 
 class FavoritesService {
     constructor() {
@@ -14,9 +25,36 @@ class FavoritesService {
     loadFromStorage() {
         try {
             const data = wx.getStorageSync(this.storageKey);
-            this.items = data || [];
+            if (data === undefined || data === null || data === '') {
+                this.items = [];
+                return true;
+            }
+            if (!Array.isArray(data)) {
+                console.warn('收藏数据格式异常，已忽略');
+                return false;
+            }
+            this.items = data.filter(item => item && typeof item === 'object').map(item => {
+                if (!item.id && item.name) {
+                    const resolved = resolveRecipe({ name: item.name });
+                    if (resolved.status === 'found') return { ...item, id: resolved.recipe.id };
+                }
+                return item;
+            });
+            return true;
         } catch (e) {
-            this.items = [];
+            console.warn('收藏读取失败', e && (e.message || e.errMsg));
+            return false;
+        }
+    }
+
+    persist(items) {
+        try {
+            wx.setStorageSync(this.storageKey, items);
+            this.items = items;
+            return true;
+        } catch (e) {
+            console.warn('收藏保存失败', e && (e.message || e.errMsg));
+            return false;
         }
     }
 
@@ -24,62 +62,60 @@ class FavoritesService {
      * Save favorites to storage
      */
     saveToStorage() {
-        try {
-            wx.setStorageSync(this.storageKey, this.items);
-        } catch (e) {
-        }
+        return this.persist(this.items);
     }
 
     /**
      * Get all favorite recipes
      */
     getItems() {
-        return this.items;
+        return Array.isArray(this.items) ? this.items : [];
     }
 
     /**
      * Check if recipe is favorited
-     * @param {string} recipeName - Recipe name
+     * Accepts recipe object or name/id string.
      */
-    isFavorite(recipeName) {
-        return this.items.some(item => item.name === recipeName);
+    isFavorite(recipe) {
+        return this.getItems().some(item => matchesIdentifier(item, recipe));
     }
 
     /**
      * Add recipe to favorites
-     * @param {object} recipe - Recipe object with name, title, tags, etc.
+     * @param {object} recipe - Recipe object with id, name, title, tags, etc.
      */
     addFavorite(recipe) {
-        if (this.isFavorite(recipe.name || recipe.title)) {
+        if (this.isFavorite(recipe)) {
             return false; // Already favorited
         }
 
-        this.items.unshift({
+        const next = [{
+            id: recipe.id || '',
             name: recipe.name || recipe.title,
-            title: recipe.title,
+            title: recipe.title || recipe.name,
             tags: recipe.tags || [],
             calories: recipe.calories,
             time: recipe.time,
             addedAt: Date.now()
-        });
-
-        this.saveToStorage();
-        return true;
+        }].concat(this.getItems());
+        return this.persist(next);
     }
 
     /**
      * Remove recipe from favorites
-     * @param {string} recipeName - Recipe name
+     * Accepts recipe object or name/id string.
      */
-    removeFavorite(recipeName) {
-        const initialLength = this.items.length;
-        this.items = this.items.filter(item => item.name !== recipeName);
+    removeFavorite(recipe) {
+        const current = this.getItems();
+        const next = current.filter(item => !matchesIdentifier(item, recipe));
+        if (next.length === current.length) return false;
+        return this.persist(next);
+    }
 
-        if (this.items.length < initialLength) {
-            this.saveToStorage();
-            return true;
-        }
-        return false;
+    restoreFavorite(item) {
+        if (!item || typeof item !== 'object') return false;
+        const next = [item].concat(this.getItems().filter(existing => !matchesIdentifier(existing, item)));
+        return this.persist(next);
     }
 
     /**
@@ -87,27 +123,24 @@ class FavoritesService {
      * @param {object} recipe - Recipe object
      */
     toggleFavorite(recipe) {
-        const recipeName = recipe.name || recipe.title;
-        if (this.isFavorite(recipeName)) {
-            return this.removeFavorite(recipeName);
-        } else {
-            return this.addFavorite(recipe);
+        if (this.isFavorite(recipe)) {
+            return this.removeFavorite(recipe);
         }
+        return this.addFavorite(recipe);
     }
 
     /**
      * Get count of favorites
      */
     getCount() {
-        return this.items.length;
+        return this.getItems().length;
     }
 
     /**
      * Clear all favorites
      */
     clearAll() {
-        this.items = [];
-        this.saveToStorage();
+        return this.persist([]);
     }
 }
 

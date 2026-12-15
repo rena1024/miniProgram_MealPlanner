@@ -41,26 +41,37 @@ Page({
     },
 
     onLoad() {
-        const userInfo = wx.getStorageSync('userInfo');
-        if (userInfo) {
-            this.setData({ userInfo });
+        try {
+            const userInfo = wx.getStorageSync('userInfo');
+            if (userInfo && typeof userInfo === 'object') {
+                this.setData({ userInfo });
+            }
+        } catch (err) {
+            console.warn('用户资料读取失败', err && (err.message || err.errMsg));
+        }
+    },
+
+    saveUserInfo(userInfo, failureTitle) {
+        try {
+            wx.setStorageSync('userInfo', userInfo);
+        } catch (err) {
+            console.warn('用户资料保存失败', err && (err.message || err.errMsg));
+            wx.showToast({ title: failureTitle, icon: 'none' });
         }
     },
 
     onChooseAvatar(e) {
         const { avatarUrl } = e.detail;
-        const userInfo = this.data.userInfo;
-        userInfo.avatarUrl = avatarUrl;
+        const userInfo = { ...this.data.userInfo, avatarUrl };
         this.setData({ userInfo });
-        wx.setStorageSync('userInfo', userInfo);
+        this.saveUserInfo(userInfo, '头像保存失败');
     },
 
     onInputNickname(e) {
         const nickName = e.detail.value;
-        const userInfo = this.data.userInfo;
-        userInfo.nickName = nickName;
+        const userInfo = { ...this.data.userInfo, nickName };
         this.setData({ userInfo });
-        wx.setStorageSync('userInfo', userInfo);
+        this.saveUserInfo(userInfo, '昵称保存失败');
     },
 
     onShow() {
