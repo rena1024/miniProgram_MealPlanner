@@ -457,7 +457,7 @@ Page({
         const filtered = this.list.filter(r => !match || (r.ingredients.length && r.missingCount === match - 1));
         const rows = filtered.slice(0, limit).map(r => ({
             id: r.id || '', title: r.title, art: artwork(r.title, r.raw.category),
-            label: [r.time ? r.time + ' 分钟' : '', summary(r, stockSize)].filter(Boolean).join(' · ')
+            label: [r.time ? r.time + ' 分钟' : '', stockSize ? summary(r, stockSize) : ''].filter(Boolean).join(' · ')
         }));
         this.setData({ rows, more: filtered.length > limit, total: filtered.length });
     },

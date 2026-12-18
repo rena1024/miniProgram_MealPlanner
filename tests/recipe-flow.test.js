@@ -212,7 +212,12 @@ test('详情页实现已有/还缺/需确认、手动我有和加入清单合并
     assert.equal(page.data.haveItems.length, 3);
     assert.equal(page.data.missingItems.length, 1);
     assert.equal(page.data.confirmItems.length, 2);
+    assert.equal(page.data.amountNote, '');
+    assert.equal(page.data.missingItems[0].amountText, '3 个');
+    assert.equal(page.data.confirmItems[0].amountText, '适量');
     assert.equal(page.data.addCount, 1);
+    assert.ok(page.data.haveItems.every(item => item.reason !== '日期有效'));
+    assert.ok(page.data.missingItems.every(item => item.reason !== '库存未登记'));
     assert.equal(page.data.canStart, false);
     assert.equal(page.data.primaryType, 'add');
     assert.equal(page.data.steps.length, 4);
@@ -269,6 +274,28 @@ test('详情页实现已有/还缺/需确认、手动我有和加入清单合并
     assert.equal(scrolls[0].scrollTop, 980);
     delete global.wx.createSelectorQuery;
     delete global.wx.pageScrollTo;
+});
+
+test('详情页对未提供用量的菜谱只提示一次，不逐项重复用量待确认', () => {
+    store.cookingProgress = undefined;
+    store.shoppingList = [];
+    shoppingList.items = [];
+    inventory.items = [];
+
+    const page = createPage(detailConfig);
+    page.missingSelected = {};
+    page.confirmChoices = {};
+    page.manualHave = {};
+    page.progressMap = {};
+    page.onLoad({ id: 'local_001' });
+
+    assert.equal(page.data.loading, false);
+    assert.equal(page.data.missingItems.length, 3);
+    assert.equal(page.data.amountNote, '菜谱未标注具体用量，请按实际需要准备。');
+    const allItems = page.data.haveItems.concat(page.data.missingItems, page.data.confirmItems);
+    assert.equal(allItems.length, 3);
+    assert.ok(allItems.every(item => item.amountText === '' && item.amountUnknown === true));
+    assert.equal(recipeContent.formatAmount(recipeContent.ingredientItemsFor(page.recipe)[0]), '用量待确认');
 });
 
 test('详情页做饭模式支持进度续看、完成与无步骤禁用开始', () => {

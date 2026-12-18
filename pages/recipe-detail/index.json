@@ -1,4 +1,7 @@
 {
     "navigationBarTitleText": "菜谱详情",
+    "navigationBarBackgroundColor": "#FFFCF6",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#FFFCF6",
     "usingComponents": {}
 }

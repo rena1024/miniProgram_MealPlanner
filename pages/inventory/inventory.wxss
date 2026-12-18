@@ -2,14 +2,13 @@
 
 /* pages/inventory/inventory.wxss */
 .inventory-page { min-height: 100vh; display: flex; flex-direction: column; padding: 0 38rpx calc(24rpx + env(safe-area-inset-bottom)); box-sizing: border-box; }
+.top-space { flex-shrink: 0; }
 .inventory-page.has-cook-footer { padding-bottom: calc(180rpx + env(safe-area-inset-bottom)); }
 .inventory-page.has-selection-bar { padding-bottom: calc(210rpx + env(safe-area-inset-bottom)); }
-.page-head { display: flex; align-items: center; justify-content: space-between; gap: 20rpx; padding: 28rpx 0 12rpx; flex-shrink: 0; }
-.head-sub { margin-top: 6rpx; }
 .add-top-btn { min-height: 64rpx; padding: 0 22rpx; border-radius: 32rpx; background: #eb502c; color: #fff; font-size: 24rpx; font-weight: 700; }
 .add-top-btn::after { border: none; }
 
-.mode-switch { display: flex; gap: 8rpx; padding: 8rpx; border-radius: 32rpx; background: #f1ede6; flex-shrink: 0; }
+.mode-switch { display: flex; gap: 8rpx; margin-top: 18rpx; padding: 8rpx; border-radius: 32rpx; background: #f1ede6; flex-shrink: 0; }
 .mode-switch button { flex: 1; height: 76rpx; border-radius: 26rpx; color: #766960; font-size: 30rpx; font-weight: 600; }
 .mode-switch button::after { border: none; }
 .mode-switch button.active { background: #fff; color: #d54829; box-shadow: 0 4rpx 12rpx #49352012; }
@@ -83,10 +82,11 @@ button.primary-action[disabled] {
 .modal-option { padding: 24rpx 0; border-bottom: 1rpx solid #eee7dd; font-size: 28rpx; }
 
 .results-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 60; background: #fffcf6; display: flex; flex-direction: column; }
-.results-head { display: flex; align-items: center; justify-content: space-between; gap: 16rpx; padding: 24rpx 38rpx 12rpx; flex-shrink: 0; }
-.back-btn { min-height: 60rpx; padding: 0 20rpx; border-radius: 30rpx; background: #f4eee5; color: #5f5147; font-size: 24rpx; font-weight: 650; display: inline-flex; align-items: center; }
+.results-head { display: flex; align-items: center; gap: 12rpx; padding: 16rpx 38rpx 12rpx; flex-shrink: 0; }
+.results-head-side { flex: 0 0 184rpx; display: flex; min-width: 0; }
+.back-btn { flex: 1; margin: 0; padding: 0 12rpx; }
 .back-btn::after { border: none; }
-.results-title { flex: 1; text-align: center; font-size: 32rpx; font-weight: 750; }
+.results-title { flex: 1; min-width: 0; text-align: center; font-size: 34rpx; font-weight: 700; white-space: nowrap; }
 .results-scroll { flex: 1; height: 0; min-height: 0; padding: 0 38rpx 40rpx; box-sizing: border-box; }
 .results-summary { padding-top: 12rpx; }
 .selected-tags { display: flex; flex-wrap: wrap; gap: 8rpx; margin: 10rpx 0; }

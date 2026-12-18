@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>iChi 饭搭子 · 底部导航图标成品</title>
+<style>
+  :root{
+    --cream:#FFFCF6; --ink:#30231E; --muted:#786E64;
+    --orange:#EB4D27; --soft:#FFF0E8; --soft-border:#FFB197;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:#F3EEE6; color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",sans-serif;
+    line-height:1.5; padding:28px 16px 60px;
+  }
+  .wrap{max-width:720px;margin:0 auto;}
+  header h1{font-size:24px;margin:0 0 8px;}
+  header p{margin:0;color:var(--muted);font-size:14px;}
+  .note{
+    margin:18px 0 24px;font-size:13px;color:var(--muted);
+    background:var(--cream);border:1px solid #E7DED1;border-radius:14px;padding:12px 16px;
+  }
+  .note b{color:var(--ink);}
+  .card{
+    background:var(--cream);border:1px solid #E7DED1;border-radius:20px;
+    padding:20px;margin-bottom:24px;box-shadow:0 2px 10px rgba(48,35,30,.04);
+  }
+  .sub{font-size:12px;color:var(--muted);margin:0 0 12px;letter-spacing:.5px;}
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;}
+  .cell{background:#fff;border:1px solid #EDE4D8;border-radius:14px;padding:10px 4px;text-align:center;}
+  .cell .pair{display:flex;justify-content:center;gap:10px;}
+  .cell .box{display:flex;flex-direction:column;align-items:center;gap:4px;}
+  .cell .box .ico{width:64px;height:64px;display:block;}
+  .cell .ico img{width:100%;height:100%;display:block;}
+  .cell .cap{font-size:11px;color:var(--muted);}
+  .cell .name{font-size:12px;color:var(--ink);margin-top:6px;font-weight:600;}
+
+  /* 手机尺寸 TabBar 模拟 */
+  .phone{max-width:390px;margin:0 auto;background:#fff;border:1px solid #E7DED1;border-radius:14px;overflow:hidden;}
+  .phone-top{height:34px;background:var(--cream);position:relative;}
+  .phone-top::after{content:"iChi饭搭子";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:12px;color:var(--ink);}
+  .tabbar{display:flex;background:var(--cream);border-top:1px solid #EFE7DA;padding:6px 0;}
+  .tab{flex:1;border:0;background:transparent;padding:2px 0 0;display:flex;flex-direction:column;align-items:center;gap:2px;font-family:inherit;cursor:pointer;}
+  .tab .ico{width:27px;height:27px;display:block;}
+  .tab .ico img{width:100%;height:100%;display:block;}
+  .tab .lbl{font-size:10px;color:var(--muted);}
+  .tab[aria-selected="true"] .lbl{color:var(--orange);font-weight:600;}
+  .hint{font-size:12px;color:var(--muted);margin-top:10px;}
+  code{background:#F0EADF;padding:1px 5px;border-radius:5px;font-size:12px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>底部导航图标 · 最终成品</h1>
+    <p>简笔粗线风 · 4 个 Tab（吃啥 / 去哪吃 / 库存 / 我的），81×81 透明 PNG，选中/未选中两态。</p>
+  </header>
+  <div class="note">
+    <b>方案</b>：AI 图像模型生成白底单色简笔图标（餐碗 / 定位针 / 冰箱 / 圆眼猫脸，粗线少细节），
+    程序抠白底转透明并按主体边界统一尺寸，不加粗、不放大（放大曾致边缘缺失、加粗曾致模糊），
+    再由同一原图分别着色为未选中 <b>#786E64</b> 与选中 <b>#EB4D27</b>，保证两态风格完全一致。原图保留在 <code>raw/</code>；另有手写精细风一套成品存于 <code>detailed/</code>（未接入 <code>app.json</code>）。
+  </div>
+
+  <section class="card">
+    <p class="sub">放大对照（未选中 / 选中）</p>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <section class="card">
+    <p class="sub">真实尺寸 TabBar（点击切换选中，模拟 390px 宽）</p>
+    <div class="phone"><div class="phone-top"></div><div class="tabbar" id="tabbar"></div></div>
+    <p class="hint">说明：本页为设计成品展示，使用 Chrome 静态模拟；原生胶囊、安全区与真机渲染需在微信开发者工具或真机确认。</p>
+  </section>
+</div>
+
+<script>
+const TABS=[
+  {key:'tab-home', name:'吃啥'},
+  {key:'tab-nearby', name:'去哪吃'},
+  {key:'tab-fridge', name:'库存'},
+  {key:'tab-my', name:'我的'},
+];
+// 相对本文件 ../../../assets/ 指向小程序资源目录
+function src(key, active){ return `../../../assets/${key}${active?'-active':''}.png`; }
+
+document.getElementById('grid').innerHTML=TABS.map(t=>`
+  <div class="cell">
+    <div class="pair">
+      <div class="box"><span class="ico"><img src="${src(t.key,false)}" alt=""></span><span class="cap">未选中</span></div>
+      <div class="box"><span class="ico"><img src="${src(t.key,true)}" alt=""></span><span class="cap">选中</span></div>
+    </div>
+    <div class="name">${t.name}</div>
+  </div>`).join('');
+
+document.getElementById('tabbar').innerHTML=TABS.map((t,i)=>`
+  <button class="tab" data-key="${t.key}" aria-selected="${i===0}">
+    <span class="ico"><img src="${src(t.key,i===0)}" alt=""></span><span class="lbl">${t.name}</span>
+  </button>`).join('');
+
+document.querySelectorAll('#tabbar .tab').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    btn.parentElement.querySelectorAll('.tab').forEach(b=>{
+      const on=b===btn;
+      b.setAttribute('aria-selected',on?'true':'false');
+      b.querySelector('img').src=src(b.dataset.key,on);
+    });
+  });
+});
+</script>
+</body>
+</html>

@@ -124,7 +124,8 @@
 .mode-toggle button::after { border: none; }
 .mode-toggle button.active { background: #eb502c; color: #ffffff; }
 .mode-toggle button[data-mode="presence"].active { background: #327450; color: #ffffff; }
-.btn-save { background-color: #eb502c; color: #fff; border-radius: 32rpx; width: 100%; min-height: 88rpx; font-size: 30rpx; font-weight: 700; padding: 0; display: flex; align-items: center; justify-content: center; }
+/* 与设置页 btn-save、theme 主按钮同档：92/28/31。 */
+.btn-save { background-color: #eb502c; color: #fff; border-radius: 28rpx; width: 100%; min-height: 92rpx; font-size: 31rpx; font-weight: 700; padding: 0; display: flex; align-items: center; justify-content: center; }
 .btn-save::after { border: none; }
 
 .multi-wrap { display: flex; flex-direction: column; gap: 20rpx; }

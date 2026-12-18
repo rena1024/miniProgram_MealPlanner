@@ -606,6 +606,137 @@ test('购物清单页区分四态、自由添加、继续未完成操作与清�
     assert.equal(page.data.banner.type, 'success');
 });
 
+test('购物清单全选与取消全选批量勾选，已处理项不受影响，写入失败不误报', () => {
+    resetData({
+        inventory_data: baseInventory(),
+        shoppingList: [
+            { id: 'p1', name: '土豆', amount: '500', unit: 'g', recipes: [], status: 'pending', checked: false },
+            { id: 'p2', name: '番茄', amount: '2', unit: '个', recipes: [], status: 'pending', checked: false },
+            { id: 'b', name: '牛奶', amount: '2', unit: '盒', recipes: ['番茄炒蛋'], status: 'purchased', checked: true },
+            { id: 'd', name: '鸡蛋', amount: '3', unit: '个', recipes: ['番茄炒蛋'], status: 'processed', checked: true, operationId: 'op_done', batchId: 'op_done_b1', processedQuantity: 6, processedUnit: '个' },
+            { id: 's', name: '纸巾', amount: '1', unit: '包', recipes: [], status: 'skipped', checked: true, skipReason: '非食材/无需入库' }
+        ]
+    });
+    const page = createPage(shoppingConfig);
+    page.onShow();
+    assert.equal(page.data.counts.pending, 2);
+    assert.equal(page.data.counts.purchased, 1);
+
+    page.onSelectAll();
+    assert.equal(page.data.counts.pending, 0);
+    assert.equal(page.data.counts.purchased, 3);
+    assert.equal(page.data.counts.processed, 1);
+    assert.equal(page.data.counts.skipped, 1);
+    assert.equal(shoppingList.getItems().find(item => item.id === 'p1').checked, true);
+    assert.ok(toasts.some(item => /已勾选 2 样/.test(item.title)));
+
+    page.onSelectAll();
+    assert.equal(page.data.counts.purchased, 3);
+
+    page.onCancelSelectAll();
+    assert.equal(page.data.counts.pending, 3);
+    assert.equal(page.data.counts.purchased, 0);
+    assert.equal(shoppingList.getItems().find(item => item.id === 'p1').checked, false);
+    assert.equal(shoppingList.getItems().find(item => item.id === 'd').status, 'processed');
+    assert.equal(shoppingList.getItems().find(item => item.id === 's').status, 'skipped');
+    assert.ok(toasts.some(item => /已退回 3 项/.test(item.title)));
+
+    writeHook = key => key === 'shoppingList';
+    page.onSelectAll();
+    assert.equal(page.data.counts.pending, 3);
+    assert.equal(page.data.counts.purchased, 0);
+    assert.ok(toasts.some(item => /批量勾选失败/.test(item.title)));
+    writeHook = null;
+});
+
+test('全选后批量删除只清已购待处理，菜谱标签数据保留，取消/失败/未完成操作不误删', () => {
+    resetData({
+        inventory_data: baseInventory(),
+        shoppingList: [
+            { id: 'p', name: '土豆', amount: '500', unit: 'g', recipes: ['香煎土豆饼'], status: 'pending', checked: false },
+            { id: 'b1', name: '鸡蛋', amount: '6', unit: '个', recipes: ['番茄炒蛋', '紫菜蛋花汤'], status: 'purchased', checked: true },
+            { id: 'b2', name: '牛奶', amount: '2', unit: '盒', recipes: [], status: 'purchased', checked: true },
+            { id: 'd', name: '已入库', amount: '1', unit: '个', recipes: ['番茄炒蛋'], status: 'processed', checked: true, operationId: 'op_done' },
+            { id: 's', name: '纸巾', amount: '1', unit: '包', recipes: [], status: 'skipped', checked: true, custom: 'keep', skipReason: '非食材' }
+        ]
+    });
+    const page = createPage(shoppingConfig);
+    page.onShow();
+    assert.deepEqual(page.data.pendingItems[0].recipes, ['香煎土豆饼']);
+    assert.deepEqual(page.data.purchasedItems[0].recipes, ['番茄炒蛋', '紫菜蛋花汤']);
+    assert.deepEqual(page.data.processedItems[0].recipes, ['番茄炒蛋']);
+    assert.deepEqual(page.data.skippedItems[0].recipes, []);
+    assert.equal(page.data.purchasedItems[0].metaText, undefined);
+    assert.equal(page.data.skippedItems[0].skipReasonTag, '非食材');
+
+    page.onSelectAll();
+    assert.equal(page.data.counts.purchased, 3);
+    page.onRemoveSelected();
+    assert.equal(page.data.counts.purchased, 0);
+    assert.equal(page.data.counts.pending, 0);
+    assert.equal(page.data.counts.processed, 1);
+    assert.equal(page.data.counts.skipped, 1);
+    assert.deepEqual(store.shoppingList.map(item => item.id), ['d', 's']);
+    assert.equal(store.shoppingList.find(item => item.id === 's').custom, 'keep');
+    assert.equal(store.inventory_data.length, 3);
+    assert.ok(toasts.some(item => /已删除 3 项/.test(item.title)));
+
+    toasts.length = 0;
+    page.onRemoveSelected();
+    assert.ok(toasts.some(item => /没有已购待处理项/.test(item.title)));
+    assert.equal(store.shoppingList.length, 2);
+
+    // 取消确认不删除任何记录。
+    resetData({
+        inventory_data: baseInventory(),
+        shoppingList: [
+            { id: 'b', name: '牛奶', amount: '2', unit: '盒', recipes: [], status: 'purchased', checked: true }
+        ]
+    });
+    const cancelPage = createPage(shoppingConfig);
+    cancelPage.onShow();
+    const originalModal = global.wx.showModal;
+    global.wx.showModal = options => options.success({ confirm: false });
+    cancelPage.onRemoveSelected();
+    global.wx.showModal = originalModal;
+    assert.equal(store.shoppingList.length, 1);
+    assert.equal(cancelPage.data.counts.purchased, 1);
+
+    // 写入失败保留数据，不误报删除成功。
+    resetData({
+        inventory_data: baseInventory(),
+        shoppingList: [
+            { id: 'p', name: '土豆', amount: '1', unit: '个', recipes: [], status: 'pending', checked: false },
+            { id: 'b', name: '牛奶', amount: '2', unit: '盒', recipes: [], status: 'purchased', checked: true }
+        ]
+    });
+    const failPage = createPage(shoppingConfig);
+    failPage.onShow();
+    writeHook = key => key === 'shoppingList';
+    failPage.onRemoveSelected();
+    assert.ok(toasts.some(item => /删除失败/.test(item.title)));
+    assert.deepEqual(store.shoppingList.map(item => item.id), ['p', 'b']);
+    assert.equal(failPage.data.counts.purchased, 1);
+    assert.equal(store.inventory_data.length, 3);
+    writeHook = null;
+
+    // 未完成入库操作占用同一批清单项时，批量删除不可用。
+    resetData({
+        inventory_data: baseInventory(),
+        shoppingList: [
+            { id: 'b', name: '牛奶', amount: '2', unit: '盒', recipes: [], status: 'purchased', checked: true }
+        ],
+        stockOperations: [{ operationId: 'op_unfinished', status: 'awaiting_sync', rows: [] }]
+    });
+    const guardedPage = createPage(shoppingConfig);
+    guardedPage.onShow();
+    assert.ok(guardedPage.data.recoverable);
+    toasts.length = 0;
+    guardedPage.onRemoveSelected();
+    assert.ok(toasts.some(item => /请先完成未完成的入库操作/.test(item.title)));
+    assert.equal(store.shoppingList.length, 1);
+});
+
 test('预览校验、损坏存储与写入失败不崩溃、不误报成功、不丢原数据', () => {
     resetData({ inventory_data: baseInventory() });
     const date = addDays(7);

@@ -2,7 +2,7 @@
 
 更新于 2026-12-15 · 对应 [分轮实施计划](product-implementation-plan.md) 第 4 轮 4.1～4.5、[开发进度](DEVELOPMENT_STATUS.md)、[交接指南](MODEL_HANDOFF.md) 与 [DESIGN.md](../DESIGN.md)
 
-> **实现状态（2026-12-16 更新）**：第 4 轮已按用户确认的[原型](prototypes/purchase-flow-v1/index.html)实现业务代码、独立复核页、服务与 `tests/purchase.test.js`，完整回归 **57 项通过**；2026-12-16 用户手动测试第 4 轮相关流程与近期 UI 修正暂未发现问题（具体环境、设备型号、基础库版本与逐项覆盖未留档）。本地代码已按授权提交到 `main`（未推送），页面原生/真机逐项验收与截图仍待补。
+> **实现状态（2026-12-18 更新）**：第 4 轮已按用户确认的[原型](prototypes/purchase-flow-v1/index.html)实现业务代码、独立复核页、服务与 `tests/purchase.test.js`；当前完整回归 **64 项通过**。2026-12-16 用户手动测试第 4 轮相关流程与近期 UI 修正暂未发现问题；2026-12-18 用户反馈已完成 P0 页面验收人工测试（具体环境、设备型号、基础库版本、逐页与 A01～A10 结论及截图未留档）。原生页面验收改动（页头精简、我的页改版、附近改名去哪吃、TabBar 配色与手绘涂鸦风 Tab 图标）已提交到本地 `main`（未推送，最新提交见 `git log -1 --oneline`），逐项截图验收仍待补。第 5 轮消耗联动经产品判断暂缓，原型仅保留、不实施。
 
 ## 0. 第 4 轮实现结果
 
@@ -18,12 +18,11 @@
 ## 1. 当前仓库基线
 
 - 分支与提交：`main`，第 4 轮实现已提交到本地（未推送）；提交信息可通过 `git log -1 --oneline` 查看，上一轮基线为 `850b4a6`。
-- 工作区仍有未提交内容，接手时先 `git status --short`，不要擅自清理/还原：
-  - `.DS_Store`、`assets/.DS_Store` 已修改；
-  - `assets/bowl.png` 未跟踪（内容与猫爪参考图重复，当前代码未引用）；
-  - 第 4 轮新增/修改的业务代码、原型、测试与文档。
-- 自动化基线：`node --version` 需 Node.js 22；`node --test tests/*.test.js` 当前 **57 项通过**（home 9、p0-trust 6、recipe-flow 7、inventory-flow 10、nearby-flow 15、purchase 10）。
-- 已完成轮次：首页改版与第 0 轮可信度（0.4 仅停用 Lucky Cola 并记录腾讯地图客户端 key 风险）、第 1 轮挑菜备料、第 2 轮库存选菜与快速录入、第 3 轮外出选店和转盘、第 4 轮购物清单到入库（业务实现与自动化回归完成，待页面验收）。第 3 轮附近页已由用户手动验证暂未发现问题；设置页/真实选址与地图落点/截图等未逐项留档。第 1/2/3/4 轮页面真机与开发者工具验收仍待补。
+- 当前工作区已按授权提交到本地 `main`（未推送，最新提交见 `git log -1 --oneline`）；接手时先 `git status --short` 核实，不要擅自还原历史资源：
+  - `tab-recipes*.png`、`paw-reference.png`、`colored-shake.png`、`shake-hamburger-outline.png/.svg` 为已移除的旧参考资源（`app.json` 未引用）；`app.json` 引用的 8 个手绘涂鸦风 Tab 图标已恢复有效并提交。
+  - 第 5 轮暂缓原型 `docs/prototypes/meal-flow-v1/` 与图标原型 `docs/prototypes/tab-icons-v1/` 随提交保留。
+- 自动化基线：`node --version` 需 Node.js 22；`node --test tests/*.test.js` 当前 **64 项通过**（home 9、p0-trust 6、recipe-flow 8、inventory-flow 10、nearby-flow 19、purchase 12）。
+- 已完成轮次：首页改版与第 0 轮可信度（0.4 仅停用 Lucky Cola 并记录腾讯地图客户端 key 风险）、第 1 轮挑菜备料、第 2 轮库存选菜与快速录入、第 3 轮外出选店和转盘、第 4 轮购物清单到入库（业务实现与自动化回归完成，待页面验收）。第 3 轮附近页已由用户手动验证暂未发现问题；2026-12-18 用户反馈已完成 P0 页面验收人工测试（设备型号、基础库版本、逐页与 A01～A10 结论及截图未留档）。设置页/真实选址与地图落点/逐项截图等未逐项留档，逐项截图验收仍待补。
 - 打包配置：`project.config.json` 的 `packOptions.ignore` 已排除 `docs/`，原型和文档不能从小程序运行代码引用。
 
 ## 2. 第 4 轮目标与通过条件
@@ -109,4 +108,4 @@
 
 ## 7. 给下一位模型的接手指令（可复制）
 
-> 请先读根目录 AGENTS.md、DESIGN.md、docs/MODEL_HANDOFF.md、docs/DEVELOPMENT_STATUS.md、docs/product-implementation-plan.md 和 docs/round4-handoff.md。先运行 `git status --short`、`git log -1 --oneline` 与 `node --test tests/*.test.js`（当前基线 57 项通过，第 4 轮已提交到本地 main，未推送）；保留工作区未提交的 `.DS_Store`、`assets/bowl.png` 不要清理或覆盖。第 4 轮 P2「从购物清单到入库」业务代码、独立复核页 `pages/purchase-review/index`、`services/stock-operation.js` 与 `tests/purchase.test.js` 已提交；下一步优先在微信开发者工具/真机补验既有页面与第 4 轮逐项验收、补 320px/截图；未经用户明确授权不要直接开发第 5 轮或推送、发布。所有阶段遵循“功能优先 + 每轮最低视觉基线 + 最后统一查漏补缺”，保护已有修改和数据，完成后更新进度并说明实际验证结果。
+> 请先读根目录 AGENTS.md、DESIGN.md、docs/MODEL_HANDOFF.md、docs/DEVELOPMENT_STATUS.md、docs/product-implementation-plan.md 和 docs/round4-handoff.md。先运行 `git status --short`、`git log -1 --oneline` 与 `node --test tests/*.test.js`（当前基线 64 项通过；第 4 轮与原生页面验收改动均已提交到本地 main，未推送）；2026-12-18 用户反馈已完成 P0 页面验收人工测试（设备型号、基础库版本、逐页与 A01～A10 结论及截图未留档）。`app.json` 引用的 8 个手绘涂鸦风 Tab 图标已恢复并提交，`tab-recipes*.png`、`paw-reference.png`、`colored-shake.png`、`shake-hamburger-outline.png/.svg` 为有意移除的旧参考资源，不要擅自还原。第 5 轮「做完一餐到库存消耗」已按产品判断暂缓不要直接开发；下一步补齐逐项页面截图与真实选址/导航验收，再按授权评估 1.6 内容补齐或轻量偏好。所有阶段遵循“功能优先 + 每轮最低视觉基线 + 最后统一查漏补缺”，保护已有修改和数据，完成后更新进度并说明实际验证结果。

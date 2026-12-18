@@ -18,10 +18,10 @@
   };
 </wxs>
 
-<view class="container">
+<view class="ui-page cooked-page">
   <view class="header">
-    <text class="title">做过的菜</text>
-    <text class="count">共 {{cooked.length}} 个菜谱</text>
+    <text class="title ui-page-title">做过的菜</text>
+    <text class="count ui-muted">共 {{cooked.length}} 个菜谱</text>
   </view>
 
   <view class="list" wx:if="{{cooked.length > 0}}">

@@ -1,3 +1,6 @@
 {
-    "navigationBarTitleText": "做过的菜"
+    "navigationBarTitleText": "做过的菜",
+    "navigationBarBackgroundColor": "#FFFCF6",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#FFFCF6"
 }

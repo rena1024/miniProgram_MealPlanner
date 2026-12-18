@@ -1,6 +1,7 @@
 const locationService = require('../../services/location');
 const session = require('../../services/outing-session');
 const storeFavorites = require('../../services/store-favorites');
+const favorites = require('../../services/favorites');
 const turntableSettings = require('../../services/turntable-settings');
 
 const SOURCE_LABEL = { food: '美食类型', nearby: '附近门店', custom: '我的候选' };
@@ -25,6 +26,27 @@ function wheelLabel(name) {
 
 function radiusLabel(radius) {
     return (Number(radius) / 1000) + 'km';
+}
+
+// 从菜谱收藏与门店收藏生成“最近常吃的店/菜”候选名：按收藏时间倒序、同名去重。
+// 这里只用“收藏”作为可核验的本地证据，不把它描述成实际吃过或常去。
+function collectFavoriteNames() {
+    const recipeItems = favorites.getItems()
+        .filter(item => item && (item.name || item.title))
+        .map(item => ({ name: String(item.name || item.title).trim(), at: Number(item.addedAt) || 0 }));
+    const storeItems = storeFavorites.getItems()
+        .filter(item => item && item.name)
+        .map(item => ({ name: String(item.name).trim(), at: Number(item.savedAt) || 0 }));
+    const seen = new Set();
+    return recipeItems.concat(storeItems)
+        .filter(item => item.name)
+        .sort((a, b) => b.at - a.at)
+        .filter(item => {
+            if (seen.has(item.name)) return false;
+            seen.add(item.name);
+            return true;
+        })
+        .map(item => item.name);
 }
 
 // 用多段折线近似圆弧，保证每个扇区是完整扇形而不是三角形。
@@ -52,7 +74,7 @@ Page({
         pawIsAll: false,
         pawRow: [],
         pawRowHeight: 136,
-        source: 'food',
+        source: 'nearby',
         sourceTabs: [],
         contextTitle: '',
         contextText: '',
@@ -152,7 +174,7 @@ Page({
         session.setRadius(settings.radius);
         session.setCustomItems(settings.customListItems);
         if (!session.getSource()) {
-            session.setSource(settings.customListMode ? 'custom' : 'food');
+            session.setSource(settings.customListMode ? 'custom' : 'nearby');
         }
         session.ensureFoodCandidates(locationService.foodTypes());
         const newKey = this.computeStateKey();
@@ -404,7 +426,7 @@ Page({
                 } else if (source === 'custom') {
                     emptyTitle = customTotal === 0 ? '我的候选还是空的' : '候选都已被临时排除';
                     emptyHint = customTotal === 0
-                        ? '添加常吃的店或选项后再抽取；也可以先用美食类型。'
+                        ? '点「添加候选」手动填写，或点「最近常吃的店/菜」按收藏生成；收藏不等于实际吃过。'
                         : '共 ' + customTotal + ' 项，已临时排除 ' + excluded.length + ' 项；恢复后即可抽取，不会删除设置里的候选。';
                 } else {
                     emptyTitle = '暂时没有可抽取的美食类型';
@@ -465,7 +487,7 @@ Page({
             return {
                 ...item,
                 excluded: excludedItem,
-                metaText: excludedItem ? '已临时排除，不进入转盘和列表（仅本次会话）' : '可被抽取 · 固定 ID ' + item.id
+                metaText: excludedItem ? '临时排除' : '可抽取'
             };
         });
 
@@ -580,6 +602,63 @@ Page({
             return;
         }
         this.changeSource('food');
+    },
+
+    // 用菜谱收藏与门店收藏生成“我的候选”，仅依据本地收藏，不代表实际吃过或常去。
+    importRecentFavorites() {
+        this.ensureUi();
+        if (this.ui.isSpinning) {
+            toast('抽取中，本轮候选已锁定');
+            return;
+        }
+        favorites.loadFromStorage();
+        storeFavorites.loadFromStorage();
+        const names = collectFavoriteNames();
+        if (!names.length) {
+            this.ui.notice = '还没有收藏的菜谱或门店，先收藏后再生成候选；收藏不等于实际吃过。';
+            this.renderView();
+            return;
+        }
+        const base = this.ui.settings || turntableSettings.normalizeSettings({});
+        const existing = Array.isArray(base.customListItems) ? base.customListItems : [];
+        const existingNames = new Set(existing.map(item => item && item.name).filter(Boolean));
+        const additions = [];
+        names.forEach(name => {
+            if (existingNames.has(name)) return;
+            existingNames.add(name);
+            additions.push({ name });
+        });
+        if (!additions.length) {
+            this.ui.notice = '收藏里的店/菜都已在候选中；这些数据来自收藏，不代表实际吃过。';
+            this.renderView();
+            return;
+        }
+        const merged = existing.slice();
+        additions.forEach(item => {
+            merged.push({ id: turntableSettings.nextCustomId(merged), name: item.name });
+        });
+        const nextCustomItems = merged.map(item => ({ id: item.id, name: item.name }));
+        const nextNames = nextCustomItems.map(item => item.name);
+        const nextSettings = {
+            ...base,
+            customListItems: nextCustomItems,
+            customItems: nextNames,
+            customListText: nextNames.join('\n')
+        };
+        const saved = turntableSettings.saveSettings(nextSettings);
+        if (!saved.ok) {
+            console.warn('生成最近候选保存失败', saved.error);
+            this.ui.notice = '生成候选失败，收藏与原有候选未改动；请重试。';
+            this.renderView();
+            return;
+        }
+        this.ui.settings = saved.settings;
+        session.setCustomItems(saved.settings.customListItems);
+        if (session.getSource() !== 'custom') session.setSource('custom');
+        this.resetTransient();
+        this.ui.notice = '已按收藏的店/菜生成 ' + additions.length + ' 项候选并加入「我的候选」；这些来自收藏，不代表实际吃过。';
+        toast('已按收藏生成 ' + additions.length + ' 项候选');
+        this.renderView();
     },
 
     dismissDenied() {
@@ -972,21 +1051,25 @@ Page({
         this.renderView();
     },
 
+    removeEditCandidate(e) {
+        this.ensureUi();
+        if (this.ui.isSpinning) return;
+        const id = e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.id;
+        if (!this.ui.editDraft.some(item => item.id === id)) return;
+        this.ui.editDraft = this.ui.editDraft.filter(item => item.id !== id);
+        this.ui.editExcluded = this.ui.editExcluded.filter(item => item !== id);
+        this.ui.editError = '';
+        this.renderView();
+    },
+
     saveEditSheet() {
         this.ensureUi();
         if (this.ui.isSpinning) return;
         const draft = this.ui.editDraft || [];
-        if (!draft.length) {
-            this.ui.editError = '至少保留 1 个候选；不想使用可改用美食类型。';
-            this.renderView();
-            return;
-        }
-        const cleaned = draft.map(item => ({ id: item.id, name: String(item.name || '').trim() }));
-        if (cleaned.some(item => !item.name)) {
-            this.ui.editError = '候选名称不能为空，请填写后再完成，或取消本次编辑。';
-            this.renderView();
-            return;
-        }
+        // 留空的行视为放弃新增，保存时忽略；允许保存空列表以彻底清空候选。
+        const cleaned = draft
+            .map(item => ({ id: item.id, name: String(item.name || '').trim() }))
+            .filter(item => item.name);
         const base = this.ui.settings || turntableSettings.normalizeSettings({});
         const names = cleaned.map(item => item.name);
         const nextSettings = {

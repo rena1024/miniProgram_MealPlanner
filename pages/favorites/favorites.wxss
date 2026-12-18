@@ -48,6 +48,7 @@
 .favorite-name { font-size: 30rpx; font-weight: 650; overflow-wrap: anywhere; }
 .favorite-meta { margin-top: 8rpx; }
 
+/* 与 theme ui-btn-tiny（58/20/18/23）同档；补齐原生 button 的居中，避免文字偏位。 */
 .remove-btn {
   flex-shrink: 0;
   min-height: 58rpx;
@@ -59,6 +60,11 @@
   font-size: 23rpx;
   font-weight: 650;
   line-height: 1.4;
+  white-space: nowrap;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 .remove-btn::after { border: none; }
 

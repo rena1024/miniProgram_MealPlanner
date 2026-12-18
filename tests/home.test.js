@@ -93,6 +93,7 @@ test('分时段问候，筛选不揭晓，可直接搜索和分批加载', () =>
     assert.equal(page.data.result, null);
     page.openList(tap({type:'list'}));
     assert.equal(page.data.rows.length, 16);
+    assert.ok(page.data.rows.every(r => !r.label.includes('未记录可用库存')));
     assert.ok(page.list.every(r => r.time <= 15));
     page.moreRows();
     assert.equal(page.data.rows.length, 32);

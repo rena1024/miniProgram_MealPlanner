@@ -73,6 +73,7 @@
             <text class="ui-section-title">食材清单</text>
             <text class="ui-muted">已有 {{haveItems.length}} · 还缺 {{missingItems.length}} · 需确认 {{confirmItems.length}}</text>
           </view>
+          <view wx:if="{{amountNote}}" class="ing-amount-note">{{amountNote}}</view>
 
           <view wx:if="{{haveItems.length}}" class="ing-list">
             <view class="ing-row have" wx:for="{{haveItems}}" wx:key="index">
@@ -82,13 +83,12 @@
                   <view class="ing-name-line">
                     <text class="ing-name">{{item.name}}</text>
                     <text wx:if="{{item.manual}}" class="ui-tag ui-tag-green">本次已有</text>
-                    <text class="ing-hint">{{item.reason}}</text>
+                    <text wx:if="{{item.reason}}" class="ing-hint">{{item.reason}}</text>
                   </view>
                 </view>
-                <text class="ing-amount">{{item.amountText}}</text>
+                <text wx:if="{{item.amountText}}" class="ing-amount">用量 {{item.amountText}}</text>
               </view>
               <view wx:if="{{item.manual}}" class="ing-actions-row">
-                <text class="ing-feedback">不改库存</text>
                 <button class="action-btn" data-index="{{item.index}}" bindtap="clearManualHave">改回还缺</button>
               </view>
             </view>
@@ -109,14 +109,13 @@
                     <view class="ing-name-line">
                       <text class="ing-name">{{item.name}}</text>
                       <text wx:if="{{item.inList}}" class="ui-tag ui-tag-blue">已在清单</text>
-                      <text class="ing-hint">{{item.reason}}</text>
+                      <text wx:if="{{item.reason}}" class="ing-hint">{{item.reason}}</text>
+                    </view>
+                    <view wx:if="{{item.amountText}}" class="ing-meta-line">
+                      <text class="ing-amount">用量 {{item.amountText}}</text>
                     </view>
                   </view>
-                  <text class="ing-amount">{{item.amountText}}</text>
-                </view>
-                <view class="ing-actions-row">
-                  <text class="ing-feedback">{{item.selected ? '已选加入清单' : '暂不加入清单'}}</text>
-                  <button class="action-btn" data-index="{{item.index}}" bindtap="markMissingHave">我有</button>
+                  <button class="action-btn have-btn" data-index="{{item.index}}" bindtap="markMissingHave">我有</button>
                 </view>
               </view>
             </view>
@@ -134,14 +133,15 @@
                     <view class="ing-name-line">
                       <text class="ing-name">{{item.name}}</text>
                       <text wx:if="{{item.inList}}" class="ui-tag ui-tag-blue">已在清单</text>
-                      <text class="ing-hint">{{item.reason}}</text>
+                      <text wx:if="{{item.reason}}" class="ing-hint">{{item.reason}}</text>
+                      <text wx:if="{{item.choiceHave}}" class="ui-tag ui-tag-green">按我有</text>
+                      <text wx:if="{{item.choiceBuy}}" class="ui-tag ui-tag-orange">要买</text>
                       <button class="inline-link" data-index="{{item.index}}" bindtap="goInventoryConfirm">去库存确认</button>
                     </view>
                   </view>
-                  <text class="ing-amount">{{item.amountText}}</text>
+                  <text wx:if="{{item.amountText}}" class="ing-amount">用量 {{item.amountText}}</text>
                 </view>
                 <view class="ing-actions-row">
-                  <text class="ing-feedback {{item.choiceHave ? 'feedback-have' : (item.choiceBuy ? 'feedback-buy' : '')}}">{{item.choiceHave ? '本次按“我有”处理，不改库存' : (item.choiceBuy ? '已选“要买”，再次点击可取消' : '请选择“我有”或“要买”')}}</text>
                   <view class="confirm-buttons">
                     <button class="confirm-btn {{item.choiceHave ? 'active have' : ''}}" data-index="{{item.index}}" data-choice="have" bindtap="setConfirm">我有</button>
                     <button class="confirm-btn {{item.choiceBuy ? 'active buy' : ''}}" data-index="{{item.index}}" data-choice="buy" bindtap="setConfirm">要买</button>

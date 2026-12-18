@@ -17,7 +17,7 @@
       <view class="review-hint">
         <text wx:if="{{awaitingSync}}">当前库存已写入，字段已锁定；继续只更新清单，不会重复入库。</text>
         <block wx:else>
-          <text>取消勾选暂不入库；“跳过非食材”不写入库存。</text>
+          <text>取消勾选暂不入库；“跳过非食材”不写入库存；数量未写明时按「只记有无」保存。</text>
           <text wx:if="{{hasEstimatedDates}}">日期为按名称估算，请按实际购买情况确认。</text>
         </block>
       </view>
@@ -26,7 +26,7 @@
         <view wx:if="{{drafts.length === 0}}" class="ui-empty">
           <text class="ui-empty-icon">🧾</text>
           <text class="ui-empty-title">没有已购待处理食材</text>
-          <text class="ui-empty-hint">先在购物清单勾选已买食材，再回来统一复核入库。</text>
+          <text class="ui-empty-hint">先在购物清单勾选已买食材，再回来复核入库。</text>
           <button class="ui-btn ui-btn-primary empty-btn" bindtap="onBackToShopping">返回购物清单</button>
         </view>
 
@@ -43,13 +43,11 @@
             <text wx:else class="ui-tag">自由添加</text>
             <text wx:if="{{item.legacyChecked}}" class="ui-tag ui-tag-warn">旧数据</text>
             <text wx:if="{{item.skip}}" class="ui-tag">无需入库</text>
-            <text wx:else class="ui-tag ui-tag-orange">待复核入库</text>
+            <text wx:if="{{item.skip && item.skipReason}}" class="ui-tag ui-tag-warn">{{item.skipReason}}</text>
+            <text wx:if="{{!item.skip}}" class="ui-tag ui-tag-orange">待复核入库</text>
           </view>
 
-          <view wx:if="{{item.skip}}" class="skip-note">
-            无需入库：{{item.skipReason}}。不会新增库存，清单记录为「无需入库」；点右上角可恢复入库。
-          </view>
-          <block wx:else>
+          <block wx:if="{{!item.skip}}">
             <view class="field-row">
               <text class="field-label">记录方式</text>
               <view class="mode-toggle">
@@ -72,11 +70,11 @@
             </block>
             <view wx:elif="{{item.quantityMode === 'presence'}}" class="field-row">
               <text class="field-label">数量</text>
-              <text class="presence-text">有 · 数量未记录（不默认填 1）</text>
+              <text class="presence-text">有 · 数量未记录</text>
             </view>
             <view wx:else class="field-row">
               <text class="field-label">数量</text>
-              <text class="unknown-text">待确认：清单未写清数量，直接保存按「只记有无」记录</text>
+              <text class="unknown-text">数量待确认</text>
             </view>
 
             <view class="field-row">

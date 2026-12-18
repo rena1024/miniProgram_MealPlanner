@@ -7,6 +7,8 @@ const { displayUnit } = require('../../utils/units');
 
 Page({
     data: {
+        top: 28,
+        barHeight: 34,
         mode: 'manage', // manage: 管理; cook: 选食材做菜
         currentTab: 'all',
         items: [],
@@ -35,6 +37,10 @@ Page({
         this.scrollTop = 0;
         this.lastListScrollTop = 0;
         this.fabScrollAnchor = 0;
+        if (typeof wx.getMenuButtonBoundingClientRect === 'function') {
+            const capsule = wx.getMenuButtonBoundingClientRect();
+            if (capsule && capsule.height) this.setData({ top: capsule.top, barHeight: capsule.height });
+        }
         this.loadData();
     },
 
@@ -437,13 +443,6 @@ Page({
             else if (quantityMissing) quantityText = '数量未知';
             else quantityText = `${quantity}${item.unit ? ' ' + displayUnit(item.unit) : ''}`;
             const selectable = state.status === 'available';
-            let disabledReason = '';
-            if (!selectable) {
-                if (state.status === 'expired') disabledReason = '已过期，不可选';
-                else if (state.status === 'zeroQuantity') disabledReason = '数量为 0，不可选';
-                else if (state.status === 'unknownDate') disabledReason = '日期待确认，不可选';
-                else disabledReason = '数量未知，不可选';
-            }
             return {
                 ...item,
                 daysLeft: state.daysLeft,
@@ -453,7 +452,6 @@ Page({
                 expireText,
                 expireClass,
                 selectable,
-                disabledReason,
                 selected: selectedIds.has(item.id),
                 x: 0
             };

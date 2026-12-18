@@ -1,11 +1,6 @@
 <!--pages/inventory/inventory.wxml-->
 <view class="ui-page inventory-page {{mode === 'cook' ? 'has-cook-footer' : ''}} {{mode === 'manage' && isSelectionMode ? 'has-selection-bar' : ''}}">
-  <view class="page-head">
-    <view>
-      <text class="ui-page-title">我的冰箱</text>
-      <view class="ui-muted head-sub">共 {{counts.all}} 项{{mode === 'cook' ? ' · 已选 ' + cookSelectedCount + ' 种' : ''}}</view>
-    </view>
-  </view>
+  <view class="top-space" style="padding-top:{{top}}px;height:{{barHeight}}px"></view>
 
   <view class="mode-switch">
     <button class="{{mode === 'manage' ? 'active' : ''}}" data-mode="manage" bindtap="switchMode">管理</button>
@@ -64,7 +59,6 @@
           <view class="item-meta">
             <text class="item-quantity">{{item.quantityText}}</text>
             <text class="expire-tag {{item.expireClass}}">{{item.expireText}}</text>
-            <text wx:if="{{mode === 'cook' && !item.selectable}}" class="disabled-tag">{{item.disabledReason}}</text>
           </view>
         </view>
 
@@ -120,10 +114,13 @@
 
   <!-- 多选找菜结果覆盖层 -->
   <view wx:if="{{showResults}}" class="results-overlay">
+    <view class="top-space" style="padding-top:{{top}}px;height:{{barHeight}}px"></view>
     <view class="results-head">
-      <button class="back-btn" bindtap="closeResults">‹ 返回库存</button>
+      <view class="results-head-side">
+        <button class="ui-btn ui-btn-tiny ui-btn-ghost back-btn" bindtap="closeResults">‹ 返回库存</button>
+      </view>
       <text class="results-title">用食材找菜</text>
-      <span></span>
+      <view class="results-head-side"></view>
     </view>
     <scroll-view scroll-y class="results-scroll">
       <view class="results-summary">
@@ -143,7 +140,7 @@
           <button class="result-row" wx:for="{{allHits}}" wx:key="id" data-id="{{item.id}}" data-name="{{item.title}}" bindtap="openResultRecipe">
             <view class="row-main">
               <text class="result-name">{{item.title}} ›</text>
-              <text class="result-sub">{{item.time ? item.time + ' 分钟 · ' : ''}}全部命中</text>
+              <text wx:if="{{item.time}}" class="result-sub">{{item.time}} 分钟</text>
               <text class="match-ok">用上：{{item.usedText}}</text>
             </view>
           </button>
@@ -158,9 +155,7 @@
           <button class="result-row" wx:for="{{partialHits}}" wx:key="id" data-id="{{item.id}}" data-name="{{item.title}}" bindtap="openResultRecipe">
             <view class="row-main">
               <text class="result-name">{{item.title}} ›</text>
-              <text class="result-sub">{{item.time ? item.time + ' 分钟 · ' : ''}}用上 {{item.usedCount}} 种，还缺 {{item.missingCount}} 种</text>
-              <text class="match-ok">用上：{{item.usedText}}</text>
-              <text class="match-miss">还缺：{{item.missingText}}</text>
+              <text class="result-sub">{{item.time ? item.time + ' 分钟 · ' : ''}}用上：{{item.usedText}} · 还缺：{{item.missingText}}</text>
             </view>
           </button>
         </view>

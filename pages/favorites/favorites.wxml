@@ -35,9 +35,6 @@
           <text wx:if="{{item.timeText}}" class="ui-muted">{{item.timeText}} · </text>
           <text class="ui-muted">{{item.tagsText}}</text>
         </view>
-        <view class="favorite-meta" wx:if="{{item.invalid}}">
-          <text class="ui-muted">旧记录保留原文，点击查看说明</text>
-        </view>
       </button>
       <button class="remove-btn" data-key="{{item.key}}" bindtap="onRemoveFavorite">取消收藏</button>
     </view>

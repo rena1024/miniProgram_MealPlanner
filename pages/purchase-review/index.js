@@ -186,8 +186,8 @@ function resultRecords(rows) {
                 statusText: skipped ? '无需入库' : '已入库',
                 statusType: skipped ? 'muted' : 'success',
                 detailText: skipped
-                    ? `不新增库存 · 跳过原因：${row.skipReason || '无需入库'}`
-                    : `${quantityText} · ${locationText} · ${row.date}${row.defaulted ? ' · 未填数量已按只记有无保存' : ''}`,
+                    ? `跳过原因：${row.skipReason || '无需入库'}`
+                    : `${quantityText} · ${locationText} · ${row.date}`,
                 sourceText
             };
         });

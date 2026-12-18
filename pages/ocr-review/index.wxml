@@ -7,7 +7,7 @@
 
   <view wx:if="{{banner}}" class="ui-banner ui-banner-{{banner.type}}">{{banner.text}}</view>
 
-  <view class="select-hint">勾选左侧复选框表示保存该条；取消勾选则跳过，不保存。</view>
+  <view class="select-hint">勾选左侧复选框表示保存该条；取消勾选则跳过，不保存。数量未写明时直接保存按「只记有无」记录。</view>
 
   <scroll-view scroll-y class="draft-scroll">
     <view wx:if="{{drafts.length === 0}}" class="ui-empty">
@@ -51,12 +51,12 @@
 
       <view wx:if="{{item.quantityMode === 'presence'}}" class="draft-row">
         <text class="field-label">状态</text>
-        <text class="presence-text">有 · 数量未记录（不默认填 1）</text>
+        <text class="presence-text">有 · 数量未记录</text>
       </view>
 
       <view wx:if="{{item.quantityMode === 'unknown'}}" class="draft-row">
         <text class="field-label">数量</text>
-        <text class="unknown-text">待确认：请填写数量或选择“只记有无”；直接保存将按“只记有无”记录</text>
+        <text class="unknown-text">数量待确认</text>
       </view>
 
       <view class="draft-row">

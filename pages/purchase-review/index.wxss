@@ -84,7 +84,7 @@
 .mode-toggle { flex: 1; display: flex; gap: 10rpx; min-width: 0; }
 .mode-toggle button {
   flex: 1;
-  min-height: 60rpx;
+  min-height: 58rpx;
   margin: 0;
   padding: 0 8rpx;
   border-radius: 16rpx;
@@ -145,7 +145,7 @@
 .option-chip {
   min-height: 54rpx;
   margin: 0;
-  padding: 0 18rpx;
+  padding: 0 16rpx;
   border-radius: 14rpx;
   border: 1rpx solid #e9e2d8;
   background-color: #ffffff;
@@ -226,7 +226,8 @@
 .footer-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4rpx; }
 .footer-title { font-size: 26rpx; font-weight: 700; color: #30231e; line-height: 1.4; }
 .footer-sub { font-size: 21rpx; color: #786e64; line-height: 1.4; overflow-wrap: anywhere; }
-.footer-primary { flex-shrink: 0; max-width: 58%; margin: 0; padding: 0 20rpx; font-size: 27rpx; }
+/* 与购物清单底部主按钮同档：25rpx / 0 16rpx。 */
+.footer-primary { flex-shrink: 0; max-width: 58%; margin: 0; padding: 0 16rpx; font-size: 25rpx; }
 
 /* 结果页 */
 .result-scroll { padding-top: 24rpx; padding-bottom: calc(30rpx + env(safe-area-inset-bottom)); }
@@ -260,6 +261,6 @@
   .field-label { width: 96rpx; }
   .draft-card { padding: 20rpx; }
   .date-panel { margin-left: 96rpx; }
-  .footer-primary { padding: 0 14rpx; font-size: 25rpx; }
+  .footer-primary { padding: 0 12rpx; font-size: 23rpx; }
   .footer-info { max-width: 42%; }
 }

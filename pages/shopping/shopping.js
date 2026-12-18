@@ -24,20 +24,6 @@ function normalizeUnitText(unit) {
     return map[unit] || unit || '';
 }
 
-function metaText(item) {
-    if (item.status === 'purchased') {
-        if (item.wasLegacyChecked) return '旧数据 checked=true 按“已购待处理”读取，不自动补写库存';
-        return '待复核数量、位置和日期；只勾选不会改变库存';
-    }
-    if (item.status === 'processed') {
-        return '库存已增加，取消勾选也不能回退';
-    }
-    if (item.status === 'skipped') {
-        return `已跳过：${item.skipReason || '无需入库'} · 不新增库存`;
-    }
-    return '';
-}
-
 function decorate(item) {
     const status = item.status || 'pending';
     return {
@@ -50,7 +36,9 @@ function decorate(item) {
         isProcessed: status === 'processed',
         isSkipped: status === 'skipped',
         isLegacy: !!item.wasLegacyChecked,
-        metaText: metaText(item)
+        skipReasonTag: status === 'skipped' && item.skipReason && item.skipReason !== '无需入库'
+            ? item.skipReason
+            : ''
     };
 }
 
@@ -141,6 +129,62 @@ Page({
             wx.showToast({ title: '已取消已购，回到待购', icon: 'none' });
         }
         this.loadItems();
+    },
+
+    onSelectAll() {
+        const result = shoppingListService.setCheckedForAll(true);
+        if (!result.ok) {
+            wx.showToast({ title: '批量勾选失败，请重试', icon: 'none' });
+            return;
+        }
+        this.loadItems();
+        if (result.changed) {
+            wx.showToast({ title: `已勾选 ${result.changed} 样，待复核入库`, icon: 'none' });
+        } else {
+            wx.showToast({ title: '没有待购食材', icon: 'none' });
+        }
+    },
+
+    onCancelSelectAll() {
+        const result = shoppingListService.setCheckedForAll(false);
+        if (!result.ok) {
+            wx.showToast({ title: '取消勾选失败，请重试', icon: 'none' });
+            return;
+        }
+        this.loadItems();
+        if (result.changed) {
+            wx.showToast({ title: `已退回 ${result.changed} 项到待购`, icon: 'none' });
+        } else {
+            wx.showToast({ title: '没有已购待处理项', icon: 'none' });
+        }
+    },
+
+    onRemoveSelected() {
+        const count = this.data.counts.purchased || 0;
+        if (!count) {
+            wx.showToast({ title: '没有已购待处理项', icon: 'none' });
+            return;
+        }
+        if (this.data.recoverable) {
+            wx.showToast({ title: '请先完成未完成的入库操作', icon: 'none' });
+            return;
+        }
+        wx.showModal({
+            title: '删除所选',
+            content: `将移除 ${count} 条已购待处理记录，不会改变库存；待购、已入库和无需入库记录保留。`,
+            success: (res) => {
+                if (!res.confirm) return;
+                const result = shoppingListService.removePurchased();
+                this.loadItems();
+                if (!result.ok) {
+                    wx.showToast({ title: '删除失败，请重试', icon: 'none' });
+                } else if (result.removed) {
+                    wx.showToast({ title: `已删除 ${result.removed} 项`, icon: 'success' });
+                } else {
+                    wx.showToast({ title: '没有可删除的已购项', icon: 'none' });
+                }
+            }
+        });
     },
 
     onRemove(e) {

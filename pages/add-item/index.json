@@ -1,4 +1,7 @@
 {
     "navigationBarTitleText": "添加物品",
+    "navigationBarBackgroundColor": "#FFFCF6",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#FFFCF6",
     "usingComponents": {}
 }

@@ -209,6 +209,41 @@ class ShoppingListService {
     }
 
     /**
+     * Mark all pending rows purchased (checked=true) or revert all purchased
+     * rows to pending (checked=false). Processed/skipped rows are untouched.
+     * Single read + single persist so a write failure changes nothing.
+     * Returns { ok, changed }.
+     */
+    setCheckedForAll(checked) {
+        this.loadFromStorage();
+        const target = checked ? 'pending' : 'purchased';
+        const nextStatus = checked ? 'purchased' : 'pending';
+        let changed = 0;
+        const next = this.items.map(item => {
+            if (item.status !== target) return item;
+            changed += 1;
+            return { ...item, status: nextStatus, checked: nextStatus !== 'pending', updatedAt: Date.now() };
+        });
+        if (!changed) return { ok: true, changed: 0 };
+        const ok = this.persist(next);
+        return { ok, changed: ok ? changed : 0 };
+    }
+
+    /**
+     * Remove all purchased rows in one read/write. Pending, processed and
+     * skipped rows are untouched; inventory is never changed.
+     * Returns { ok, removed } and leaves data unchanged on write failure.
+     */
+    removePurchased() {
+        this.loadFromStorage();
+        const removed = this.items.filter(item => item.status === 'purchased').length;
+        if (!removed) return { ok: true, removed: 0 };
+        const next = this.items.filter(item => item.status !== 'purchased');
+        const ok = this.persist(next);
+        return { ok, removed: ok ? removed : 0 };
+    }
+
+    /**
      * Remove processed/skipped records only. Inventory is never touched.
      */
     clearCompleted() {

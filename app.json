@@ -23,9 +23,10 @@
     "chooseLocation"
   ],
   "tabBar": {
-    "color": "#999999",
-    "selectedColor": "#FF6B6B",
-    "backgroundColor": "#ffffff",
+    "color": "#786E64",
+    "selectedColor": "#EB4D27",
+    "backgroundColor": "#FFFCF6",
+    "borderStyle": "white",
     "list": [
       {
         "pagePath": "pages/index/index",
@@ -35,7 +36,7 @@
       },
       {
         "pagePath": "pages/nearby/index",
-        "text": "附近",
+        "text": "去哪吃",
         "iconPath": "assets/tab-nearby.png",
         "selectedIconPath": "assets/tab-nearby-active.png"
       },

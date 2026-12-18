@@ -1,56 +1,46 @@
 /* pages/cooked/cooked.wxss */
-.container {
-  background-color: #f8f8f8;
-  padding: 0;
+@import "../../styles/theme.wxss";
+
+.cooked-page {
+  padding: 0 38rpx calc(60rpx + env(safe-area-inset-bottom));
+  box-sizing: border-box;
+  min-height: 100vh;
 }
 
 .header {
-  background-color: #fff;
-  padding: 40rpx 30rpx;
-  margin-bottom: 20rpx;
-  width: 100%;
-  box-sizing: border-box;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16rpx;
+  padding: 34rpx 0 22rpx;
 }
 
-.title {
-  font-size: 40rpx;
-  font-weight: bold;
-  color: #333;
-  display: block;
-  margin-bottom: 10rpx;
-}
+.list { margin-top: 4rpx; }
 
-.count {
-  font-size: 26rpx;
-  color: #999;
-}
-
-.list {
-  padding: 0;
-}
-
-/* Swipe to delete styles */
+/* Swipe to delete：左滑露出删除按钮，结构与交互保持不变 */
 .item-wrapper {
   margin-bottom: 20rpx;
   background-color: #fff;
+  border: 1rpx solid #efe5d6;
+  border-radius: 28rpx;
   overflow: hidden;
-  box-shadow: 0 2rpx 10rpx rgba(0,0,0,0.03);
+  box-shadow: 0 4rpx 16rpx rgba(105, 51, 0, 0.04);
 }
 
 .item-scroll {
-  width: 100vw;
+  width: 100%;
   white-space: nowrap;
 }
 
 .item-container {
   display: flex;
-  width: calc(100vw + 140rpx);
+  width: calc(100% + 140rpx);
   justify-content: flex-start;
 }
 
 .recipe-card {
-  width: 100vw;
-  padding: 30rpx;
+  width: calc(100% - 140rpx);
+  padding: 28rpx;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -58,54 +48,56 @@
   flex-shrink: 0;
 }
 
-.recipe-info {
-  margin-bottom: 8rpx;
-}
+.recipe-info { margin-bottom: 12rpx; }
 
 .recipe-name {
-  font-size: 32rpx;
-  font-weight: bold;
-  color: #333;
+  font-size: 30rpx;
+  font-weight: 650;
+  color: #30231e;
+  line-height: 1.45;
   display: block;
-  margin-bottom: 6rpx;
-  white-space: normal; /* Allow text wrapping */
+  margin-bottom: 8rpx;
+  white-space: normal; /* 长菜名完整换行 */
 }
 
 .recipe-meta {
   display: flex;
-  gap: 20rpx;
+  flex-wrap: wrap;
+  gap: 16rpx;
   align-items: center;
 }
 
 .meta-item {
-  font-size: 24rpx;
-  color: #666;
+  font-size: 23rpx;
+  color: #786e64;
 }
 
 .recipe-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 8rpx;
+  gap: 10rpx;
   align-items: center;
 }
 
 .tag {
-  background-color: #f0f0f0;
-  color: #666;
-  font-size: 22rpx;
-  padding: 4rpx 12rpx;
-  border-radius: 30rpx;
+  display: inline-block;
+  background-color: #f4eee5;
+  color: #6f6054;
+  font-size: 21rpx;
+  padding: 6rpx 16rpx;
+  border-radius: 24rpx;
+  line-height: 1.4;
 }
 
 .delete-btn {
   width: 140rpx;
-  background-color: #FF4D4F;
+  background-color: #eb502c;
   color: #fff;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 28rpx;
-  font-weight: bold;
+  font-size: 25rpx;
+  font-weight: 650;
   flex-shrink: 0;
 }
 
@@ -123,12 +115,18 @@
 }
 
 .empty-text {
-  font-size: 32rpx;
-  color: #666;
-  margin-bottom: 15rpx;
+  font-size: 30rpx;
+  color: #30231e;
+  font-weight: 650;
+  margin-bottom: 12rpx;
 }
 
 .empty-hint {
-  font-size: 26rpx;
-  color: #999;
+  font-size: 24rpx;
+  color: #786e64;
+}
+
+@media (max-width: 365px) {
+  .cooked-page { padding-left: 24rpx; padding-right: 24rpx; }
+  .recipe-card { padding: 22rpx; }
 }

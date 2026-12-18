@@ -37,7 +37,7 @@ function classifyItem(item, stock, issues) {
     const key = normalize(item.name);
     const stockItem = stock.get(key);
     if (stockItem) {
-        let reason = '日期有效';
+        let reason = '';
         if (stockItem.presence) reason = '数量未记录（本次可用）';
         else if (stockItem.daysLeft === 0) reason = '今天到期';
         else if (stockItem.daysLeft === 1) reason = '明天到期';
@@ -47,7 +47,7 @@ function classifyItem(item, stock, issues) {
     const issue = issues.get(key);
     if (issue === 'unknownDate') return { kind: 'confirm', reason: '库存日期待确认' };
     if (issue === 'unknownQuantity') return { kind: 'confirm', reason: '库存数量未知' };
-    return { kind: 'missing', reason: '库存未登记' };
+    return { kind: 'missing', reason: '' };
 }
 
 Page({
@@ -61,6 +61,7 @@ Page({
         haveItems: [],
         missingItems: [],
         confirmItems: [],
+        amountNote: '',
         addCount: 0,
         canStart: false,
         hasSteps: false,
@@ -165,13 +166,19 @@ Page({
         const have = [];
         const missing = [];
         const confirm = [];
+        let knownAmountCount = 0;
+        let unknownAmountCount = 0;
 
         items.forEach((item, index) => {
+            const amountKnown = !item.amountUnknown && item.amount !== undefined && item.amount !== null && item.amount !== '';
+            if (amountKnown) knownAmountCount += 1;
+            else unknownAmountCount += 1;
             const info = classifyItem(item, stock, issues);
             const base = {
                 index,
                 name: item.name,
-                amountText: recipeContent.formatAmount(item),
+                amountText: amountKnown ? recipeContent.formatAmount(item) : '',
+                amountUnknown: !amountKnown,
                 rawAmount: item.amount || '',
                 rawUnit: item.unit || '',
                 inList: shoppingNames.has(normalize(item.name))
@@ -180,7 +187,7 @@ Page({
                 have.push({ ...base, reason: info.reason, manual: false });
             } else if (info.kind === 'missing') {
                 if (this.manualHave[index]) {
-                    have.push({ ...base, reason: '手动确认可用', manual: true });
+                    have.push({ ...base, reason: '', manual: true });
                 } else {
                     missing.push({
                         ...base,
@@ -200,6 +207,11 @@ Page({
             }
         });
 
+        const amountNote = unknownAmountCount === 0
+            ? ''
+            : (knownAmountCount === 0
+                ? '菜谱未标注具体用量，请按实际需要准备。'
+                : '部分食材未标注具体用量，请按实际需要准备。');
         const addCount = missing.filter(item => item.selected).length + confirm.filter(item => item.choice === 'buy').length;
         const hasSteps = this.data.stepsCount > 0;
         const canStart = hasSteps && missing.length === 0 && confirm.every(item => item.choice === 'have');
@@ -225,6 +237,7 @@ Page({
             haveItems: have,
             missingItems: missing,
             confirmItems: confirm,
+            amountNote,
             addCount,
             canStart,
             primaryType,

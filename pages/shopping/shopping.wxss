@@ -35,6 +35,20 @@
   padding: 14rpx 0 4rpx;
 }
 .group-hint { text-align: right; }
+.group-head-actions { display: flex; align-items: baseline; justify-content: flex-end; gap: 12rpx; flex-shrink: 0; }
+.select-all-btn {
+  margin: 0;
+  padding: 0 18rpx;
+  height: 56rpx;
+  line-height: 56rpx;
+  border-radius: 18rpx;
+  background-color: #fff0e8;
+  color: #b5391c;
+  font-size: 23rpx;
+  font-weight: 650;
+  flex-shrink: 0;
+}
+.select-all-btn::after { border: none; }
 
 .shopping-row {
   display: flex;
@@ -69,13 +83,12 @@
 
 .shopping-main { flex: 1; min-width: 0; }
 .shopping-name-line { display: flex; align-items: baseline; flex-wrap: wrap; gap: 12rpx; }
+.recipe-tag { max-width: 100%; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
 .shopping-name { font-size: 30rpx; font-weight: 650; overflow-wrap: anywhere; }
 .shopping-row.processed .shopping-name,
 .shopping-row.skipped .shopping-name { color: #6f6054; }
 .shopping-row.skipped .shopping-name { text-decoration: line-through; }
 .shopping-amount { font-size: 24rpx; color: #786e64; }
-.tag-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8rpx; margin-top: 10rpx; }
-.item-meta { margin-top: 8rpx; color: #8a7d71; font-size: 22rpx; line-height: 1.5; overflow-wrap: anywhere; }
 
 .remove-btn {
   width: 52rpx;
@@ -129,7 +142,9 @@
 .footer-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4rpx; }
 .footer-title { font-size: 26rpx; font-weight: 700; color: #30231e; line-height: 1.4; }
 .footer-sub { font-size: 21rpx; color: #786e64; line-height: 1.4; }
-.review-btn { flex-shrink: 0; max-width: 58%; margin: 0; padding: 0 20rpx; font-size: 27rpx; }
+/* 底部并排按钮：沿用 theme 主按钮高度/圆角，字号与内边距两者一致，仅配色区分主次。 */
+.delete-selected-btn { flex-shrink: 0; margin: 0; padding: 0 16rpx; font-size: 25rpx; }
+.review-btn { flex-shrink: 0; max-width: 52%; margin: 0; padding: 0 16rpx; font-size: 25rpx; }
 
 .add-panel { max-height: 82vh; overflow-y: auto; }
 .sheet-input {
@@ -148,15 +163,16 @@
 .flex1 { flex: 1; min-width: 0; }
 .sheet-unit-label { margin-top: 18rpx; color: #786e64; font-size: 23rpx; }
 .sheet-units { display: flex; flex-wrap: wrap; gap: 10rpx; margin-top: 10rpx; }
+/* 与复核页 option-chip 同档，避免同类单位选择控件跨页尺寸漂移。 */
 .unit-chip {
   min-height: 54rpx;
   margin: 0;
-  padding: 0 20rpx;
-  border-radius: 16rpx;
+  padding: 0 16rpx;
+  border-radius: 14rpx;
   border: 1rpx solid #e9e2d8;
   background-color: #ffffff;
   color: #786e64;
-  font-size: 23rpx;
+  font-size: 22rpx;
   line-height: 1.2;
   display: flex;
   align-items: center;
@@ -170,8 +186,10 @@
 @media (max-width: 365px) {
   .shopping-page { padding-left: 24rpx; padding-right: 24rpx; }
   .review-footer { padding-left: 24rpx; padding-right: 24rpx; gap: 10rpx; }
-  .review-btn { padding: 0 14rpx; font-size: 25rpx; }
-  .footer-info { max-width: 42%; }
+  .delete-selected-btn { padding: 0 12rpx; font-size: 23rpx; }
+  .review-btn { padding: 0 12rpx; font-size: 23rpx; }
+  .footer-info { max-width: 36%; }
   .group-head { flex-direction: column; align-items: flex-start; gap: 4rpx; }
   .group-hint { text-align: left; }
+  .group-head-actions { justify-content: flex-start; align-items: center; flex-wrap: wrap; gap: 8rpx; }
 }

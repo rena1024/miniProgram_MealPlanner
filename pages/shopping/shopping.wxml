@@ -29,7 +29,10 @@
     <view wx:if="{{pendingItems.length}}" class="group">
       <view class="group-head">
         <text class="ui-section-title">待购（{{pendingItems.length}}）</text>
-        <text class="ui-muted group-hint">勾选已买后变为已购待处理</text>
+        <view class="group-head-actions">
+          <text class="ui-muted group-hint">勾选已买后变为已购待处理</text>
+          <button class="select-all-btn" bindtap="onSelectAll">全选</button>
+        </view>
       </view>
       <view class="shopping-row" wx:for="{{pendingItems}}" wx:key="id">
         <button class="shopping-check" data-id="{{item.id}}" bindtap="onToggleCheck" aria-label="标记为已购"></button>
@@ -37,12 +40,8 @@
           <view class="shopping-name-line">
             <text class="shopping-name">{{item.name}}</text>
             <text wx:if="{{item.amountText}}" class="shopping-amount">{{item.amountText}}</text>
-          </view>
-          <view class="tag-row">
-            <block wx:if="{{item.recipes.length}}">
-              <text class="ui-tag ui-tag-blue" wx:for="{{item.recipes}}" wx:for-item="recipeName" wx:key="*this">{{recipeName}}</text>
-            </block>
-            <text wx:else class="ui-tag">自由添加</text>
+            <text class="ui-tag ui-tag-blue recipe-tag" wx:for="{{item.recipes}}" wx:for-item="recipeName" wx:key="*this">{{recipeName}}</text>
+            <text wx:if="{{!item.recipes.length}}" class="ui-tag">自由添加</text>
             <text wx:if="{{item.isLegacy}}" class="ui-tag ui-tag-warn">旧数据</text>
           </view>
         </view>
@@ -55,7 +54,10 @@
     <view wx:if="{{purchasedItems.length}}" class="group">
       <view class="group-head">
         <text class="ui-section-title">已购待处理（{{purchasedItems.length}}）</text>
-        <text class="ui-muted group-hint">复核确认后才写入库存</text>
+        <view class="group-head-actions">
+          <text class="ui-muted group-hint">复核确认后才写入库存</text>
+          <button class="select-all-btn" bindtap="onCancelSelectAll">取消全选</button>
+        </view>
       </view>
       <view class="shopping-row" wx:for="{{purchasedItems}}" wx:key="id">
         <button class="shopping-check checked" data-id="{{item.id}}" bindtap="onToggleCheck" aria-label="取消已购">✓</button>
@@ -63,16 +65,11 @@
           <view class="shopping-name-line">
             <text class="shopping-name">{{item.name}}</text>
             <text wx:if="{{item.amountText}}" class="shopping-amount">{{item.amountText}}</text>
-          </view>
-          <view class="tag-row">
-            <block wx:if="{{item.recipes.length}}">
-              <text class="ui-tag ui-tag-blue" wx:for="{{item.recipes}}" wx:for-item="recipeName" wx:key="*this">{{recipeName}}</text>
-            </block>
-            <text wx:else class="ui-tag">自由添加</text>
+            <text class="ui-tag ui-tag-blue recipe-tag" wx:for="{{item.recipes}}" wx:for-item="recipeName" wx:key="*this">{{recipeName}}</text>
+            <text wx:if="{{!item.recipes.length}}" class="ui-tag">自由添加</text>
             <text wx:if="{{item.isLegacy}}" class="ui-tag ui-tag-warn">旧数据</text>
             <text class="ui-tag ui-tag-orange">已购待处理</text>
           </view>
-          <view class="item-meta">{{item.metaText}}</view>
         </view>
         <button class="remove-btn" data-id="{{item.id}}" bindtap="onRemove" aria-label="删除{{item.name}}">×</button>
       </view>
@@ -89,16 +86,11 @@
           <view class="shopping-name-line">
             <text class="shopping-name done-name">{{item.name}}</text>
             <text wx:if="{{item.amountText}}" class="shopping-amount">{{item.amountText}}</text>
-          </view>
-          <view class="tag-row">
-            <block wx:if="{{item.recipes.length}}">
-              <text class="ui-tag ui-tag-blue" wx:for="{{item.recipes}}" wx:for-item="recipeName" wx:key="*this">{{recipeName}}</text>
-            </block>
-            <text wx:else class="ui-tag">自由添加</text>
+            <text class="ui-tag ui-tag-blue recipe-tag" wx:for="{{item.recipes}}" wx:for-item="recipeName" wx:key="*this">{{recipeName}}</text>
+            <text wx:if="{{!item.recipes.length}}" class="ui-tag">自由添加</text>
             <text wx:if="{{item.isLegacy}}" class="ui-tag ui-tag-warn">旧数据</text>
             <text class="ui-tag ui-tag-green">已入库</text>
           </view>
-          <view class="item-meta">{{item.metaText}}</view>
         </view>
         <button class="remove-btn" data-id="{{item.id}}" bindtap="onRemove" aria-label="删除{{item.name}}">×</button>
       </view>
@@ -115,16 +107,12 @@
           <view class="shopping-name-line">
             <text class="shopping-name skipped-name">{{item.name}}</text>
             <text wx:if="{{item.amountText}}" class="shopping-amount">{{item.amountText}}</text>
-          </view>
-          <view class="tag-row">
-            <block wx:if="{{item.recipes.length}}">
-              <text class="ui-tag ui-tag-blue" wx:for="{{item.recipes}}" wx:for-item="recipeName" wx:key="*this">{{recipeName}}</text>
-            </block>
-            <text wx:else class="ui-tag">自由添加</text>
+            <text class="ui-tag ui-tag-blue recipe-tag" wx:for="{{item.recipes}}" wx:for-item="recipeName" wx:key="*this">{{recipeName}}</text>
+            <text wx:if="{{!item.recipes.length}}" class="ui-tag">自由添加</text>
             <text wx:if="{{item.isLegacy}}" class="ui-tag ui-tag-warn">旧数据</text>
             <text class="ui-tag">无需入库</text>
+            <text wx:if="{{item.skipReasonTag}}" class="ui-tag ui-tag-warn">{{item.skipReasonTag}}</text>
           </view>
-          <view class="item-meta">{{item.metaText}}</view>
         </view>
         <button class="remove-btn" data-id="{{item.id}}" bindtap="onRemove" aria-label="删除{{item.name}}">×</button>
       </view>
@@ -134,9 +122,10 @@
   <view class="review-footer ui-safe-bottom">
     <view class="footer-info">
       <text class="footer-title">{{counts.purchased ? '已购待处理 ' + counts.purchased + ' 项' : '待购 ' + counts.pending + ' 样'}}</text>
-      <text class="footer-sub">{{counts.purchased ? '确认复核后才改变库存' : '勾选已买食材后可统一复核入库'}}</text>
+      <text class="footer-sub">{{counts.purchased ? '可复核入库，也可删除所选' : '勾选已买食材后可复核入库'}}</text>
     </view>
-    <button class="ui-btn ui-btn-primary review-btn" disabled="{{counts.purchased === 0}}" bindtap="onOpenReview">统一复核入库（{{counts.purchased}}）</button>
+    <button class="ui-btn ui-btn-ghost delete-selected-btn" disabled="{{counts.purchased === 0 || recoverable !== null}}" bindtap="onRemoveSelected">删除所选（{{counts.purchased}}）</button>
+    <button class="ui-btn ui-btn-primary review-btn" disabled="{{counts.purchased === 0}}" bindtap="onOpenReview">复核入库（{{counts.purchased}}）</button>
   </view>
 
   <view wx:if="{{showAddSheet}}" class="ui-modal-mask" bindtap="onCloseAdd">

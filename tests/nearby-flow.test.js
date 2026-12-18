@@ -214,6 +214,8 @@ test('附近页展示三类来源与数量，美食类型不显示地址或距�
         ['nearby', '附近门店', '—'],
         ['custom', '我的候选', 0]
     ]);
+    assert.equal(page.data.source, 'nearby');
+    page.changeSource('food');
     assert.equal(page.data.source, 'food');
     assert.equal(page.data.pawStyle, 'orange');
     assert.equal(page.data.pawSrc, '/assets/home/paws/paw-orange.png');
@@ -599,11 +601,6 @@ test('我的候选编辑草稿、临时排除、恢复与保存失败保留输�
     assert.equal(page.data.showEditSheet, false);
 
     page.openEditSheet();
-    page.onEditInput(editInput('custom_0', '   '));
-    page.saveEditSheet();
-    assert.equal(page.data.showEditSheet, true);
-    assert.ok(page.data.editError.includes('不能为空'));
-    page.onEditInput(editInput('custom_0', '楼下改名拉面'));
     writeError = true;
     page.toggleEditExclude(tap({ id: 'custom_2' }));
     page.saveEditSheet();
@@ -622,6 +619,51 @@ test('我的候选编辑草稿、临时排除、恢复与保存失败保留输�
     page.toggleEditExclude(tap({ id: 'custom_3' }));
     page.saveEditSheet();
     assert.deepEqual(session.getCustomExcluded(), ['custom_3']);
+});
+
+test('我的候选可逐项删除、留空白行保存时忽略，并允许清空到空列表', () => {
+    resetFixture();
+    store.turntableSettings = settingsWith({
+        customListMode: true,
+        customListItems: [
+            { id: 'custom_0', name: '楼下拉面' },
+            { id: 'custom_1', name: '沙县小吃' },
+            { id: 'custom_2', name: '麦当劳' }
+        ],
+        customListText: '楼下拉面\n沙县小吃\n麦当劳',
+        customItems: ['楼下拉面', '沙县小吃', '麦当劳']
+    });
+    const page = createNearby();
+    assert.equal(page.data.source, 'custom');
+
+    page.openEditSheet();
+    assert.equal(page.data.editDraft.length, 3);
+    assert.ok(page.data.editDraft.every(item => !item.metaText.includes('ID')));
+    assert.ok(page.data.editDraft.every(item => ['临时排除', '可抽取'].includes(item.metaText)));
+    page.removeEditCandidate(tap({ id: 'custom_1' }));
+    assert.equal(page.data.editDraft.length, 2);
+    assert.equal(store.turntableSettings.customListItems.length, 3);
+    assert.equal(page.data.editDraft.some(item => item.id === 'custom_1'), false);
+
+    page.addEditCandidate();
+    assert.equal(page.data.editDraft.length, 3);
+    page.saveEditSheet();
+    assert.equal(page.data.showEditSheet, false);
+    assert.deepEqual(store.turntableSettings.customItems, ['楼下拉面', '麦当劳']);
+    assert.equal(page.data.totalCount, 2);
+
+    page.openEditSheet();
+    page.removeEditCandidate(tap({ id: 'custom_0' }));
+    page.removeEditCandidate(tap({ id: 'custom_2' }));
+    assert.equal(page.data.editDraft.length, 0);
+    assert.equal(store.turntableSettings.customListItems.length, 2);
+    page.saveEditSheet();
+    assert.equal(page.data.showEditSheet, false);
+    assert.deepEqual(store.turntableSettings.customItems, []);
+    assert.equal(store.turntableSettings.customListText, '');
+    assert.equal(page.data.layout, 'empty');
+    assert.equal(page.data.emptyTitle, '我的候选还是空的');
+    assert.deepEqual(session.getCustomExcluded(), []);
 });
 
 test('我的候选为空可添加并保存，旧 customListMode 只决定新会话默认来源', async t => {
@@ -656,6 +698,74 @@ test('我的候选为空可添加并保存，旧 customListMode 只决定新会�
     assert.equal(fresh.data.source, 'custom');
     assert.equal(session.getCustomExcluded().length, 0);
     assert.equal(fresh.data.single.name, '路口煎饼');
+});
+
+test('进入去哪吃页默认附近门店，customListMode 开启时仍优先我的候选', () => {
+    resetFixture();
+    const page = createNearby();
+    assert.equal(page.data.source, 'nearby');
+    assert.equal(page.data.layout, 'idle');
+    assert.equal(session.getSource(), 'nearby');
+
+    session.reset();
+    store.turntableSettings = settingsWith({
+        customListMode: true,
+        customListText: '楼下拉面',
+        customItems: ['楼下拉面']
+    });
+    const customPage = createNearby();
+    assert.equal(customPage.data.source, 'custom');
+});
+
+test('最近常吃的店/菜按收藏生成候选、去重并切换到我的候选，说明不等于吃过', () => {
+    resetFixture();
+    store.favorites = [
+        { id: 'r1', name: '番茄炒蛋', addedAt: 1000 },
+        { id: 'r2', title: '红烧肉', addedAt: 3000 }
+    ];
+    store.storeFavorites = [
+        { key: 'nearby:poi_1', source: 'nearby', storeId: 'poi_1', name: '楼下拉面', savedAt: 2000, latitude: 31, longitude: 121, address: '合成路 1 号' },
+        { key: 'nearby:poi_2', source: 'nearby', storeId: 'poi_2', name: '番茄炒蛋', savedAt: 4000, latitude: 31, longitude: 121, address: '合成路 2 号' }
+    ];
+    const page = createNearby();
+    assert.equal(page.data.source, 'nearby');
+    page.importRecentFavorites();
+
+    assert.equal(session.getSource(), 'custom');
+    assert.deepEqual(store.turntableSettings.customItems, ['番茄炒蛋', '红烧肉', '楼下拉面']);
+    assert.ok(store.turntableSettings.customListItems.every(item => item.id));
+    assert.equal(page.data.layout, 'multi');
+    assert.ok(page.data.notice.includes('收藏'));
+    assert.ok(page.data.notice.includes('不代表实际吃过'));
+    assert.ok(toasts.some(item => item.title.includes('按收藏生成')));
+
+    const before = JSON.stringify(store.turntableSettings.customItems);
+    page.importRecentFavorites();
+    assert.equal(JSON.stringify(store.turntableSettings.customItems), before);
+    assert.ok(page.data.notice.includes('已在候选中'));
+});
+
+test('没有收藏或保存失败时生成最近候选给出明确提示，不写入也不切换', () => {
+    resetFixture();
+    const empty = createNearby();
+    empty.importRecentFavorites();
+    assert.ok(empty.data.notice.includes('还没有收藏'));
+    assert.equal(store.turntableSettings, undefined);
+    assert.equal(session.getSource(), 'nearby');
+
+    resetFixture();
+    store.favorites = [{ id: 'r1', name: '番茄炒蛋', addedAt: 1 }];
+    store.turntableSettings = settingsWith({
+        customListItems: [{ id: 'custom_0', name: '原有候选' }],
+        customItems: ['原有候选'],
+        customListText: '原有候选'
+    });
+    const failed = createNearby();
+    writeError = true;
+    failed.importRecentFavorites();
+    writeError = false;
+    assert.ok(failed.data.notice.includes('生成候选失败'));
+    assert.deepEqual(store.turntableSettings.customItems, ['原有候选']);
 });
 
 test('门店收藏按来源与门店 ID 独立保存，不碰菜谱收藏并处理写入失败', async t => {
