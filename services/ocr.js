@@ -119,7 +119,8 @@ class OCRService {
     detectCategory(itemName) {
         const categories = {
             vegetable: ['菜', '蔬', '白菜', '土豆', '番茄', '西红柿', '黄瓜', '茄子', '青椒', '洋葱', '生菜', '菠菜'],
-            meat: ['肉', '鸡', '鸭', '鱼', '虾', '猪', '牛', '羊', '排骨', '鸡翅', '鸡腿'],
+            meat: ['肉', '鸡', '鸭', '猪', '牛', '羊', '排骨', '鸡翅', '鸡腿'],
+            seafood: ['鱼', '虾', '蟹', '蛤', '扇贝', '牡蛎', '生蚝', '鱿鱼', '墨鱼', '海参', '花甲', '青口'],
             fruit: ['果', '苹果', '香蕉', '橙', '梨', '葡萄', '西瓜', '草莓', '芒果', '桃'],
             dairy: ['奶', '酸奶', '牛奶', '奶酪', '黄油', '乳'],
             snack: ['饼干', '薯片', '糖', '巧克力', '零食', '饮料', '可乐', '雪碧'],
@@ -142,6 +143,7 @@ class OCRService {
         const categoryMap = {
             vegetable: { name: '蔬菜', icon: '🥬' },
             meat: { name: '肉类', icon: '🥩' },
+            seafood: { name: '水产', icon: '🦐' },
             fruit: { name: '水果', icon: '🍎' },
             dairy: { name: '乳制品', icon: '🥛' },
             snack: { name: '零食', icon: '🍪' },

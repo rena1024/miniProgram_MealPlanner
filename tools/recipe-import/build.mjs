@@ -41,11 +41,49 @@ function normalizeIngredient(item) {
     return result;
 }
 
-function normalizeSteps(steps) {
-    return (Array.isArray(steps) ? steps : [])
+function normalizeStepOverrides(enrichment, knownIds) {
+    const raw = enrichment && enrichment.stepOverrides;
+    if (raw === undefined) return {};
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+        throw new Error('enrichment.json 的 stepOverrides 应为对象');
+    }
+    const result = {};
+    for (const [id, overrides] of Object.entries(raw)) {
+        if (!knownIds.has(id)) {
+            throw new Error(`stepOverrides 含未在解析结果中的 ID：${id}`);
+        }
+        if (!overrides || typeof overrides !== 'object' || Array.isArray(overrides)) {
+            throw new Error(`stepOverrides[${id}] 应为 { 步骤序号: 展示文本 } 对象`);
+        }
+        const map = {};
+        for (const [key, value] of Object.entries(overrides)) {
+            const index = Number(key);
+            if (!Number.isInteger(index) || index < 1 || String(index) !== String(key).trim()) {
+                throw new Error(`stepOverrides[${id}] 的步骤序号无效：${key}`);
+            }
+            if (typeof value !== 'string' || !value.trim()) {
+                throw new Error(`stepOverrides[${id}][${key}] 必须为非空字符串`);
+            }
+            map[index] = value.trim();
+        }
+        result[id] = map;
+    }
+    return result;
+}
+
+function normalizeSteps(steps, overrides = {}, id = '') {
+    const list = (Array.isArray(steps) ? steps : [])
         .map(step => String(typeof step === 'string' ? step : (step && step.text) || ''))
         .filter(text => text)
         .map((text, index) => ({ text, index: index + 1 }));
+    const outOfRange = Object.keys(overrides).map(Number).filter(index => index > list.length);
+    if (outOfRange.length) {
+        throw new Error(`stepOverrides[${id}] 步骤序号超出范围（共 ${list.length} 步）：${outOfRange.join('、')}`);
+    }
+    return list.map(step => ({
+        text: overrides[step.index] !== undefined ? overrides[step.index] : step.text,
+        index: step.index
+    }));
 }
 
 export function buildRecords(parsed, enrichment, { commit = HOWTOCOOK_COMMIT } = {}) {
@@ -68,6 +106,7 @@ export function buildRecords(parsed, enrichment, { commit = HOWTOCOOK_COMMIT } =
     if (extra.length) {
         throw new Error(`enrichment.json 含 ${extra.length} 个未在解析结果中的 ID：${extra.slice(0, 10).join('、')}`);
     }
+    const stepOverrides = normalizeStepOverrides(enrichment, knownIds);
 
     return records.map(record => {
         const entry = enriched[record.id] || {};
@@ -88,7 +127,7 @@ export function buildRecords(parsed, enrichment, { commit = HOWTOCOOK_COMMIT } =
             contentType: record.contentType || 'normal',
             image: '',
             ingredients: (Array.isArray(record.ingredients) ? record.ingredients : []).map(normalizeIngredient),
-            steps: normalizeSteps(record.steps),
+            steps: normalizeSteps(record.steps, stepOverrides[record.id] || {}, record.id),
             tips: String(record.tips || ''),
             note: String(record.note || ''),
             source: {
@@ -134,6 +173,10 @@ export function buildReport(records, parsed, enrichment, { commit = HOWTOCOOK_CO
     const estimated = records.filter(record => record.timeEstimated);
     const withImage = records.filter(record => imageById.get(record.id)).length;
     const calibrations = records.filter(record => record.cuisineConfidence !== 'high');
+    const rawStepOverrides = enrichment && enrichment.stepOverrides
+        && typeof enrichment.stepOverrides === 'object' && !Array.isArray(enrichment.stepOverrides)
+        ? enrichment.stepOverrides
+        : {};
     return {
         generatedBy: 'tools/recipe-import/build.mjs',
         source: {
@@ -144,7 +187,10 @@ export function buildReport(records, parsed, enrichment, { commit = HOWTOCOOK_CO
         enrichment: {
             model: enrichment && enrichment.model ? enrichment.model : '',
             sourceCommit: enrichment && enrichment.sourceCommit ? enrichment.sourceCommit : '',
-            entries: enrichment && enrichment.recipes ? Object.keys(enrichment.recipes).length : 0
+            entries: enrichment && enrichment.recipes ? Object.keys(enrichment.recipes).length : 0,
+            stepOverrideRecipes: Object.keys(rawStepOverrides).length,
+            stepOverrideSteps: Object.values(rawStepOverrides).reduce((sum, map) =>
+                sum + (map && typeof map === 'object' && !Array.isArray(map) ? Object.keys(map).length : 0), 0)
         },
         total: records.length,
         coverage: {

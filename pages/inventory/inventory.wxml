@@ -7,7 +7,7 @@
     <button class="{{mode === 'cook' ? 'active' : ''}}" data-mode="cook" bindtap="switchMode">选食材做菜</button>
   </view>
 
-  <scroll-view scroll-x class="tabs-scroll" enable-flex>
+  <scroll-view wx:if="{{mode === 'manage'}}" scroll-x class="tabs-scroll" enable-flex>
     <view class="tabs-row">
       <button class="ui-chip {{currentTab === 'all' ? 'ui-chip-active' : ''}}" data-tab="all" bindtap="switchTab">全部({{counts.all}})</button>
       <button class="ui-chip {{currentTab === 'fridge_cold' ? 'ui-chip-active' : ''}}" data-tab="fridge_cold" bindtap="switchTab">冷藏({{counts.fridge_cold}})</button>
@@ -15,6 +15,9 @@
       <button class="ui-chip {{currentTab === 'room' ? 'ui-chip-active' : ''}}" data-tab="room" bindtap="switchTab">室温({{counts.room}})</button>
     </view>
   </scroll-view>
+  <view wx:else class="cook-tabs">
+    <button class="ui-chip {{cookTab === item.id ? 'ui-chip-active' : ''}}" wx:for="{{cookTabs}}" wx:key="id" data-tab="{{item.id}}" bindtap="switchTab">{{item.name}}({{item.count}})</button>
+  </view>
 
   <view wx:if="{{mode === 'manage'}}" class="manage-toolbar">
     <button class="sort-btn" bindtap="cycleSort">排序：{{sortOptions[sortIndex]}} ▾</button>
@@ -33,8 +36,8 @@
   <view class="inventory-list">
     <view wx:if="{{items.length === 0}}" class="ui-empty">
       <text class="ui-empty-icon">🧺</text>
-      <text class="ui-empty-title">当前分类下没有食材</text>
-      <text class="ui-empty-hint">{{mode === 'cook' ? '切换到管理或其他分类查看库存。' : '点击右下角“添加食材”录入。'}}</text>
+      <text class="ui-empty-title">{{mode === 'cook' && cookTab === 'urgent' ? '暂无临期食材' : '当前分类下没有食材'}}</text>
+      <text class="ui-empty-hint">{{mode === 'cook' ? (cookTab === 'urgent' ? '切换到全部或其他分类查看库存。' : '切换分类或到管理页查看库存。') : '点击右下角“添加食材”录入。'}}</text>
     </view>
 
     <view wx:if="{{items.length}}" class="inventory-card">

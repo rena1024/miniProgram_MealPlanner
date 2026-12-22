@@ -24,13 +24,14 @@ Page({
         categories: [
             { id: 'vegetable', name: '蔬菜', icon: '🥬' },
             { id: 'meat', name: '肉类', icon: '🥩' },
+            { id: 'seafood', name: '水产', icon: '🦐' },
             { id: 'fruit', name: '水果', icon: '🍎' },
             { id: 'dairy', name: '乳制品', icon: '🥛' },
             { id: 'snack', name: '零食', icon: '🍪' },
             { id: 'spice', name: '调料', icon: '🧂' },
             { id: 'other', name: '其他', icon: '📦' }
         ],
-        categoryIndex: 6,
+        categoryIndex: 7,
         locations: [
             { id: 'fridge_cold', name: '冷藏' },
             { id: 'fridge_freeze', name: '冷冻' },
@@ -146,7 +147,7 @@ Page({
                 date: this.data.today,
                 dateEstimated: false,
                 unitIndex: 0,
-                categoryIndex: 6,
+                categoryIndex: 7,
                 locationIndex: 0,
                 datePickerOpen: false
             });

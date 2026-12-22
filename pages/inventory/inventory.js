@@ -6,12 +6,38 @@ const recipeContent = require('../../services/recipe-content');
 const util = require('../../utils/util');
 const { displayUnit } = require('../../utils/units');
 
+// 选食材做菜模式按食材属性筛选，临期放首位便于快速处理；管理模式仍按存放位置筛选。
+const COOK_TABS = [
+    { id: 'urgent', name: '临期' },
+    { id: 'all', name: '全部' },
+    { id: 'meat', name: '肉类', category: '肉类' },
+    { id: 'vegetable', name: '蔬菜', category: '蔬菜' },
+    { id: 'seafood', name: '水产', category: '水产' },
+    { id: 'fruit', name: '水果', category: '水果' },
+    { id: 'dairy', name: '乳制品', category: '乳制品' },
+    { id: 'snack', name: '零食', category: '零食' },
+    { id: 'spice', name: '调料', category: '调料' },
+    { id: 'other', name: '其他', category: '其他' }
+];
+const KNOWN_CATEGORIES = new Set(['蔬菜', '肉类', '水产', '水果', '乳制品', '零食', '调料', '其他']);
+
+function matchesCookTab(item, tab) {
+    if (tab.id === 'all') return true;
+    if (tab.id === 'urgent') return item.daysLeft !== null && item.daysLeft !== undefined && item.daysLeft >= 0 && item.daysLeft <= 3;
+    const category = String(item.category || '').trim();
+    // 未填分类或旧数据中的未知分类归入“其他”，避免食材在分类筛选下找不到。
+    if (tab.id === 'other') return !category || category === '其他' || !KNOWN_CATEGORIES.has(category);
+    return category === tab.category;
+}
+
 Page({
     data: {
         top: 28,
         barHeight: 34,
         mode: 'manage', // manage: 管理; cook: 选食材做菜
         currentTab: 'all',
+        cookTab: 'all',
+        cookTabs: COOK_TABS.map(tab => ({ ...tab, count: 0 })),
         items: [],
         sortOptions: ['添加时间 (新→旧)', '过期时间 (近→远)', '名称 (A-Z)', '分类', '数量 (多→少)'],
         sortIndex: 0,
@@ -302,6 +328,7 @@ Page({
         const categories = [
             { id: 'vegetable', name: '蔬菜', icon: '🥬' },
             { id: 'meat', name: '肉类', icon: '🥩' },
+            { id: 'seafood', name: '水产', icon: '🦐' },
             { id: 'fruit', name: '水果', icon: '🍎' },
             { id: 'dairy', name: '乳制品', icon: '🥛' },
             { id: 'snack', name: '零食', icon: '🍪' },
@@ -380,6 +407,15 @@ Page({
     switchTab(e) {
         const tab = e.currentTarget.dataset.tab;
         this.resetPageScroll();
+        if (this.data.mode === 'cook') {
+            this.setData({
+                cookTab: tab,
+                fabVisible: true
+            }, () => {
+                this.loadData();
+            });
+            return;
+        }
         this.setData({
             currentTab: tab,
             isSortDropdownOpen: false,
@@ -434,13 +470,9 @@ Page({
         const selectedIds = mode === 'cook' ? this.cookSelected : this.manageSelected;
         const validIds = new Set(allItems.map(item => item.id));
         Array.from(selectedIds).forEach(id => { if (!validIds.has(id)) selectedIds.delete(id); });
-
-        let items = this.data.currentTab === 'all'
-            ? allItems
-            : inventoryService.getItems(this.data.currentTab);
         const now = new Date();
 
-        let itemsWithDays = items.map(item => {
+        const decorate = item => {
             const state = getItemState(item, now);
             const presence = state.presence || item.quantityMode === 'presence';
             const quantity = item.quantity;
@@ -474,14 +506,30 @@ Page({
                 selected: selectedIds.has(item.id),
                 x: 0
             };
-        });
+        };
 
-        if (mode === 'manage' && (this.data.showExpired || this.data.showUrgent)) {
-            itemsWithDays = itemsWithDays.filter(i => {
-                const matchesExpired = this.data.showExpired && i.stockStatus === 'expired';
-                const matchesUrgent = this.data.showUrgent && i.daysLeft !== null && i.daysLeft >= 0 && i.daysLeft <= 3;
-                return matchesExpired || matchesUrgent;
-            });
+        let itemsWithDays;
+        let cookTabs = this.data.cookTabs;
+        if (mode === 'cook') {
+            const allDecorated = allItems.map(decorate);
+            cookTabs = COOK_TABS.map(tab => ({
+                ...tab,
+                count: allDecorated.filter(item => matchesCookTab(item, tab)).length
+            }));
+            const currentTab = COOK_TABS.find(tab => tab.id === this.data.cookTab) || { id: 'all' };
+            itemsWithDays = allDecorated.filter(item => matchesCookTab(item, currentTab));
+        } else {
+            const items = this.data.currentTab === 'all'
+                ? allItems
+                : inventoryService.getItems(this.data.currentTab);
+            itemsWithDays = items.map(decorate);
+            if (this.data.showExpired || this.data.showUrgent) {
+                itemsWithDays = itemsWithDays.filter(i => {
+                    const matchesExpired = this.data.showExpired && i.stockStatus === 'expired';
+                    const matchesUrgent = this.data.showUrgent && i.daysLeft !== null && i.daysLeft >= 0 && i.daysLeft <= 3;
+                    return matchesExpired || matchesUrgent;
+                });
+            }
         }
 
         const sortType = this.data.sortIndex;
@@ -502,6 +550,7 @@ Page({
         this.setData({
             items: itemsWithDays,
             counts,
+            cookTabs,
             selectedCount: mode === 'manage' && this.data.isSelectionMode ? manageCount : 0,
             manageSelectedCount: manageCount,
             cookSelectedCount: this.cookSelected.size

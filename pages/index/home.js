@@ -46,10 +46,11 @@ function summary(recipe, hasStock) {
 }
 
 function card(recipe, hasStock) {
-    const urgent = recipe.urgent[0];
-    const hint = urgent ? '可用上' + urgent.name + '（' + expiry(urgent).slice(urgent.name.length) + '）' : '';
+    const urgentHint = recipe.urgent.length
+        ? '可用上' + recipe.urgent.map(item => item.name + '（' + expiry(item).slice(item.name.length) + '）').join('、')
+        : '';
     const reason = !hasStock ? (recipe.time <= 15 ? '快手菜 · 15 分钟内搞定' : '点击菜名查看食材和做法')
-        : [summary(recipe, true), hint].filter(Boolean).join(' · ');
+        : [summary(recipe, true), urgentHint].filter(Boolean).join(' · ');
     return {
         id: recipe.id || '', title: recipe.title, reason, art: artwork(recipe.title, recipe.raw.category),
         image: /^https:\/\//.test(recipe.image) ? recipe.image : '',

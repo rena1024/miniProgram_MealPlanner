@@ -26,6 +26,7 @@ global.getApp = () => app;
 
 const draftService = require('../services/inventory-draft');
 const inventory = require('../services/inventory');
+const ocrService = require('../services/ocr');
 const { getItemState, analyzeStock, matchIngredients } = require('../services/ingredient-match');
 const recipes = require('../services/recipes');
 
@@ -236,8 +237,8 @@ test('按已选食材返回全部命中与部分命中，并标明用上和缺�
 
 test('库存页区分管理与选食材做菜，过期/零数量/未知项不可选且结果联动', () => {
     inventory.items = [
-        stockItem('番茄', 1),
-        stockItem('鸡蛋', 3),
+        stockItem('番茄', 1, { category: '蔬菜' }),
+        stockItem('鸡蛋', 3, { category: '肉类' }),
         stockItem('酸奶', -1),
         stockItem('米饭', 0, { quantity: 0 }),
         stockItem('面包', 2, { expireDate: undefined }),
@@ -276,8 +277,10 @@ test('库存页区分管理与选食材做菜，过期/零数量/未知项不可
     page.onItemTap({ currentTarget: { dataset: { index: eggIndex } } });
     assert.equal(page.data.cookSelectedCount, 2);
 
-    page.switchTab({ currentTarget: { dataset: { tab: 'room' } } });
+    page.switchTab({ currentTarget: { dataset: { tab: 'vegetable' } } });
+    assert.deepEqual(page.data.items.map(item => item.name), ['番茄']);
     page.switchTab({ currentTarget: { dataset: { tab: 'all' } } });
+    assert.equal(page.data.items.length, 6);
     assert.equal(page.data.cookSelectedCount, 2);
 
     navs.length = 0;
@@ -330,6 +333,75 @@ test('库存页区分管理与选食材做菜，过期/零数量/未知项不可
     assert.equal(page.data.manageSelectedCount, 0);
 });
 
+test('选食材做菜按食材属性筛选，首位临期，管理模式仍按存放位置', () => {
+    inventory.items = [
+        stockItem('番茄', 1, { category: '蔬菜' }),
+        stockItem('鸡蛋', 2, { category: '肉类' }),
+        stockItem('鲈鱼', 5, { category: '水产' }),
+        stockItem('牛奶', -1, { category: '乳制品' }),
+        stockItem('面包', 3),
+        stockItem('土豆', 10, { category: '蔬菜', location: 'room' })
+    ];
+    const page = createPage(inventoryConfig);
+    page.cookSelected = new Set();
+    page.manageSelected = new Set();
+    page.scrollTop = 0;
+    page.onLoad();
+
+    // 管理模式仍按存放位置展示全部食材。
+    assert.equal(page.data.mode, 'manage');
+    assert.equal(page.data.items.length, 6);
+    assert.equal(page.data.counts.fridge_cold, 5);
+    assert.equal(page.data.counts.room, 1);
+
+    page.switchMode({ currentTarget: { dataset: { mode: 'cook' } } });
+    assert.deepEqual(page.data.cookTabs.map(tab => tab.id), ['urgent', 'all', 'meat', 'vegetable', 'seafood', 'fruit', 'dairy', 'snack', 'spice', 'other']);
+    assert.equal(page.data.cookTabs[0].name, '临期');
+    const countById = Object.fromEntries(page.data.cookTabs.map(tab => [tab.id, tab.count]));
+    assert.equal(countById.all, 6);
+    assert.equal(countById.urgent, 3);
+    assert.equal(countById.meat, 1);
+    assert.equal(countById.vegetable, 2);
+    assert.equal(countById.seafood, 1);
+    assert.equal(countById.other, 1);
+    assert.equal(page.data.cookTab, 'all');
+    assert.equal(page.data.items.length, 6);
+
+    const tomatoIndex = page.data.items.findIndex(item => item.name === '番茄');
+    page.onItemTap({ currentTarget: { dataset: { index: tomatoIndex } } });
+    page.switchTab({ currentTarget: { dataset: { tab: 'urgent' } } });
+    assert.deepEqual(page.data.items.map(item => item.name).sort(), ['番茄', '鸡蛋', '面包'].sort());
+    assert.equal(page.data.items.some(item => item.name === '牛奶'), false);
+    assert.equal(page.data.cookSelectedCount, 1);
+
+    page.switchTab({ currentTarget: { dataset: { tab: 'seafood' } } });
+    assert.deepEqual(page.data.items.map(item => item.name), ['鲈鱼']);
+    page.switchTab({ currentTarget: { dataset: { tab: 'other' } } });
+    assert.deepEqual(page.data.items.map(item => item.name), ['面包']);
+    page.switchTab({ currentTarget: { dataset: { tab: 'vegetable' } } });
+    assert.deepEqual(page.data.items.map(item => item.name).sort(), ['番茄', '土豆'].sort());
+    assert.equal(page.data.cookSelectedCount, 1);
+
+    // 管理模式按位置切换不受影响；切回做菜保留选中的分类。
+    page.switchMode({ currentTarget: { dataset: { mode: 'manage' } } });
+    assert.equal(page.data.currentTab, 'all');
+    page.switchTab({ currentTarget: { dataset: { tab: 'room' } } });
+    assert.deepEqual(page.data.items.map(item => item.name), ['土豆']);
+    page.switchMode({ currentTarget: { dataset: { mode: 'cook' } } });
+    assert.equal(page.data.cookTab, 'vegetable');
+    assert.deepEqual(page.data.items.map(item => item.name).sort(), ['番茄', '土豆'].sort());
+
+    // 新增“水产”分类同步到添加、复核、批量编辑与自动识别。
+    assert.equal(ocrService.detectCategory('鲈鱼'), 'seafood');
+    assert.equal(ocrService.detectCategory('虾仁'), 'seafood');
+    assert.equal(ocrService.detectCategory('鸡胸肉'), 'meat');
+    assert.equal(ocrService.getCategoryInfo('seafood').name, '水产');
+    assert.ok(addConfig.data.categories.some(category => category.name === '水产'));
+    assert.ok(ocrConfig.data.categories.includes('水产'));
+    page.handleBatchEdit(0, ['inv_番茄']);
+    assert.ok(page.data.categories.some(category => category.name === '水产'));
+});
+
 test('添加与复核页的单位、分类、位置、日期均使用页内选项与页内日期选择', () => {
     inventory.items = [];
     app.globalData = {};
@@ -339,11 +411,12 @@ test('添加与复核页的单位、分类、位置、日期均使用页内选�
     addPage.onNameInput({ detail: { value: '鸡蛋' } });
     addPage.onQuantityInput({ detail: { value: '6' } });
     addPage.selectUnit({ currentTarget: { dataset: { index: 8 } } });
-    addPage.selectCategory({ currentTarget: { dataset: { index: 2 } } });
+    addPage.selectCategory({ currentTarget: { dataset: { index: 3 } } });
     addPage.selectLocation({ currentTarget: { dataset: { index: 2 } } });
     assert.equal(addPage.data.units[addPage.data.unitIndex], '盒');
     assert.ok(addPage.data.unitLabels.includes('G') && addPage.data.unitLabels.includes('KG') && addPage.data.unitLabels.includes('ML') && addPage.data.unitLabels.includes('L'));
     assert.equal(addPage.data.categories[addPage.data.categoryIndex].name, '水果');
+    assert.ok(addPage.data.categories.some(category => category.name === '水产'));
     assert.equal(addPage.data.locations[addPage.data.locationIndex].id, 'room');
     addPage.onToggleDatePicker();
     assert.equal(addPage.data.datePickerOpen, true);

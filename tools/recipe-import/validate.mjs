@@ -17,6 +17,8 @@ const ALLOWED_CATEGORIES = new Set(Object.values(CATEGORY_MAP));
 const ALLOWED_CONTENT_TYPES = new Set(['normal', 'instant']);
 const ALLOWED_TIME_SOURCES = new Set(['explicit', 'estimated']);
 const FORMULA_OR_RANGE_RE = /[-~～–—到至×*]|\/人/;
+// 小程序不展示 HowToCook 原图；步骤展示文案里不能再出现依赖图片的指代。
+const IMAGE_REFERENCE_RE = /(?:参见图|见图|如图|下图|上图|附件链接中的图片|参考图|配图|插图|网图|图[一二三四五六七八九十0-9])/;
 const INGREDIENT_KEYS = new Set(['name', 'amount', 'unit', 'rawText', 'amountUnknown', 'confirmReason']);
 const RECORD_KEYS = new Set([
     'id', 'name', 'title', 'category', 'cuisineGroup', 'cuisine', 'cuisineConfidence',
@@ -152,6 +154,7 @@ export function validateRecords(records, { expectedCommit = HOWTOCOOK_COMMIT } =
                     continue;
                 }
                 if (typeof step.text !== 'string' || !step.text.trim()) push(`steps[${stepIndex}].text 为空`, label);
+                else if (IMAGE_REFERENCE_RE.test(step.text)) push(`steps[${stepIndex}].text 含未展示图片的引用：${step.text.slice(0, 40)}`, label);
                 if (step.index !== stepIndex + 1) push(`steps[${stepIndex}].index 应为 ${stepIndex + 1}`, label);
             }
         }

@@ -8,7 +8,9 @@
   "enrichment": {
     "model": "offline-curated",
     "sourceCommit": "060a7433067336951686c23c9c9c0cf0bc87a32b",
-    "entries": 374
+    "entries": 374,
+    "stepOverrideRecipes": 4,
+    "stepOverrideSteps": 7
   },
   "total": 374,
   "coverage": {

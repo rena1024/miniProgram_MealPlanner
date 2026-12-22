@@ -53,6 +53,7 @@ node --test tests/*.test.js             # 全量回归（含 tests/recipe-import
 ```
 
 - `sourceCommit` 必须与快照/解析结果 commit 一致；`recipes` 必须与解析记录的 ID 集合完全一致（缺项或多出 ID 时 `build.mjs` 报错）。
+- 顶层可选 `stepOverrides` 用于人工改写不适合直接展示的步骤文案：`{ "菜谱 ID": { "步骤序号(从 1 开始)": "改写后的展示文本" } }`。`build.mjs` 会校验菜谱 ID 存在、步骤序号为有效正整数且文本非空，序号越界时报错；只替换生成数据中的 `steps[].text`，不改原 Markdown 与 `source.path`。当前登记 4 道菜 7 处，用于清理原步骤对未打包图片的指代。
 - 时间：先取简介/步骤中的显式时长；无法可靠求和时由离线整理给出预估，`time` 为 5 的倍数的整数（5～240），`timeEstimated: true` 且 `timeSource: "estimated"`；显式时间为 `timeEstimated: false`、`timeSource: "explicit"`。小程序显示预估为「约 X 分钟（预估）」，快手筛选按 `time ≤ 15` 包含预估项。
 - 一级分组 `cuisineGroup`：中餐、西餐、日韩、东南亚、其他。
   - 中餐：家常菜、川菜、粤菜、湘菜、鲁菜、苏浙菜、东北菜、西北菜、其他中餐
@@ -67,6 +68,7 @@ node --test tests/*.test.js             # 全量回归（含 tests/recipe-import
 - 不编造用量、步骤或卡路里：源缺少卡路里时 `calories: null`；未知用量（适量/少许/公式/无法拆分）保留 `rawText`，置 `amountUnknown: true`，`amount`/`unit` 为空并附 `confirmReason`，页面显示「用量待确认」；范围/公式/份数换算用量保留原文并带 `confirmReason`。
 - `steps` 为 `{ text, index }` 连续编号；`tips` 由「附加内容」多条以 `；` 拼接；`note` 为标题后的简介段落。
 - `source.path` 为 `dishes/<id>.md`，`source.commit` 固定为上述提交；成品图默认不打包（`image: ""`），页面按分类使用插画兜底。
+- 原图不打包，步骤展示文本必须能脱离图片独立执行：源步骤中的 `【参见图一】`、`（如图 4, 5, 6）`、`收汁到下图后`、`参考附件链接中的图片` 等指代通过 `stepOverrides` 人工校对清理或改写为文字判断标准；`validate.mjs` 会拒绝步骤文本残留 `参见图/见图/如图/下图/上图/附件链接中的图片/参考图/配图/插图/网图/图X` 等图片指代（不影响“图省事”这类普通用词）。`tips` 当前页面不展示，未纳入该校验。
 - 解析失败或异常（缺标题、无食材、无步骤、未知目录、重名）记录在解析报告/导入报告，不静默丢弃。
 
 ## 本次导入摘要（固定提交）

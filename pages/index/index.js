@@ -6,7 +6,7 @@ const outing = require('../../services/outing-session');
 const turntableSettings = require('../../services/turntable-settings');
 const storeFavorites = require('../../services/store-favorites');
 const shoppingListService = require('../../services/shopping-list');
-const { greeting, artwork, stockInfo, expiry, summary, card } = require('./home');
+const { greeting, artwork, stockInfo, summary, card } = require('./home');
 const FILTER_OPTIONS = recipes.filterOptions;
 
 function toast(title) {
@@ -31,8 +31,9 @@ Page({
         cuisines: FILTER_OPTIONS.cuisines,
         categories: FILTER_OPTIONS.categories,
         filters: FILTER_OPTIONS.preferences,
-        sheet: '', draftTags: [], draftCuisine: 'all', draftCategory: 'all', keyword: '', rows: [], more: false,
-        stockSize: 0, urgentLabel: '', useCount: 0, expired: 0, urgentCount: 0,
+        sheet: '', listMode: '', draftTags: [], draftCuisine: 'all', draftCategory: 'all', urgentPicked: [],
+        keyword: '', rows: [], more: false,
+        stockSize: 0, urgentLabel: '', urgentItems: [], useCount: 0, expired: 0, urgentCount: 0,
         unknownDate: 0, unknownQuantity: 0,
         shoppingPending: 0, shoppingPurchased: 0,
         place: '', locating: false, locationError: '', outSource: 'food'
@@ -187,14 +188,15 @@ Page({
 
     refreshStock() {
         const { stock, urgent, expired, unknownDate, unknownQuantity, issues } = stockInfo();
-        this.urgent = urgent[0];
         this.stock = stock;
         this.stockIssues = issues;
-        const useCount = this.urgent ? recipes.localCandidates({ ingredient: this.urgent.name }).length : 0;
+        const urgentItems = urgent.map(item => ({ name: item.name }));
+        const useCount = urgent.length ? recipes.localCandidates({ tags: ['清库存'] }).length : 0;
         this.setData({
             stockSize: stock.size, urgentCount: urgent.length, expired, unknownDate, unknownQuantity, useCount,
-            urgentLabel: this.urgent ? expiry(this.urgent) : '',
-            urgentIcon: this.urgent && /番茄|西红柿/.test(this.urgent.name) ? '🍅' : '🥬'
+            urgentItems,
+            urgentLabel: urgentItems.map(item => item.name).join('、'),
+            urgentIcon: urgentItems.some(item => /番茄|西红柿/.test(item.name)) ? '🍅' : '🥬'
         });
         if (!this.data.out && this.data.result && this.current) {
             this.current = recipes.describe(this.current, stock, issues);
@@ -431,7 +433,7 @@ Page({
 
     closeSheet() {
         this.lastTrigger = Date.now();
-        this.setData({ sheet: '', rows: [], more: false });
+        this.setData({ sheet: '', listMode: '', urgentPicked: [], rows: [], more: false });
         this.list = [];
     },
 
@@ -439,19 +441,38 @@ Page({
         this.cancelReveal();
         const type = e.currentTarget.dataset.type;
         this.listMode = type;
-        this.setData({ sheet: type === 'search' ? 'search' : 'list', keyword: '', match: 0 });
+        this.setData({
+            sheet: type === 'search' ? 'search' : 'list',
+            listMode: type, keyword: '', match: 0, urgentPicked: []
+        });
         this.loadList();
     },
 
     loadList() {
         const mode = this.listMode;
+        const picked = this.data.urgentPicked;
         const options = mode === 'search' ? { query: this.data.keyword.trim() }
-            : mode === 'urgent' && this.urgent ? { ingredient: this.urgent.name }
+            : mode === 'urgent' ? { tags: ['清库存'], ingredient: picked.length ? picked : undefined }
             : mode === 'stock' ? {} : this.options();
         this.list = recipes.localCandidates(options);
-        const listTitle = options.ingredient ? '用' + options.ingredient + '做什么' : '看看能做什么';
+        const singleIngredient = typeof options.ingredient === 'string' ? options.ingredient : '';
+        const listTitle = mode === 'urgent' ? '用临期食材做什么'
+            : singleIngredient ? '用' + singleIngredient + '做什么' : '看看能做什么';
         this.setData({ listTitle });
         this.updateRows(16);
+    },
+
+    toggleUrgent(e) {
+        const name = e.currentTarget.dataset.name;
+        if (!name) return;
+        const picked = this.data.urgentPicked;
+        this.setData({ urgentPicked: picked.includes(name) ? picked.filter(item => item !== name) : picked.concat(name) });
+        this.loadList();
+    },
+
+    pickAllUrgent() {
+        this.setData({ urgentPicked: [] });
+        this.loadList();
     },
 
     searchInput(e) {

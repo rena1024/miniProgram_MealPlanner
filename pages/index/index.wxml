@@ -44,7 +44,7 @@
       <button class="surprise" bindtap="reveal" disabled="{{busy || locating}}" aria-label="点击揭晓">
         <view class="scene">
           <image mode="aspectFit" src="/assets/home/plate.png"/>
-          <image mode="aspectFit" class="lid" src="/assets/home/cat.png"/>
+          <image mode="aspectFit" class="lid" src="{{out ? '/assets/home/cat-out.png' : '/assets/home/cat.png'}}"/>
         </view>
         <view class="title">{{busy ? '马上揭晓…' : '摇一摇，开饭啦！'}}</view>
         <view class="tip ellipsis">{{out ? (place && outSource === 'nearby' ? '这顿去哪家？让饭搭子来选' : '这顿吃哪种美食？让饭搭子来选') : filterText ? '按「' + filterText + '」帮你挑一道' : '今天吃什么？让饭搭子来选'}}</view>
@@ -89,11 +89,12 @@
     <button wx:if="{{unknownDate || unknownQuantity}}" class="warning" bindtap="inventory">
       <text>{{unknownDate ? unknownDate + ' 样食材日期待确认' : ''}}{{unknownDate && unknownQuantity ? '，' : ''}}{{unknownQuantity ? unknownQuantity + ' 样食材数量未知' : ''}}，去看看 ›</text>
     </button>
-    <button wx:if="{{urgentLabel}}" class="fridge" data-type="urgent" data-filter="urgent" bindtap="urgentTap">
+    <button wx:if="{{urgentCount}}" class="fridge" data-type="urgent" data-filter="urgent" bindtap="urgentTap">
       <text class="emoji">{{urgentIcon}}</text>
       <view class="grow">
-        <view class="ellipsis">{{urgentLabel}}</view>
-        <view class="sub">{{useCount ? '有 ' + useCount + ' 道菜能用上它' : '共 ' + urgentCount + ' 样即将到期'}}</view>
+        <view>{{urgentCount}} 样食材快到期</view>
+        <view class="sub urgent-list">{{urgentLabel}}</view>
+        <view class="sub">{{useCount ? '有 ' + useCount + ' 道菜能用上，优先消耗临期食材' : '暂未找到相关菜谱，去库存看看'}}</view>
       </view>
       <text>{{useCount ? '挑一道' : '去看看'}} ›</text>
     </button>
@@ -143,8 +144,18 @@
     </block>
     <block wx:else>
       <input wx:if="{{sheet === 'search'}}" class="input" focus placeholder="搜索菜名或食材" value="{{keyword}}" bindinput="searchInput"/>
-      <view class="chips" wx:if="{{stockSize}}">
-        <button wx:for="{{['全部','种类齐全','缺 1 样']}}" wx:key="*this" class="{{match === index ? 'selected' : ''}}" data-index="{{index}}" bindtap="matchFilter">{{item}}</button>
+      <view class="pick-group" wx:if="{{listMode === 'urgent' && urgentItems.length}}">
+        <view class="pick-label">临期食材（可多选）</view>
+        <view class="chips urgent-chips">
+          <button class="{{!urgentPicked.length ? 'selected' : ''}}" bindtap="pickAllUrgent">{{!urgentPicked.length ? '✓ ' : ''}}全部</button>
+          <button wx:for="{{urgentItems}}" wx:key="name" class="{{utils.includes(urgentPicked, item.name) ? 'selected' : ''}}" data-name="{{item.name}}" bindtap="toggleUrgent">{{utils.includes(urgentPicked, item.name) ? '✓ ' : ''}}{{item.name}}</button>
+        </view>
+      </view>
+      <view class="pick-group" wx:if="{{stockSize}}">
+        <view class="pick-label">菜品筛选</view>
+        <view class="chips">
+          <button wx:for="{{['全部','种类齐全','缺 1 样']}}" wx:key="*this" class="{{match === index ? 'selected' : ''}}" data-index="{{index}}" bindtap="matchFilter">{{item}}</button>
+        </view>
       </view>
       <view class="sub">本地菜谱 · 共 {{total}} 道{{stockSize ? ' · 按种类匹配，用量请核对' : ' · 未记录可用库存，查看食材请进详情'}}</view>
       <scroll-view scroll-y class="list" bindscrolltolower="moreRows">

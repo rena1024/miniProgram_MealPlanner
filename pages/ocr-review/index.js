@@ -5,8 +5,8 @@ const ocrService = require('../../services/ocr');
 const { buildDatePickerState, dateFromPickerValue } = require('../../utils/date-picker');
 const { optionsWithCurrent } = require('../../utils/units');
 
-const CATEGORIES = ['蔬菜', '肉类', '水果', '乳制品', '零食', '调料', '其他'];
-const CATEGORY_ICONS = { '蔬菜': '🥬', '肉类': '🥩', '水果': '🍎', '乳制品': '🥛', '零食': '🍪', '调料': '🧂', '其他': '📦' };
+const CATEGORIES = ['蔬菜', '肉类', '水产', '水果', '乳制品', '零食', '调料', '其他'];
+const CATEGORY_ICONS = { '蔬菜': '🥬', '肉类': '🥩', '水产': '🦐', '水果': '🍎', '乳制品': '🥛', '零食': '🍪', '调料': '🧂', '其他': '📦' };
 const UNITS = ['个', '枚', '根', '只', '片', '块', '颗', '把', '盒', '袋', '瓶', '包', 'g', 'kg', '斤', 'ml', 'l'];
 const LOCATIONS = [
     { id: 'fridge_cold', name: '冷藏' },

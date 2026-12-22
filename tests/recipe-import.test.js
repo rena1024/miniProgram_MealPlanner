@@ -326,6 +326,35 @@ test('生成阶段：合并 enrichment、规范化字段、渲染数据模块与
     assert.deepEqual(record.steps, [{ text: '切块。', index: 1 }, { text: '煮开。', index: 2 }]);
     assert.deepEqual(validateRecords(built, { expectedCommit: HOWTOCOOK_COMMIT }).errors, []);
 
+    const overridden = buildRecords(parsed, {
+        ...enrichment,
+        stepOverrides: { [id]: { 2: '煮开后转小火。' } }
+    });
+    assert.deepEqual(overridden[0].steps, [
+        { text: '切块。', index: 1 },
+        { text: '煮开后转小火。', index: 2 }
+    ]);
+    assert.throws(() => buildRecords(parsed, {
+        ...enrichment,
+        stepOverrides: { 'soup/多余/多余': { 1: '改写。' } }
+    }), /stepOverrides 含未在解析结果中的 ID/);
+    assert.throws(() => buildRecords(parsed, {
+        ...enrichment,
+        stepOverrides: { [id]: { 3: '改写。' } }
+    }), /步骤序号超出范围/);
+    assert.throws(() => buildRecords(parsed, {
+        ...enrichment,
+        stepOverrides: { [id]: { 1: '  ' } }
+    }), /必须为非空字符串/);
+    assert.throws(() => buildRecords(parsed, {
+        ...enrichment,
+        stepOverrides: { [id]: { '1.5': '改写。' } }
+    }), /步骤序号无效/);
+    assert.throws(() => buildRecords(parsed, {
+        ...enrichment,
+        stepOverrides: []
+    }), /stepOverrides 应为对象/);
+
     assert.throws(() => buildRecords(parsed, { ...enrichment, sourceCommit: 'deadbeef' }), /sourceCommit.*不一致/);
     assert.throws(() => buildRecords({ ...parsed, commit: 'deadbeef' }, enrichment), /parsed\.json 的 commit/);
     assert.throws(() => buildRecords(parsed, { ...enrichment, recipes: {} }), /缺少 1 道菜谱的辅助字段/);
@@ -352,6 +381,9 @@ test('生成阶段：合并 enrichment、规范化字段、渲染数据模块与
     assert.equal(report.coverage.amountUnknown, 1);
     assert.equal(report.coverage.amountUnknownRatio, 0.5);
     assert.equal(report.coverage.packagedImages, 0);
+    assert.equal(report.enrichment.entries, 1);
+    assert.equal(report.enrichment.stepOverrideRecipes, 0);
+    assert.equal(report.enrichment.stepOverrideSteps, 0);
     assert.equal(report.time.explicit, 0);
     assert.equal(report.time.estimated, 1);
     assert.equal(report.time.estimatedRatio, 1);
@@ -394,6 +426,21 @@ test('生成数据通过校验且与 enrichment.json 完整对齐', async () => 
         assert.equal(record.timeEstimated, !!entry.timeEstimated);
         assert.equal(record.timeSource, entry.timeSource);
     }
+
+    const stepOverrides = enrichment.stepOverrides || {};
+    assert.ok(Object.keys(stepOverrides).length > 0);
+    for (const [id, overrides] of Object.entries(stepOverrides)) {
+        const record = byId.get(id);
+        assert.ok(record, `stepOverrides 含未知菜谱 ${id}`);
+        for (const [stepNumber, text] of Object.entries(overrides)) {
+            assert.equal(record.steps[Number(stepNumber) - 1].text, text);
+        }
+    }
+    const imageReference = /(?:参见图|见图|如图|下图|上图|附件链接中的图片|参考图|配图|插图|网图|图[一二三四五六七八九十0-9])/;
+    const leftover = localRecipes.flatMap(record =>
+        record.steps.filter(step => imageReference.test(step.text)).map(step => `${record.id}#${step.index}`)
+    );
+    assert.deepEqual(leftover, []);
 });
 
 test('校验器能识别字段损坏、重复 ID、重名与未约定字段', async () => {
@@ -450,6 +497,7 @@ test('校验器能识别字段损坏、重复 ID、重名与未约定字段', as
     check(record => { record.steps = []; }, /steps 应为非空数组/);
     check(record => { record.steps[0].index = 99; }, /steps\[0\]\.index 应为 1/);
     check(record => { record.steps[0].text = ''; }, /steps\[0\]\.text 为空/);
+    check(record => { record.steps[0].text = '切块（参见图一）。'; }, /steps\[0\]\.text 含未展示图片的引用/);
     check(record => { record.tips = 1; }, /tips 应为字符串/);
     check(record => { record.note = null; }, /note 应为字符串/);
     check(record => { record.source = null; }, /缺少 source/);

@@ -1,5 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
 global.wx = { getStorageSync: () => null };
 const inventory = require('../services/inventory');
 const recipes = require('../services/recipes');
@@ -100,7 +102,7 @@ test('附近查找失败不虚构距离，真实餐厅保留地址和坐标', as
     assert.deepEqual([r.latitude, r.longitude, r.address, r.distance], [31,121,'路','85m']);
 });
 
-const { greeting } = require('../pages/index/home');
+const { greeting, card } = require('../pages/index/home');
 let config;
 global.Page = definition => { config = definition; };
 require('../pages/index/index');
@@ -277,5 +279,80 @@ test('清库存只用有效库存，优先消耗今天到期的食材', () => {
     page.urgentTap(tap({type:'urgent'}));
     assert.equal(page.data.total, page.data.useCount);
     assert.equal(page.data.expired, 1);
+    page.onUnload();
+});
+
+test('出去吃使用另一只猫的餐盖，在家做保留橘猫餐盖', () => {
+    const wxml = fs.readFileSync(path.join(__dirname, '../pages/index/index.wxml'), 'utf8');
+    const lid = wxml.match(/<image[^>]*class="lid"[^>]*>/);
+    assert.ok(lid, '缺少餐盖图片');
+    assert.match(lid[0], /src="\{\{out \? '\/assets\/home\/cat-out\.png' : '\/assets\/home\/cat\.png'\}\}"/);
+
+    // 两张餐盖图保持同一画布尺寸，揭晓动画的定位与餐盘叠放不变。
+    ['../assets/home/cat.png', '../assets/home/cat-out.png'].forEach(relative => {
+        const buffer = fs.readFileSync(path.join(__dirname, relative));
+        assert.equal(buffer.slice(0, 8).toString('hex'), '89504e470d0a1a0a', relative + ' 不是 PNG');
+        assert.equal(buffer.readUInt32BE(16), 800, relative + ' 宽度应为 800');
+        assert.equal(buffer.readUInt32BE(20), 525, relative + ' 高度应为 525');
+    });
+
+    inventory.items = [];
+    const { page } = createHome();
+    assert.equal(page.data.out, false);
+    page.switchMode(tap({ mode: 'out' }));
+    assert.equal(page.data.out, true);
+    assert.equal(page.data.result, null);
+    page.switchMode(tap({ mode: 'home' }));
+    assert.equal(page.data.out, false);
+    page.onUnload();
+});
+
+test('首页合并提示全部临期食材，推荐列表可按临期食材多选', () => {
+    inventory.items = [
+        item('玉米', 0),
+        item('牛奶', 1),
+        item('鸡蛋', 2),
+        item('番茄', -1)
+    ];
+    const { page } = createHome();
+    assert.equal(page.data.expired, 1);
+    assert.equal(page.data.urgentCount, 3);
+    assert.deepEqual(page.data.urgentItems.map(i => i.name), ['玉米', '牛奶', '鸡蛋']);
+    assert.equal(page.data.urgentLabel, '玉米、牛奶、鸡蛋');
+
+    const allUrgent = recipes.localCandidates({ tags: ['清库存'] });
+    assert.equal(page.data.useCount, allUrgent.length);
+    assert.ok(page.data.useCount > recipes.localCandidates({ ingredient: '玉米' }).length);
+    const multi = allUrgent.find(r => r.urgent.length >= 2);
+    assert.ok(multi);
+    const dishCard = card(multi, 1);
+    multi.urgent.forEach(u => assert.ok(dishCard.reason.includes(u.name)));
+
+    page.urgentTap(tap({ type: 'urgent' }));
+    assert.equal(page.data.sheet, 'list');
+    assert.equal(page.data.listMode, 'urgent');
+    assert.equal(page.data.listTitle, '用临期食材做什么');
+    assert.equal(page.data.total, allUrgent.length);
+    assert.deepEqual(page.data.urgentPicked, []);
+
+    page.toggleUrgent(tap({ name: '牛奶' }));
+    assert.deepEqual(page.data.urgentPicked, ['牛奶']);
+    const milkList = recipes.localCandidates({ tags: ['清库存'], ingredient: ['牛奶'] });
+    assert.equal(page.data.total, milkList.length);
+    assert.ok(milkList.length > 0 && milkList.every(r => r.ingredients.includes('牛奶')));
+
+    page.toggleUrgent(tap({ name: '玉米' }));
+    assert.deepEqual(page.data.urgentPicked, ['牛奶', '玉米']);
+    const pickedList = recipes.localCandidates({ tags: ['清库存'], ingredient: ['牛奶', '玉米'] });
+    assert.equal(page.data.total, pickedList.length);
+    assert.ok(pickedList.length > milkList.length);
+    assert.ok(pickedList.some(r => r.title === '玉米排骨汤'));
+    assert.ok(pickedList.every(r => r.ingredients.some(i => i === '牛奶' || i === '玉米')));
+
+    page.pickAllUrgent();
+    assert.deepEqual(page.data.urgentPicked, []);
+    assert.equal(page.data.total, allUrgent.length);
+    page.closeSheet();
+    assert.equal(page.data.listMode, '');
     page.onUnload();
 });

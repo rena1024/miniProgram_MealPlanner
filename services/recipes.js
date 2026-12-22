@@ -172,7 +172,8 @@ class RecipeService {
         const all = [text, ...ingredients].join(' ');
         if (category && category !== 'all' && categoryName !== category) return false;
         if (cuisine && cuisine !== 'all' && cuisineGroup !== cuisine && cuisineName !== cuisine) return false;
-        if (ingredient && !ingredients.some(i => normalize(i) === normalize(ingredient))) return false;
+        const wantedIngredients = Array.isArray(ingredient) ? ingredient.filter(Boolean) : (ingredient ? [ingredient] : []);
+        if (wantedIngredients.length && !wantedIngredients.some(name => ingredients.some(i => normalize(i) === normalize(name)))) return false;
         if (query && ![title, ...ingredients].some(i => normalize(i).includes(normalize(query)))) return false;
         if (!tags.length) return true;
         return tags.some(tag => {
