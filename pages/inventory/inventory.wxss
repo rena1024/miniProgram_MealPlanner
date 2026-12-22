@@ -82,13 +82,17 @@ button.primary-action[disabled] {
 .modal-option { padding: 24rpx 0; border-bottom: 1rpx solid #eee7dd; font-size: 28rpx; }
 
 .results-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 60; background: #fffcf6; display: flex; flex-direction: column; }
-.results-head { display: flex; align-items: center; gap: 12rpx; padding: 16rpx 38rpx 12rpx; flex-shrink: 0; }
-.results-head-side { flex: 0 0 184rpx; display: flex; min-width: 0; }
-.back-btn { flex: 1; margin: 0; padding: 0 12rpx; }
-.back-btn::after { border: none; }
-.results-title { flex: 1; min-width: 0; text-align: center; font-size: 34rpx; font-weight: 700; white-space: nowrap; }
+/* 系统导航栏底边比胶囊底部多 8px（状态栏 + 44px 导航栏），兜底层顶部留白与之对齐。 */
+.results-top { flex-shrink: 0; box-sizing: border-box; padding-bottom: 8px; background-color: #fffcf6; }
+.results-nav { display: flex; align-items: center; padding-left: 0; box-sizing: border-box; }
+.results-back { width: 88rpx; height: 100%; margin: 0; padding: 0; border: none; background: transparent; display: flex; align-items: center; justify-content: flex-start; flex-shrink: 0; }
+.results-back::after { border: none; }
+/* 用 CSS 折线绘制与系统导航栏一致的细笔 ‹ 箭头；左边距与尺寸按真机截图对齐系统返回键。 */
+.results-back::before { content: ''; display: block; width: 22rpx; height: 22rpx; margin-left: 24rpx; margin-top: 4rpx; border-left: 4rpx solid #000000; border-bottom: 4rpx solid #000000; transform: rotate(45deg); box-sizing: border-box; }
+.results-head { display: flex; align-items: center; padding: 22rpx 38rpx 20rpx; flex-shrink: 0; box-sizing: border-box; }
+.results-title { display: block; text-align: left; }
 .results-scroll { flex: 1; height: 0; min-height: 0; padding: 0 38rpx 40rpx; box-sizing: border-box; }
-.results-summary { padding-top: 12rpx; }
+.results-summary { padding-top: 4rpx; }
 .selected-tags { display: flex; flex-wrap: wrap; gap: 8rpx; margin: 10rpx 0; }
 .notice { padding: 16rpx 20rpx; border-radius: 24rpx; background: #f6f1e8; color: #6d5c4d; font-size: 22rpx; line-height: 1.55; }
 .result-tabs { display: flex; gap: 12rpx; margin: 20rpx 0 8rpx; }

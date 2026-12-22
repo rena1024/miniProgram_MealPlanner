@@ -72,7 +72,7 @@ Page({
                 rawItem: item,
                 invalid: false,
                 time: recipe.time || 0,
-                timeText: recipe.time ? recipe.time + ' 分钟' : '',
+                timeText: recipeContent.formatTime(recipe),
                 tags: (recipe.tags || []).slice(0, 3),
                 tagsText: (recipe.tags || []).slice(0, 3).join(' / '),
                 statusText,

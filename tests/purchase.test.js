@@ -118,7 +118,7 @@ function openReviewPage() {
 
 function seededShopping(extra = []) {
     return [
-        { id: 'shop_egg', name: '鸡蛋', amount: '6', unit: '个', recipes: ['番茄炒蛋', '紫菜蛋花汤'], status: 'purchased', checked: true, addedAt: 1, updatedAt: 1 },
+        { id: 'shop_egg', name: '鸡蛋', amount: '6', unit: '个', recipes: ['西红柿炒鸡蛋', '紫菜蛋花汤'], status: 'purchased', checked: true, addedAt: 1, updatedAt: 1 },
         ...extra
     ];
 }
@@ -127,7 +127,7 @@ test('购物清单四态兼容旧 checked=true，计数与清理不删除库存'
     resetData({
         inventory_data: baseInventory(),
         shoppingList: [
-            { id: 'legacy_egg', name: '鸡蛋', amount: '6', unit: '个', recipes: ['番茄炒蛋'], checked: true, addedAt: 1, legacyField: 'keep' },
+            { id: 'legacy_egg', name: '鸡蛋', amount: '6', unit: '个', recipes: ['西红柿炒鸡蛋'], checked: true, addedAt: 1, legacyField: 'keep' },
             { id: 'pending_potato', name: '土豆', amount: '500', unit: 'g', checked: false, addedAt: 2, extra: '保留' }
         ]
     });
@@ -178,7 +178,7 @@ test('购物清单四态兼容旧 checked=true，计数与清理不删除库存'
         ]
     });
     writeHook = key => key === 'shoppingList';
-    assert.equal(shoppingList.addItem('糖', '番茄炒蛋'), false);
+    assert.equal(shoppingList.addItem('糖', '西红柿炒鸡蛋'), false);
     assert.equal(shoppingList.clearCompleted(), false);
     assert.equal(shoppingList.getItems().length, 3);
     assert.equal(store.inventory_data.length, 3);
@@ -193,13 +193,13 @@ test('同轮待购按名称和兼容单位合并来源，已购后再次添加�
     let result = shoppingList.addItems([
         { name: '鸡蛋', amount: '3', unit: '个' },
         { name: '葱', amount: '1', unit: '根' }
-    ], '番茄炒蛋');
+    ], '西红柿炒鸡蛋');
     assert.deepEqual([result.ok, result.added, result.merged, result.failed], [true, 2, 0, 0]);
 
     result = shoppingList.addItems([{ name: '鸡蛋', amount: '2', unit: '个' }], '紫菜蛋花汤');
     assert.deepEqual([result.ok, result.added, result.merged], [true, 0, 1]);
     let egg = shoppingList.getItems().find(item => item.name === '鸡蛋');
-    assert.deepEqual(egg.recipes, ['番茄炒蛋', '紫菜蛋花汤']);
+    assert.deepEqual(egg.recipes, ['西红柿炒鸡蛋', '紫菜蛋花汤']);
     assert.equal(egg.amount, '3');
     assert.equal(egg.status, 'pending');
 
@@ -233,7 +233,7 @@ test('菜谱详情的“已在清单”只认待购行，不把已入库历史�
     resetData({
         inventory_data: baseInventory(),
         shoppingList: [
-            { id: 'old_egg', name: '鸡蛋', amount: '3', unit: '个', recipes: ['番茄炒蛋'], status: 'processed', checked: true, operationId: 'op_old', batchId: 'op_old_b1' }
+            { id: 'old_egg', name: '鸡蛋', amount: '3', unit: '个', recipes: ['紫菜蛋花汤'], status: 'processed', checked: true, operationId: 'op_old', batchId: 'op_old_b1' }
         ]
     });
     const page = createPage(detailConfig);
@@ -241,12 +241,12 @@ test('菜谱详情的“已在清单”只认待购行，不把已入库历史�
     page.confirmChoices = {};
     page.manualHave = {};
     page.progressMap = {};
-    page.onLoad({ id: 'local_184', name: encodeURIComponent('番茄炒蛋') });
+    page.onLoad({ id: 'soup/紫菜蛋花汤', name: encodeURIComponent('紫菜蛋花汤') });
     let egg = page.data.missingItems.find(item => item.name === '鸡蛋');
     assert.ok(egg);
     assert.equal(egg.inList, false);
 
-    shoppingList.addItems([{ name: '鸡蛋', amount: '3', unit: '个' }], '番茄炒蛋');
+    shoppingList.addItems([{ name: '鸡蛋', amount: '3', unit: '个' }], '紫菜蛋花汤');
     page.refreshView();
     egg = page.data.missingItems.find(item => item.name === '鸡蛋');
     assert.ok(egg);
@@ -270,7 +270,7 @@ test('统一复核带出名称数量单位，可改数量、跳过非食材、�
     assert.equal(page.data.drafts[eggIndex].quantityMode, 'exact');
     assert.equal(page.data.drafts[eggIndex].quantity, '6');
     assert.equal(page.data.drafts[eggIndex].unit, '个');
-    assert.deepEqual(page.data.drafts[eggIndex].recipes, ['番茄炒蛋', '紫菜蛋花汤']);
+    assert.deepEqual(page.data.drafts[eggIndex].recipes, ['西红柿炒鸡蛋', '紫菜蛋花汤']);
 
     page.onQuantityInput({ currentTarget: { dataset: { index: eggIndex } }, detail: { value: '0' } });
     page.onPrimary();
@@ -312,7 +312,7 @@ test('统一复核带出名称数量单位，可改数量、跳过非食材、�
     assert.equal(page.data.result.failed, 0);
     assert.equal(page.data.result.rows.length, 2);
     assert.equal(page.data.result.remainingPurchased, 1);
-    assert.deepEqual(page.data.result.recipeActions.map(item => item.name).sort(), ['番茄炒蛋', '紫菜蛋花汤'].sort());
+    assert.deepEqual(page.data.result.recipeActions.map(item => item.name).sort(), ['西红柿炒鸡蛋', '紫菜蛋花汤'].sort());
     assert.equal(/批次|操作号/.test(JSON.stringify(page.data.result.records)), false);
 
     const savedEgg = store.inventory_data.find(item => item.name === '鸡蛋');
@@ -522,22 +522,22 @@ test('入库成功后菜谱重算缺料、我的与首页待办数量刷新，�
     page.onPrimary();
     assert.equal(page.data.mode, 'result');
     assert.equal(page.data.result.remainingPurchased, 1);
-    assert.deepEqual(page.data.result.recipeActions.map(item => item.name), ['番茄炒蛋', '紫菜蛋花汤']);
+    assert.deepEqual(page.data.result.recipeActions.map(item => item.name), ['西红柿炒鸡蛋', '紫菜蛋花汤']);
     assert.equal(shoppingList.getPendingCount(), 1);
     assert.equal(shoppingList.getPurchasedCount(), 1);
 
     navs.to.length = 0;
-    page.onBackToRecipe({ currentTarget: { dataset: { name: '番茄炒蛋' } } });
+    page.onBackToRecipe({ currentTarget: { dataset: { name: '西红柿炒鸡蛋' } } });
     assert.equal(navs.to.length, 1);
-    assert.ok(navs.to[0].startsWith('/pages/recipe-detail/index?id=local_184'));
-    assert.ok(navs.to[0].includes('name=' + encodeURIComponent('番茄炒蛋')));
+    assert.ok(navs.to[0].startsWith('/pages/recipe-detail/index?id=' + encodeURIComponent('vegetable_dish/西红柿炒鸡蛋')));
+    assert.ok(navs.to[0].includes('name=' + encodeURIComponent('西红柿炒鸡蛋')));
 
     const detail = createPage(detailConfig);
     detail.missingSelected = {};
     detail.confirmChoices = {};
     detail.manualHave = {};
     detail.progressMap = {};
-    detail.onLoad({ id: 'local_184' });
+    detail.onLoad({ id: 'soup/紫菜蛋花汤' });
     assert.equal(detail.data.missingItems.some(item => item.name === '鸡蛋'), false);
     assert.ok(detail.data.haveItems.some(item => item.name === '鸡蛋'));
     assert.equal(detail.data.missingItems.some(item => item.name === '鸡蛋' && item.inList), false);
@@ -565,8 +565,8 @@ test('购物清单页区分四态、自由添加、继续未完成操作与清�
         inventory_data: baseInventory(),
         shoppingList: [
             { id: 'p', name: '土豆', amount: '500', unit: 'g', recipes: [], status: 'pending', checked: false },
-            { id: 'b', name: '牛奶', amount: '2', unit: '盒', recipes: ['番茄炒蛋'], status: 'purchased', checked: true },
-            { id: 'd', name: '鸡蛋', amount: '3', unit: '个', recipes: ['番茄炒蛋'], status: 'processed', checked: true, operationId: 'op_done', batchId: 'op_done_b1', processedQuantity: 6, processedUnit: '个' },
+            { id: 'b', name: '牛奶', amount: '2', unit: '盒', recipes: ['西红柿炒鸡蛋'], status: 'purchased', checked: true },
+            { id: 'd', name: '鸡蛋', amount: '3', unit: '个', recipes: ['西红柿炒鸡蛋'], status: 'processed', checked: true, operationId: 'op_done', batchId: 'op_done_b1', processedQuantity: 6, processedUnit: '个' },
             { id: 's', name: '纸巾', amount: '1', unit: '包', recipes: [], status: 'skipped', checked: true, skipReason: '非食材/无需入库' }
         ]
     });
@@ -612,8 +612,8 @@ test('购物清单全选与取消全选批量勾选，已处理项不受影响�
         shoppingList: [
             { id: 'p1', name: '土豆', amount: '500', unit: 'g', recipes: [], status: 'pending', checked: false },
             { id: 'p2', name: '番茄', amount: '2', unit: '个', recipes: [], status: 'pending', checked: false },
-            { id: 'b', name: '牛奶', amount: '2', unit: '盒', recipes: ['番茄炒蛋'], status: 'purchased', checked: true },
-            { id: 'd', name: '鸡蛋', amount: '3', unit: '个', recipes: ['番茄炒蛋'], status: 'processed', checked: true, operationId: 'op_done', batchId: 'op_done_b1', processedQuantity: 6, processedUnit: '个' },
+            { id: 'b', name: '牛奶', amount: '2', unit: '盒', recipes: ['西红柿炒鸡蛋'], status: 'purchased', checked: true },
+            { id: 'd', name: '鸡蛋', amount: '3', unit: '个', recipes: ['西红柿炒鸡蛋'], status: 'processed', checked: true, operationId: 'op_done', batchId: 'op_done_b1', processedQuantity: 6, processedUnit: '个' },
             { id: 's', name: '纸巾', amount: '1', unit: '包', recipes: [], status: 'skipped', checked: true, skipReason: '非食材/无需入库' }
         ]
     });
@@ -654,17 +654,17 @@ test('全选后批量删除只清已购待处理，菜谱标签数据保留，�
         inventory_data: baseInventory(),
         shoppingList: [
             { id: 'p', name: '土豆', amount: '500', unit: 'g', recipes: ['香煎土豆饼'], status: 'pending', checked: false },
-            { id: 'b1', name: '鸡蛋', amount: '6', unit: '个', recipes: ['番茄炒蛋', '紫菜蛋花汤'], status: 'purchased', checked: true },
+            { id: 'b1', name: '鸡蛋', amount: '6', unit: '个', recipes: ['西红柿炒鸡蛋', '紫菜蛋花汤'], status: 'purchased', checked: true },
             { id: 'b2', name: '牛奶', amount: '2', unit: '盒', recipes: [], status: 'purchased', checked: true },
-            { id: 'd', name: '已入库', amount: '1', unit: '个', recipes: ['番茄炒蛋'], status: 'processed', checked: true, operationId: 'op_done' },
+            { id: 'd', name: '已入库', amount: '1', unit: '个', recipes: ['西红柿炒鸡蛋'], status: 'processed', checked: true, operationId: 'op_done' },
             { id: 's', name: '纸巾', amount: '1', unit: '包', recipes: [], status: 'skipped', checked: true, custom: 'keep', skipReason: '非食材' }
         ]
     });
     const page = createPage(shoppingConfig);
     page.onShow();
     assert.deepEqual(page.data.pendingItems[0].recipes, ['香煎土豆饼']);
-    assert.deepEqual(page.data.purchasedItems[0].recipes, ['番茄炒蛋', '紫菜蛋花汤']);
-    assert.deepEqual(page.data.processedItems[0].recipes, ['番茄炒蛋']);
+    assert.deepEqual(page.data.purchasedItems[0].recipes, ['西红柿炒鸡蛋', '紫菜蛋花汤']);
+    assert.deepEqual(page.data.processedItems[0].recipes, ['西红柿炒鸡蛋']);
     assert.deepEqual(page.data.skippedItems[0].recipes, []);
     assert.equal(page.data.purchasedItems[0].metaText, undefined);
     assert.equal(page.data.skippedItems[0].skipReasonTag, '非食材');
@@ -769,7 +769,7 @@ test('预览校验、损坏存储与写入失败不崩溃、不误报成功、�
     resetData({
         inventory_data: 'broken',
         shoppingList: [
-            { id: 'shop_egg', name: '鸡蛋', amount: '6', unit: '个', recipes: ['番茄炒蛋'], status: 'purchased', checked: true }
+            { id: 'shop_egg', name: '鸡蛋', amount: '6', unit: '个', recipes: ['西红柿炒鸡蛋'], status: 'purchased', checked: true }
         ]
     });
     const page = openReviewPage();
@@ -791,7 +791,7 @@ test('预览校验、损坏存储与写入失败不崩溃、不误报成功、�
     resetData({
         inventory_data: baseInventory(),
         shoppingList: [
-            { id: 'shop_egg', name: '鸡蛋', amount: '6', unit: '个', recipes: ['番茄炒蛋'], status: 'purchased', checked: true }
+            { id: 'shop_egg', name: '鸡蛋', amount: '6', unit: '个', recipes: ['西红柿炒鸡蛋'], status: 'purchased', checked: true }
         ]
     });
     const failPage = openReviewPage();

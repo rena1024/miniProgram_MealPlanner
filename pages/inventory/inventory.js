@@ -2,6 +2,7 @@
 const inventoryService = require('../../services/inventory');
 const { getItemState, normalize } = require('../../services/ingredient-match');
 const recipeService = require('../../services/recipes');
+const recipeContent = require('../../services/recipe-content');
 const util = require('../../utils/util');
 const { displayUnit } = require('../../utils/units');
 
@@ -21,8 +22,8 @@ Page({
         cookSelectedCount: 0,
         showExpired: false,
         showUrgent: false,
-        showResults: false,
         fabVisible: true,
+        showResults: false,
         resultTab: 'all',
         allHits: [],
         partialHits: [],
@@ -170,11 +171,29 @@ Page({
             wx.showToast({ title: '请先选择可用食材', icon: 'none' });
             return;
         }
+        // 结果页是独立页面，由系统导航栏返回库存；已选食材留在库存页内存，返回后仍保留。
+        const app = getApp();
+        if (app) {
+            if (!app.globalData) app.globalData = {};
+            app.globalData.findRecipesNames = names;
+        }
+        wx.navigateTo({
+            url: '/pages/find-recipes/index',
+            fail: err => {
+                // 预览环境或旧包未加载新路由时兜底在库存页内展示，避免点击无响应。
+                console.warn('打开找菜结果失败，改用页内结果层', err && (err.errMsg || err.message));
+                this.showResultsInline(names);
+            }
+        });
+    },
+
+    showResultsInline(names) {
         const result = recipeService.findByIngredients(names);
         const decorate = entry => ({
             id: entry.id,
             title: entry.title,
             time: entry.time,
+            timeText: recipeContent.formatTime(entry),
             usedText: entry.used.join('、'),
             missingText: entry.missing.join('、'),
             usedCount: entry.used.length,
@@ -192,11 +211,6 @@ Page({
         });
     },
 
-    cycleSort() {
-        this.setData({ sortIndex: (this.data.sortIndex + 1) % this.data.sortOptions.length });
-        this.loadData();
-    },
-
     closeResults() {
         this.setData({ showResults: false });
         this.loadData();
@@ -211,6 +225,11 @@ Page({
         const query = [id ? 'id=' + encodeURIComponent(id) : '', name ? 'name=' + encodeURIComponent(name) : '']
             .filter(Boolean).join('&');
         wx.navigateTo({ url: '/pages/recipe-detail/index?' + query });
+    },
+
+    cycleSort() {
+        this.setData({ sortIndex: (this.data.sortIndex + 1) % this.data.sortOptions.length });
+        this.loadData();
     },
 
     toggleSelectionMode() {

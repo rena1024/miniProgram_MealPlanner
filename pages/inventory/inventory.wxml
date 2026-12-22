@@ -112,15 +112,15 @@
     </view>
   </view>
 
-  <!-- 多选找菜结果覆盖层 -->
+  <!-- 找菜结果兜底覆盖层：独立页面路由不可用时在库存页内展示 -->
   <view wx:if="{{showResults}}" class="results-overlay">
-    <view class="top-space" style="padding-top:{{top}}px;height:{{barHeight}}px"></view>
-    <view class="results-head">
-      <view class="results-head-side">
-        <button class="ui-btn ui-btn-tiny ui-btn-ghost back-btn" bindtap="closeResults">‹ 返回库存</button>
+    <view class="results-top" style="padding-top:{{top}}px">
+      <view class="results-nav" style="height:{{barHeight}}px">
+        <button class="results-back" bindtap="closeResults" aria-label="返回库存"></button>
       </view>
-      <text class="results-title">用食材找菜</text>
-      <view class="results-head-side"></view>
+    </view>
+    <view class="results-head">
+      <text class="ui-page-title results-title">用食材找菜</text>
     </view>
     <scroll-view scroll-y class="results-scroll">
       <view class="results-summary">
@@ -140,7 +140,7 @@
           <button class="result-row" wx:for="{{allHits}}" wx:key="id" data-id="{{item.id}}" data-name="{{item.title}}" bindtap="openResultRecipe">
             <view class="row-main">
               <text class="result-name">{{item.title}} ›</text>
-              <text wx:if="{{item.time}}" class="result-sub">{{item.time}} 分钟</text>
+              <text wx:if="{{item.timeText}}" class="result-sub">{{item.timeText}}</text>
               <text class="match-ok">用上：{{item.usedText}}</text>
             </view>
           </button>
@@ -155,7 +155,7 @@
           <button class="result-row" wx:for="{{partialHits}}" wx:key="id" data-id="{{item.id}}" data-name="{{item.title}}" bindtap="openResultRecipe">
             <view class="row-main">
               <text class="result-name">{{item.title}} ›</text>
-              <text class="result-sub">{{item.time ? item.time + ' 分钟 · ' : ''}}用上：{{item.usedText}} · 还缺：{{item.missingText}}</text>
+              <text class="result-sub">{{item.timeText ? item.timeText + ' · ' : ''}}用上：{{item.usedText}} · 还缺：{{item.missingText}}</text>
             </view>
           </button>
         </view>

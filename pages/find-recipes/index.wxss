@@ -1,0 +1,25 @@
+@import "../../styles/theme.wxss";
+
+/* pages/find-recipes/index.wxss */
+.results-page {
+  min-height: 100vh;
+  padding: 16rpx 38rpx calc(40rpx + env(safe-area-inset-bottom));
+  box-sizing: border-box;
+}
+.page-head { padding: 8rpx 0 20rpx; }
+.results-summary { padding-top: 4rpx; }
+.selected-tags { display: flex; flex-wrap: wrap; gap: 8rpx; margin: 10rpx 0; }
+.notice { padding: 16rpx 20rpx; border-radius: 24rpx; background: #f6f1e8; color: #6d5c4d; font-size: 22rpx; line-height: 1.55; }
+.result-tabs { display: flex; gap: 12rpx; margin: 20rpx 0 8rpx; }
+.result-tabs button { flex: 1; min-height: 64rpx; border-radius: 22rpx; background: #f1ede6; color: #766960; font-size: 24rpx; font-weight: 650; }
+.result-tabs button.active { background: #fff0e8; color: #b5391c; border: 1rpx solid #ffb197; }
+.result-tabs button::after, .result-row::after { border: none; }
+.result-row { width: 100%; text-align: left; padding: 22rpx 0; border-bottom: 1rpx solid #eee7dd; display: flex; background: transparent; line-height: 1.45; }
+.result-row .row-main { flex: 1; min-width: 0; }
+.result-name { display: block; font-size: 29rpx; font-weight: 650; overflow-wrap: anywhere; }
+.result-sub { display: block; font-size: 22rpx; color: #786e64; margin-top: 4rpx; }
+.match-ok { display: block; font-size: 22rpx; color: #327450; margin-top: 6rpx; }
+
+@media (max-width: 365px) {
+  .results-page { padding-left: 24rpx; padding-right: 24rpx; }
+}

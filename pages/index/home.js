@@ -1,5 +1,6 @@
 const { analyzeStock } = require('../../services/ingredient-match');
 const inventory = require('../../services/inventory');
+const recipeContent = require('../../services/recipe-content');
 
 function greeting(hour) {
     if (hour < 5 || hour >= 21) return '夜宵吃点什么？';
@@ -52,7 +53,7 @@ function card(recipe, hasStock) {
     return {
         id: recipe.id || '', title: recipe.title, reason, art: artwork(recipe.title, recipe.raw.category),
         image: /^https:\/\//.test(recipe.image) ? recipe.image : '',
-        meta: recipe.time ? recipe.time + ' 分钟' : ''
+        meta: recipeContent.formatTime(recipe)
     };
 }
 

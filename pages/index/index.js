@@ -1,4 +1,5 @@
 const recipes = require('../../services/recipes');
+const recipeContent = require('../../services/recipe-content');
 const favorites = require('../../services/favorites');
 const location = require('../../services/location');
 const outing = require('../../services/outing-session');
@@ -6,6 +7,7 @@ const turntableSettings = require('../../services/turntable-settings');
 const storeFavorites = require('../../services/store-favorites');
 const shoppingListService = require('../../services/shopping-list');
 const { greeting, artwork, stockInfo, expiry, summary, card } = require('./home');
+const FILTER_OPTIONS = recipes.filterOptions;
 
 function toast(title) {
     wx.showToast({ title, icon: 'none' });
@@ -25,10 +27,11 @@ Page({
     data: {
         top: 28, barHeight: 34, greeting: '', out: false, busy: false, quick: false,
         result: null, error: '', favorite: false, chosen: '', history: [],
-        tags: [], cuisine: 'all', filterText: '', quickTags: ['随便吃', '15 分钟内', '清库存'],
-        cuisines: ['全部', '中餐', '西餐'],
-        filters: ['清库存', '快乐餐', '家常', '减脂', '快手', '速食', '甜点', '汤', '早餐', '面', '辣', '素'],
-        sheet: '', draftTags: [], draftCuisine: 'all', keyword: '', rows: [], more: false,
+        tags: [], cuisine: 'all', category: 'all', filterText: '', quickTags: ['随便吃', '15 分钟内', '清库存'],
+        cuisines: FILTER_OPTIONS.cuisines,
+        categories: FILTER_OPTIONS.categories,
+        filters: FILTER_OPTIONS.preferences,
+        sheet: '', draftTags: [], draftCuisine: 'all', draftCategory: 'all', keyword: '', rows: [], more: false,
         stockSize: 0, urgentLabel: '', useCount: 0, expired: 0, urgentCount: 0,
         unknownDate: 0, unknownQuantity: 0,
         shoppingPending: 0, shoppingPurchased: 0,
@@ -236,11 +239,11 @@ Page({
     },
 
     options() {
-        return { tags: this.data.tags, cuisine: this.data.cuisine };
+        return { tags: this.data.tags, cuisine: this.data.cuisine, category: this.data.category };
     },
 
     async reveal() {
-        const { busy, out, sheet, result, locating, tags, cuisine, outSource } = this.data;
+        const { busy, out, sheet, result, locating, tags, cuisine, category, outSource } = this.data;
         if (busy || sheet || locating || !this.visible) return;
         if (out && outSource === 'custom') {
             toast('「我的候选」请去附近转盘抽取或直接选择');
@@ -260,7 +263,7 @@ Page({
         this.sound.play();
         const previous = this.previous[Number(out)];
         try {
-            const candidate = out ? recipes.pick(this.places, previous) : await recipes.recommend(tags, cuisine, previous);
+            const candidate = out ? recipes.pick(this.places, previous) : await recipes.recommend(tags, cuisine, previous, category);
             if (request !== this.requestId) return;
             const delay = Math.max(0, (quick ? 300 : 780) - (Date.now() - this.lastTrigger));
             this.timer = setTimeout(() => {
@@ -380,18 +383,26 @@ Page({
 
     quickFilter(e) {
         const tag = ['', '快手', '清库存'][e.currentTarget.dataset.index];
-        const active = this.data.tags.length === 1 && this.data.tags[0] === tag && this.data.cuisine === 'all';
+        const active = this.data.tags.length === 1 && this.data.tags[0] === tag
+            && this.data.cuisine === 'all' && this.data.category === 'all';
         this.applyFilters(tag && !active ? [tag] : [], 'all');
     },
 
-    applyFilters(tags, cuisine) {
-        const filterText = [cuisine === 'all' ? '' : cuisine, ...tags].filter(Boolean).join(' · ');
-        this.reset({ tags, cuisine, filterText });
+    applyFilters(tags, cuisine, category = 'all') {
+        const filterText = [
+            cuisine === 'all' ? '' : cuisine,
+            category === 'all' ? '' : category,
+            ...tags
+        ].filter(Boolean).join(' · ');
+        this.reset({ tags, cuisine, category, filterText });
     },
 
     openFilters() {
         this.cancelReveal();
-        this.setData({ sheet: 'filters', draftTags: this.data.tags.slice(), draftCuisine: this.data.cuisine });
+        this.setData({
+            sheet: 'filters', draftTags: this.data.tags.slice(),
+            draftCuisine: this.data.cuisine, draftCategory: this.data.category
+        });
     },
 
     toggleTag(e) {
@@ -405,12 +416,17 @@ Page({
         this.setData({ draftCuisine: value === '全部' ? 'all' : value });
     },
 
+    setCategory(e) {
+        const value = e.currentTarget.dataset.value;
+        this.setData({ draftCategory: value === '全部' ? 'all' : value });
+    },
+
     clearFilters() {
-        this.setData({ draftTags: [], draftCuisine: 'all' });
+        this.setData({ draftTags: [], draftCuisine: 'all', draftCategory: 'all' });
     },
 
     confirmFilters() {
-        this.applyFilters(this.data.draftTags, this.data.draftCuisine);
+        this.applyFilters(this.data.draftTags, this.data.draftCuisine, this.data.draftCategory);
     },
 
     closeSheet() {
@@ -457,7 +473,7 @@ Page({
         const filtered = this.list.filter(r => !match || (r.ingredients.length && r.missingCount === match - 1));
         const rows = filtered.slice(0, limit).map(r => ({
             id: r.id || '', title: r.title, art: artwork(r.title, r.raw.category),
-            label: [r.time ? r.time + ' 分钟' : '', stockSize ? summary(r, stockSize) : ''].filter(Boolean).join(' · ')
+            label: [recipeContent.formatTime(r), stockSize ? summary(r, stockSize) : ''].filter(Boolean).join(' · ')
         }));
         this.setData({ rows, more: filtered.length > limit, total: filtered.length });
     },

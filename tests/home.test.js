@@ -34,9 +34,57 @@ test('筛选、搜索、临期优先与连续去重', () => {
     assert.equal(recipes.pick([], ''), null);
 });
 
+test('首页筛选选项对齐当前菜谱分类与菜系，菜系与分类同时满足、偏好任一满足', async () => {
+    inventory.items = [];
+    const { cuisines, categories, preferences } = recipes.filterOptions;
+    assert.deepEqual(cuisines, ['全部', '中餐', '西餐', '日韩', '东南亚', '其他']);
+    assert.deepEqual(categories, ['全部', '荤菜', '素菜', '水产', '主食', '汤与粥', '早餐', '甜品', '饮品', '调料', '半成品加工']);
+    assert.deepEqual(preferences, ['清库存', '快手', '速食', '家常', '减脂', '快乐餐', '辣', '面']);
+
+    const all = recipes.localCandidates();
+    const dataGroups = new Set(all.map(r => r.raw.cuisineGroup));
+    cuisines.filter(v => v !== '全部').forEach(v => {
+        assert.ok(dataGroups.has(v), '菜谱缺少菜系 ' + v);
+        assert.ok(recipes.localCandidates({ cuisine: v }).length > 0, v);
+    });
+    const dataCategories = Array.from(new Set(all.map(r => r.raw.category))).sort();
+    assert.deepEqual(dataCategories, categories.filter(v => v !== '全部').slice().sort());
+    categories.filter(v => v !== '全部').forEach(v => {
+        const list = recipes.localCandidates({ category: v });
+        assert.ok(list.length > 0, v);
+        assert.ok(list.every(r => r.raw.category === v));
+    });
+    preferences.forEach(tag => {
+        const list = recipes.localCandidates({ tags: [tag] });
+        if (tag === '清库存') assert.equal(list.length, 0);
+        else assert.ok(list.length > 0, tag);
+    });
+
+    // 菜系与分类是跨组同时满足；场景与偏好同组多选为任一满足（OR）。
+    const base = { cuisine: '中餐', category: '主食' };
+    const spicy = recipes.localCandidates({ ...base, tags: ['辣'] }).map(r => r.title);
+    const noodle = recipes.localCandidates({ ...base, tags: ['面'] }).map(r => r.title);
+    const expected = Array.from(new Set([...spicy, ...noodle])).sort();
+    const combo = recipes.localCandidates({ ...base, tags: ['辣', '面'] });
+    assert.equal(combo.length, 20);
+    assert.deepEqual(combo.map(r => r.title).sort(), expected);
+    assert.ok(combo.some(r => r.title === '炒凉粉'));
+    assert.ok(combo.some(r => r.title === '葱油拌面'));
+    combo.forEach(r => {
+        assert.equal(r.raw.cuisineGroup, '中餐');
+        assert.equal(r.raw.category, '主食');
+    });
+
+    const picked = await recipes.recommend(['辣', '面'], '中餐', '', '主食');
+    assert.equal(picked.raw.category, '主食');
+    assert.equal(picked.raw.cuisineGroup, '中餐');
+    assert.ok(expected.includes(picked.title));
+});
+
 test('在线菜谱补充已停用，本地候选保持不变且不发起外部请求', async t => {
     const request = t.mock.method(api, 'fetchFoodMenu');
-    const one = recipes.localCandidates({ query: '红豆沙' }).slice(0, 1);
+    const one = recipes.localCandidates({ query: '葱油拌面' }).slice(0, 1);
+    assert.equal(one.length, 1);
     assert.deepEqual(await recipes.supplement(one, {tags: ['甜点']}), one);
     assert.deepEqual(await recipes.supplement([], {tags: ['甜点']}), []);
     assert.equal(request.mock.callCount(), 0);
@@ -101,8 +149,47 @@ test('分时段问候，筛选不揭晓，可直接搜索和分批加载', () =>
     page.motion({x: 3, y: 1, z: 0});
     assert.equal(page.data.busy, false);
     page.openList(tap({type:'search'}));
-    page.searchInput({detail:{value:'红豆沙'}});
-    assert.ok(page.data.rows.some(r => r.title === '红豆沙'));
+    page.searchInput({detail:{value:'西红柿炒鸡蛋'}});
+    assert.ok(page.data.rows.some(r => r.title === '西红柿炒鸡蛋'));
+    page.onUnload();
+});
+
+test('筛选面板按菜系、菜品分类同时满足与偏好多选任一满足', () => {
+    inventory.items = [];
+    const { page } = createHome();
+    page.openFilters();
+    page.setCuisine(tap({value: '中餐'}));
+    page.setCategory(tap({value: '主食'}));
+    page.toggleTag(tap({tag: '辣'}));
+    page.toggleTag(tap({tag: '面'}));
+    assert.deepEqual(page.data.tags, []);
+    assert.deepEqual(page.options(), { tags: [], cuisine: 'all', category: 'all' });
+    page.confirmFilters();
+    assert.equal(page.data.sheet, '');
+    assert.deepEqual(page.options(), { tags: ['辣', '面'], cuisine: '中餐', category: '主食' });
+    assert.equal(page.data.filterText, '中餐 · 主食 · 辣 · 面');
+
+    const expected = recipes.localCandidates({ cuisine: '中餐', category: '主食', tags: ['辣', '面'] })
+        .map(r => r.title).sort();
+    page.openList(tap({type: 'list'}));
+    assert.equal(page.data.total, 20);
+    assert.equal(page.data.rows.length, 16);
+    assert.ok(page.data.rows.every(r => expected.includes(r.title)));
+    page.moreRows();
+    assert.deepEqual(page.data.rows.map(r => r.title).sort(), expected);
+    assert.ok(expected.includes('葱油拌面'));
+    assert.ok(expected.includes('炒凉粉'));
+    page.closeSheet();
+
+    page.openFilters();
+    page.clearFilters();
+    page.toggleTag(tap({tag: '快手'}));
+    page.closeSheet();
+    assert.deepEqual(page.options(), { tags: ['辣', '面'], cuisine: '中餐', category: '主食' });
+
+    page.quickFilter(tap({index: 1}));
+    assert.deepEqual(page.options(), { tags: ['快手'], cuisine: 'all', category: 'all' });
+    assert.equal(page.data.filterText, '快手');
     page.onUnload();
 });
 

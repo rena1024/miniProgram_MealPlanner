@@ -128,7 +128,11 @@
       <view class="chips">
         <button wx:for="{{cuisines}}" wx:key="*this" class="{{draftCuisine === item || (!index && draftCuisine === 'all') ? 'selected' : ''}}" data-value="{{item}}" bindtap="setCuisine">{{item}}</button>
       </view>
-      <view class="below">口味与偏好（可多选）</view>
+      <view class="below">菜品分类</view>
+      <view class="chips">
+        <button wx:for="{{categories}}" wx:key="*this" class="{{draftCategory === item || (!index && draftCategory === 'all') ? 'selected' : ''}}" data-value="{{item}}" bindtap="setCategory">{{item}}</button>
+      </view>
+      <view class="below">场景与偏好（可多选）</view>
       <view class="chips">
         <button wx:for="{{filters}}" wx:key="*this" class="{{utils.includes(draftTags,item) ? 'selected' : ''}}" data-tag="{{item}}" bindtap="toggleTag">{{item}}</button>
       </view>

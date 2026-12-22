@@ -32,12 +32,15 @@ const recipes = require('../services/recipes');
 let inventoryConfig;
 let addConfig;
 let ocrConfig;
+let findRecipesConfig;
 global.Page = definition => { if (!inventoryConfig) inventoryConfig = definition; };
 require('../pages/inventory/inventory');
 global.Page = definition => { addConfig = definition; };
 require('../pages/add-item/index');
 global.Page = definition => { ocrConfig = definition; };
 require('../pages/ocr-review/index');
+global.Page = definition => { findRecipesConfig = definition; };
+require('../pages/find-recipes/index');
 
 const SAMPLE_LINES = [
     '鸡蛋6个',
@@ -211,24 +214,24 @@ test('库存批量保存逐项返回校验失败，写入失败不新增数据',
 });
 
 test('按已选食材返回全部命中与部分命中，并标明用上和缺少', () => {
-    const all = recipes.findByIngredients(['番茄', '鸡蛋', '葱', '盐', '糖', '油']);
-    const fanqie = all.allHits.find(recipe => recipe.title === '番茄炒蛋');
-    assert.ok(fanqie);
-    assert.equal(fanqie.missing.length, 0);
-    assert.ok(fanqie.used.includes('番茄'));
+    const all = recipes.findByIngredients(['西红柿', '鸡蛋', '食用油', '盐', '糖', '葱花']);
+    const tomatoEgg = all.allHits.find(recipe => recipe.title === '西红柿炒鸡蛋');
+    assert.ok(tomatoEgg);
+    assert.equal(tomatoEgg.missing.length, 0);
+    assert.ok(tomatoEgg.used.includes('西红柿'));
 
     const zicai = all.partialHits.find(recipe => recipe.title === '紫菜蛋花汤');
     assert.ok(zicai);
     assert.ok(zicai.used.includes('鸡蛋'));
-    assert.ok(zicai.missing.includes('紫菜'));
-    assert.ok(zicai.missing.includes('水'));
+    assert.ok(zicai.used.includes('盐'));
+    assert.ok(zicai.missing.includes('干紫菜'));
 
-    const partial = recipes.findByIngredients(['番茄', '鸡蛋']);
-    assert.equal(partial.allHits.length, 0);
-    const tomatoEgg = partial.partialHits.find(recipe => recipe.title === '番茄炒蛋');
-    assert.ok(tomatoEgg);
-    assert.deepEqual(tomatoEgg.used.slice().sort(), ['番茄', '鸡蛋'].sort());
-    assert.ok(tomatoEgg.missing.includes('葱'));
+    const partial = recipes.findByIngredients(['西红柿', '鸡蛋']);
+    assert.ok(!partial.allHits.some(recipe => recipe.title === '西红柿炒鸡蛋'));
+    const partialTomatoEgg = partial.partialHits.find(recipe => recipe.title === '西红柿炒鸡蛋');
+    assert.ok(partialTomatoEgg);
+    assert.deepEqual(partialTomatoEgg.used.slice().sort(), ['西红柿', '鸡蛋'].sort());
+    assert.ok(partialTomatoEgg.missing.includes('食用油'));
 });
 
 test('库存页区分管理与选食材做菜，过期/零数量/未知项不可选且结果联动', () => {
@@ -277,15 +280,46 @@ test('库存页区分管理与选食材做菜，过期/零数量/未知项不可
     page.switchTab({ currentTarget: { dataset: { tab: 'all' } } });
     assert.equal(page.data.cookSelectedCount, 2);
 
+    navs.length = 0;
     page.onFindRecipes();
-    assert.equal(page.data.showResults, true);
-    assert.ok(page.data.resultSelectedNames.length === 2);
-    const partial = page.data.partialHits.find(recipe => recipe.title === '番茄炒蛋');
+    assert.deepEqual(navs, ['/pages/find-recipes/index']);
+    assert.deepEqual(app.globalData.findRecipesNames, ['番茄', '鸡蛋']);
+    const findPage = createPage(findRecipesConfig);
+    findPage.onLoad();
+    assert.equal(app.globalData.findRecipesNames, null);
+    assert.deepEqual(findPage.data.resultSelectedNames, ['番茄', '鸡蛋']);
+    assert.equal(findPage.data.resultTab, findPage.data.allHits.length ? 'all' : 'partial');
+    const partial = findPage.data.partialHits.find(recipe => recipe.title === '西红柿炒鸡蛋');
     assert.ok(partial);
-    assert.ok(partial.usedText.includes('番茄'));
-    assert.ok(partial.missingText.includes('葱'));
-    page.closeResults();
+    assert.ok(partial.usedText.includes('西红柿'));
+    assert.ok(partial.missingText.includes('葱花'));
+    findPage.switchResultTab({ currentTarget: { dataset: { tab: 'partial' } } });
+    assert.equal(findPage.data.resultTab, 'partial');
+    navs.length = 0;
+    findPage.openResultRecipe({ currentTarget: { dataset: { id: partial.id, name: partial.title } } });
+    assert.equal(navs.length, 1);
+    assert.ok(navs[0].startsWith('/pages/recipe-detail/index?'));
+    const emptyFindPage = createPage(findRecipesConfig);
+    emptyFindPage.onLoad();
+    assert.equal(emptyFindPage.data.resultSelectedNames.length, 0);
     assert.equal(page.data.cookSelectedCount, 2);
+
+    const originalNavigateTo = wx.navigateTo;
+    let failedUrl = '';
+    wx.navigateTo = options => {
+        failedUrl = options.url;
+        if (options.fail) options.fail({ errMsg: 'navigateTo:fail' });
+    };
+    page.onFindRecipes();
+    assert.equal(failedUrl, '/pages/find-recipes/index');
+    assert.equal(page.data.showResults, true);
+    assert.equal(page.data.resultSelectedNames.length, 2);
+    const fallbackPartial = page.data.partialHits.find(recipe => recipe.title === '西红柿炒鸡蛋');
+    assert.ok(fallbackPartial);
+    page.closeResults();
+    assert.equal(page.data.showResults, false);
+    assert.equal(page.data.cookSelectedCount, 2);
+    wx.navigateTo = originalNavigateTo;
 
     page.switchMode({ currentTarget: { dataset: { mode: 'manage' } } });
     page.toggleSelectionMode();

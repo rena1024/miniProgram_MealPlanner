@@ -72,34 +72,46 @@ test('六类筛选保留正反例并修正汤类误判', () => {
     const titles = options => recipes.localCandidates(options).map(r => r.title);
 
     const breakfast = titles({ tags: ['早餐'] });
-    assert.ok(breakfast.includes('香蕉煎饼'));
-    assert.ok(!breakfast.includes('红烧鸡块'));
+    assert.ok(breakfast.includes('茶叶蛋'));
+    assert.ok(breakfast.includes('鸡蛋三明治'));
+    assert.ok(!breakfast.includes('水煮鱼'));
 
     const noodles = titles({ tags: ['面'] });
-    assert.ok(noodles.includes('康师傅红烧牛肉面'));
-    ['芝士蛋糕', '巧克力饼干', '奶油泡芙'].forEach(title => assert.ok(!noodles.includes(title)));
+    assert.ok(noodles.includes('葱油拌面'));
+    assert.ok(noodles.includes('炒方便面'));
+    ['戚风蛋糕', '玛格丽特饼干', '基础牛奶面包'].forEach(title => assert.ok(!noodles.includes(title)));
 
     const soup = titles({ tags: ['汤'] });
     assert.ok(soup.includes('奶油蘑菇汤'));
-    assert.ok(soup.includes('银耳雪梨羹'));
-    assert.ok(!soup.some(title => /酸汤肥牛粉|汤达人日式豚骨拉面|汤圆|汤面/.test(title)));
+    assert.ok(soup.includes('银耳莲子粥'));
+    assert.ok(!soup.some(title => /酸梅汤|金汤力|速冻汤圆|汤面/.test(title)));
 
     const vegetarian = titles({ tags: ['素'] });
     assert.ok(vegetarian.includes('蒜蓉西兰花'));
-    assert.ok(!vegetarian.includes('红烧鸡块'));
-    assert.ok(!vegetarian.includes('酸菜鱼'));
+    assert.ok(vegetarian.includes('西红柿炒鸡蛋'));
+    assert.ok(!vegetarian.includes('辣椒炒肉'));
+    assert.ok(!vegetarian.includes('清蒸生蚝'));
+    assert.ok(!vegetarian.includes('水煮鱼'));
 
     const quick = titles({ tags: ['快手'] });
     assert.ok(quick.length > 0);
     assert.ok(quick.every(title => recipes.localCandidates({ tags: ['快手'] }).find(r => r.title === title).time <= 15));
+    assert.ok(quick.some(title => recipes.localCandidates({ tags: ['快手'] }).find(r => r.title === title).timeEstimated));
     assert.equal(recipes.matches({
         title: '慢炖牛腩', ingredients: [], tags: [], raw: { category: '家常' }, time: 30
     }, { tags: ['快手'] }), false);
 
+    const homeStyle = titles({ tags: ['家常'] });
+    assert.ok(homeStyle.includes('西红柿炒鸡蛋'));
+    assert.ok(homeStyle.every(title => {
+        const recipe = recipes.localCandidates({ tags: ['家常'] }).find(r => r.title === title);
+        return recipe.cuisine === '家常菜';
+    }));
+
     const western = titles({ cuisine: '西餐' });
-    assert.ok(western.includes('焦糖布丁'));
-    assert.ok(western.includes('葡式蛋挞'));
-    assert.ok(!western.includes('番茄鸡蛋汤'));
+    assert.ok(western.includes('奶油蘑菇汤'));
+    assert.ok(western.includes('玛格丽特饼干'));
+    assert.ok(!western.includes('西红柿鸡蛋汤'));
 });
 
 test('在线菜谱停用后筛选保持本地规则且不发起外部请求', async t => {

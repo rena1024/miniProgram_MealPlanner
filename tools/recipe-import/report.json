@@ -1,0 +1,1671 @@
+{
+  "generatedBy": "tools/recipe-import/build.mjs",
+  "source": {
+    "repo": "Anduin2017/HowToCook",
+    "license": "Unlicense",
+    "commit": "060a7433067336951686c23c9c9c0cf0bc87a32b"
+  },
+  "enrichment": {
+    "model": "offline-curated",
+    "sourceCommit": "060a7433067336951686c23c9c9c0cf0bc87a32b",
+    "entries": 374
+  },
+  "total": 374,
+  "coverage": {
+    "withName": 374,
+    "withNote": 374,
+    "withTips": 314,
+    "withCalories": 374,
+    "withDifficulty": 374,
+    "withImageSource": 175,
+    "packagedImages": 0,
+    "servingsDefaulted": 201,
+    "ingredientItems": 3073,
+    "amountUnknown": 190,
+    "amountKnown": 2883,
+    "amountUnknownRatio": 0.062,
+    "recipesWithUnknownAmount": 72,
+    "stepItems": 3553,
+    "recipesWithoutSteps": 0
+  },
+  "contentType": {
+    "normal": 360,
+    "instant": 14
+  },
+  "category": {
+    "水产": 28,
+    "早餐": 25,
+    "调料": 10,
+    "甜品": 19,
+    "饮品": 23,
+    "荤菜": 111,
+    "半成品加工": 10,
+    "汤与粥": 24,
+    "主食": 59,
+    "素菜": 65
+  },
+  "time": {
+    "explicit": 345,
+    "estimated": 29,
+    "estimatedRatio": 0.078,
+    "min": 5,
+    "max": 240,
+    "estimatedRecipes": [
+      {
+        "id": "aquatic/水煮鱼",
+        "name": "水煮鱼",
+        "time": 90
+      },
+      {
+        "id": "breakfast/太阳蛋",
+        "name": "太阳蛋",
+        "time": 5
+      },
+      {
+        "id": "breakfast/吐司果酱",
+        "name": "吐司果酱",
+        "time": 5
+      },
+      {
+        "id": "breakfast/微波炉蛋糕",
+        "name": "微波炉蛋糕",
+        "time": 20
+      },
+      {
+        "id": "breakfast/微波炉荷包蛋",
+        "name": "微波炉荷包蛋",
+        "time": 5
+      },
+      {
+        "id": "condiment/山西炒西红柿酱",
+        "name": "山西炒西红柿酱",
+        "time": 45
+      },
+      {
+        "id": "condiment/油酥",
+        "name": "油酥",
+        "time": 30
+      },
+      {
+        "id": "condiment/蔗糖糖浆/蔗糖糖浆",
+        "name": "蔗糖糖浆",
+        "time": 30
+      },
+      {
+        "id": "dessert/草莓冰淇淋/草莓冰淇淋",
+        "name": "草莓冰淇淋",
+        "time": 240
+      },
+      {
+        "id": "drink/百香果橙子特调/百香果橙子特调",
+        "name": "百香果橙子特调",
+        "time": 10
+      },
+      {
+        "id": "drink/海边落日/海边落日",
+        "name": "海边落日",
+        "time": 10
+      },
+      {
+        "id": "drink/酒酿醪糟/酒酿醪糟",
+        "name": "酒酿醪糟",
+        "time": 90
+      },
+      {
+        "id": "drink/砂糖椰子冰沙/砂糖椰子冰沙",
+        "name": "砂糖椰子冰沙",
+        "time": 15
+      },
+      {
+        "id": "drink/酸梅汤/酸梅汤",
+        "name": "酸梅汤",
+        "time": 90
+      },
+      {
+        "id": "drink/B52轰炸机",
+        "name": "B52轰炸机",
+        "time": 5
+      },
+      {
+        "id": "meat_dish/酱牛肉/酱牛肉",
+        "name": "酱牛肉",
+        "time": 120
+      },
+      {
+        "id": "meat_dish/茭白炒肉/茭白炒肉",
+        "name": "茭白炒肉",
+        "time": 20
+      },
+      {
+        "id": "meat_dish/无骨鸡爪/无骨鸡爪",
+        "name": "无骨鸡爪",
+        "time": 45
+      },
+      {
+        "id": "meat_dish/鱼香肉丝",
+        "name": "鱼香肉丝",
+        "time": 25
+      },
+      {
+        "id": "meat_dish/猪皮冻/猪皮冻",
+        "name": "猪皮冻",
+        "time": 180
+      },
+      {
+        "id": "semi-finished/半成品意面",
+        "name": "半成品意面",
+        "time": 15
+      },
+      {
+        "id": "soup/排骨苦瓜汤/排骨苦瓜汤",
+        "name": "排骨苦瓜汤",
+        "time": 60
+      },
+      {
+        "id": "soup/皮蛋瘦肉粥",
+        "name": "皮蛋瘦肉粥",
+        "time": 50
+      },
+      {
+        "id": "soup/西红柿鸡蛋汤",
+        "name": "西红柿鸡蛋汤",
+        "time": 15
+      },
+      {
+        "id": "staple/披萨饼皮/披萨饼皮",
+        "name": "披萨饼皮",
+        "time": 90
+      },
+      {
+        "id": "staple/热干面",
+        "name": "热干面",
+        "time": 20
+      },
+      {
+        "id": "staple/炸酱面",
+        "name": "炸酱面",
+        "time": 40
+      },
+      {
+        "id": "staple/猪油拌饭",
+        "name": "猪油拌饭",
+        "time": 15
+      },
+      {
+        "id": "vegetable_dish/凉拌油麦菜",
+        "name": "凉拌油麦菜",
+        "time": 10
+      }
+    ]
+  },
+  "cuisine": {
+    "groups": {
+      "中餐": 289,
+      "西餐": 56,
+      "东南亚": 2,
+      "日韩": 16,
+      "其他": 11
+    },
+    "secondary": {
+      "粤菜": 32,
+      "家常菜": 149,
+      "其他中餐": 25,
+      "鲁菜": 8,
+      "苏浙菜": 14,
+      "其他西式": 41,
+      "川菜": 26,
+      "东南亚": 2,
+      "韩式": 2,
+      "美式": 5,
+      "日式": 14,
+      "西北菜": 12,
+      "意式": 10,
+      "印度": 10,
+      "其他": 1,
+      "东北菜": 8,
+      "湘菜": 15
+    },
+    "confidence": {
+      "high": 170,
+      "medium": 204
+    },
+    "nonHighConfidence": 204,
+    "nonHighConfidenceRecipes": [
+      {
+        "id": "aquatic/鳊鱼炖豆腐/鳊鱼炖豆腐",
+        "name": "鳊鱼炖豆腐",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "aquatic/干煎阿根廷红虾/干煎阿根廷红虾",
+        "name": "干煎阿根廷红虾",
+        "cuisine": "其他西式",
+        "cuisineGroup": "西餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "aquatic/红烧鱼",
+        "name": "红烧鱼",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "aquatic/红烧鱼头",
+        "name": "红烧鱼头",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "aquatic/混合烤鱼/烤鱼",
+        "name": "烤鱼",
+        "cuisine": "川菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "aquatic/芥末黄油罗氏虾/芥末黄油罗氏虾",
+        "name": "芥末黄油罗氏虾",
+        "cuisine": "其他西式",
+        "cuisineGroup": "西餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "aquatic/鲤鱼炖白菜/鲤鱼炖白菜",
+        "name": "鲤鱼炖白菜",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "aquatic/清蒸生蚝",
+        "name": "清蒸生蚝",
+        "cuisine": "粤菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "aquatic/肉蟹煲",
+        "name": "肉蟹煲",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "aquatic/香煎翘嘴鱼/香煎翘嘴鱼",
+        "name": "香煎翘嘴鱼",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "aquatic/小龙虾/小龙虾",
+        "name": "小龙虾",
+        "cuisine": "川菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "breakfast/茶叶蛋",
+        "name": "茶叶蛋",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "breakfast/蛋煎糍粑",
+        "name": "蛋煎糍粑",
+        "cuisine": "川菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "breakfast/桂圆红枣粥",
+        "name": "桂圆红枣粥",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "breakfast/鸡蛋三明治",
+        "name": "鸡蛋三明治",
+        "cuisine": "其他西式",
+        "cuisineGroup": "西餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "breakfast/煎饺",
+        "name": "煎饺",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "breakfast/空气炸锅面包片",
+        "name": "空气炸锅面包片",
+        "cuisine": "其他西式",
+        "cuisineGroup": "西餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "breakfast/牛奶燕麦",
+        "name": "牛奶燕麦",
+        "cuisine": "其他西式",
+        "cuisineGroup": "西餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "breakfast/手抓饼",
+        "name": "手抓饼",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "breakfast/水煮玉米",
+        "name": "水煮玉米",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "breakfast/太阳蛋",
+        "name": "太阳蛋",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "breakfast/溏心蛋",
+        "name": "溏心蛋",
+        "cuisine": "日式",
+        "cuisineGroup": "日韩",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "breakfast/完美水煮蛋",
+        "name": "完美水煮蛋",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "breakfast/微波炉蛋糕",
+        "name": "微波炉蛋糕",
+        "cuisine": "其他西式",
+        "cuisineGroup": "西餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "breakfast/微波炉荷包蛋",
+        "name": "微波炉荷包蛋",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "breakfast/微波炉蒸蛋",
+        "name": "微波炉蒸蛋",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "breakfast/意式香肠北非蛋",
+        "name": "意式香肠北非蛋",
+        "cuisine": "其他西式",
+        "cuisineGroup": "西餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "breakfast/蒸花卷",
+        "name": "蒸花卷",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "breakfast/蒸水蛋",
+        "name": "蒸水蛋",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "condiment/草莓酱/草莓酱",
+        "name": "草莓酱",
+        "cuisine": "其他西式",
+        "cuisineGroup": "西餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "condiment/葱油",
+        "name": "葱油",
+        "cuisine": "苏浙菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "condiment/简易版炒糖色",
+        "name": "简易版炒糖色",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "condiment/蒜香酱油",
+        "name": "蒜香酱油",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "condiment/糖醋汁",
+        "name": "糖醋汁",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "condiment/油酥",
+        "name": "油酥",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "condiment/炸串酱料",
+        "name": "炸串酱料",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "condiment/蔗糖糖浆/蔗糖糖浆",
+        "name": "蔗糖糖浆",
+        "cuisine": "其他西式",
+        "cuisineGroup": "西餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "dessert/龟苓膏/龟苓膏",
+        "name": "龟苓膏",
+        "cuisine": "粤菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "dessert/胡萝卜甜糕",
+        "name": "胡萝卜甜糕",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "dessert/咖啡椰奶冻/咖啡椰奶冻",
+        "name": "咖啡椰奶冻",
+        "cuisine": "其他西式",
+        "cuisineGroup": "西餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "dessert/玛格丽特饼干/玛格丽特饼干",
+        "name": "玛格丽特饼干",
+        "cuisine": "意式",
+        "cuisineGroup": "西餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "dessert/雪花酥/雪花酥",
+        "name": "雪花酥",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "dessert/芋泥雪媚娘/芋泥雪媚娘",
+        "name": "芋泥雪媚娘",
+        "cuisine": "日式",
+        "cuisineGroup": "日韩",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "drink/耙耙柑茶/耙耙柑茶",
+        "name": "耙耙柑茶",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "drink/百香果橙子特调/百香果橙子特调",
+        "name": "百香果橙子特调",
+        "cuisine": "其他西式",
+        "cuisineGroup": "西餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "drink/菠萝咖啡特调/菠萝咖啡特调",
+        "name": "菠萝咖啡特调",
+        "cuisine": "其他西式",
+        "cuisineGroup": "西餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "drink/冬瓜茶",
+        "name": "冬瓜茶",
+        "cuisine": "其他中餐",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "drink/海边落日/海边落日",
+        "name": "海边落日",
+        "cuisine": "其他西式",
+        "cuisineGroup": "西餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "drink/酒酿醪糟/酒酿醪糟",
+        "name": "酒酿醪糟",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "drink/可乐桶",
+        "name": "可乐桶",
+        "cuisine": "其他西式",
+        "cuisineGroup": "西餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "drink/奶茶",
+        "name": "奶茶",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "drink/柠檬水/柠檬水",
+        "name": "柠檬水",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "drink/奇异果菠菜特调/奇异果菠菜特调",
+        "name": "奇异果菠菜特调",
+        "cuisine": "其他西式",
+        "cuisineGroup": "西餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "drink/砂糖椰子冰沙/砂糖椰子冰沙",
+        "name": "砂糖椰子冰沙",
+        "cuisine": "其他西式",
+        "cuisineGroup": "西餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "drink/酸梅汤（半成品加工）",
+        "name": "酸梅汤（半成品加工）",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "drink/酸梅汤/酸梅汤",
+        "name": "酸梅汤",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "meat_dish/奥尔良风味烤鸡腿/奥尔良风味烤鸡腿",
+        "name": "奥尔良风味烤鸡腿",
+        "cuisine": "美式",
+        "cuisineGroup": "西餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "meat_dish/澳门湿版免治牛肉饭/澳门湿版免治牛肉饭",
+        "name": "澳门湿版免治牛肉饭",
+        "cuisine": "粤菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "meat_dish/巴基斯坦牛肉咖喱/巴基斯坦牛肉咖喱",
+        "name": "巴基斯坦牛肉咖喱",
+        "cuisine": "其他",
+        "cuisineGroup": "其他",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "meat_dish/葱烧鸡腿",
+        "name": "葱烧鸡腿",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "meat_dish/冬瓜酿肉/冬瓜酿肉",
+        "name": "冬瓜酿肉",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "meat_dish/冬瓜桑拿鸡",
+        "name": "冬瓜桑拿鸡",
+        "cuisine": "粤菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "meat_dish/粉蒸肉",
+        "name": "粉蒸肉",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "meat_dish/干煸仔鸡/干煸仔鸡",
+        "name": "干煸仔鸡",
+        "cuisine": "川菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "meat_dish/荷兰豆炒腊肠/荷兰豆炒腊肠",
+        "name": "荷兰豆炒腊肠",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "meat_dish/黑椒牛柳/黑椒牛柳",
+        "name": "黑椒牛柳",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "meat_dish/红烧肉/简易红烧肉",
+        "name": "简易红烧肉",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "meat_dish/红烧肉/南派红烧肉",
+        "name": "南派红烧肉",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "meat_dish/红烧猪蹄/红烧猪蹄",
+        "name": "红烧猪蹄",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "meat_dish/虎皮肘子",
+        "name": "虎皮肘子",
+        "cuisine": "鲁菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "meat_dish/黄瓜炒肉",
+        "name": "黄瓜炒肉",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "meat_dish/黄焖鸡",
+        "name": "黄焖鸡",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "meat_dish/尖椒炒牛肉",
+        "name": "尖椒炒牛肉",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "meat_dish/煎烤羊排/煎烤羊排",
+        "name": "煎烤羊排",
+        "cuisine": "西北菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "meat_dish/姜葱捞鸡/姜葱捞鸡",
+        "name": "姜葱捞鸡",
+        "cuisine": "粤菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "meat_dish/酱牛肉/酱牛肉",
+        "name": "酱牛肉",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "meat_dish/酱排骨/酱排骨",
+        "name": "酱排骨",
+        "cuisine": "苏浙菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "meat_dish/芥末罗氏虾/芥末罗氏虾",
+        "name": "芥末罗氏虾",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "meat_dish/咖喱肥牛/咖喱肥牛",
+        "name": "咖喱肥牛",
+        "cuisine": "日式",
+        "cuisineGroup": "日韩",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "meat_dish/空气炸锅脆皮现腌炸鸡/空气炸锅脆皮现腌炸鸡",
+        "name": "空气炸锅脆皮现腌炸鸡",
+        "cuisine": "美式",
+        "cuisineGroup": "西餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "meat_dish/凉拌鸡丝/凉拌鸡丝",
+        "name": "凉拌鸡丝",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "meat_dish/卤菜/卤菜",
+        "name": "卤菜",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "meat_dish/萝卜炖羊排",
+        "name": "萝卜炖羊排",
+        "cuisine": "西北菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "meat_dish/梅菜扣肉/梅菜扣肉",
+        "name": "梅菜扣肉",
+        "cuisine": "粤菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "meat_dish/啤酒鸭/啤酒鸭",
+        "name": "啤酒鸭",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "meat_dish/青椒土豆炒肉/青椒土豆炒肉",
+        "name": "青椒土豆炒肉",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "meat_dish/清蒸鳜鱼/清蒸鳜鱼",
+        "name": "清蒸鳜鱼",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "meat_dish/肉饼炖蛋",
+        "name": "肉饼炖蛋",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "meat_dish/瘦肉土豆片/瘦肉土豆片",
+        "name": "瘦肉土豆片",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "meat_dish/蒜苔炒肉末",
+        "name": "蒜苔炒肉末",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "meat_dish/糖醋排骨/糖醋排骨",
+        "name": "糖醋排骨",
+        "cuisine": "苏浙菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "meat_dish/甜辣烤全翅",
+        "name": "甜辣烤全翅",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "meat_dish/土豆炖排骨/土豆炖排骨",
+        "name": "土豆炖排骨",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "meat_dish/无骨鸡爪/无骨鸡爪",
+        "name": "无骨鸡爪",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "meat_dish/西红柿牛腩/西红柿牛腩",
+        "name": "西红柿牛腩",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "meat_dish/西红柿土豆炖牛肉/西红柿土豆炖牛肉",
+        "name": "西红柿土豆炖牛肉",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "meat_dish/乡村啤酒鸭",
+        "name": "乡村啤酒鸭",
+        "cuisine": "湘菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "meat_dish/香干芹菜炒肉/香干芹菜炒肉",
+        "name": "香干芹菜炒肉",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "meat_dish/香干肉丝",
+        "name": "香干肉丝",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "meat_dish/香煎五花肉/香煎五花肉",
+        "name": "香煎五花肉",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "meat_dish/香辣鸡爪煲/香辣鸡爪煲",
+        "name": "香辣鸡爪煲",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "meat_dish/小炒鸡肝/小炒鸡肝",
+        "name": "小炒鸡肝",
+        "cuisine": "湘菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "meat_dish/小米辣炒肉",
+        "name": "小米辣炒肉",
+        "cuisine": "湘菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "meat_dish/小酥肉",
+        "name": "小酥肉",
+        "cuisine": "川菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "meat_dish/羊排焖面/羊排焖面",
+        "name": "羊排焖面",
+        "cuisine": "西北菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "meat_dish/洋葱炒猪肉",
+        "name": "洋葱炒猪肉",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "meat_dish/猪皮冻/猪皮冻",
+        "name": "猪皮冻",
+        "cuisine": "东北菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "semi-finished/空气炸锅鸡翅中/空气炸锅鸡翅中",
+        "name": "空气炸锅鸡翅中",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "semi-finished/空气炸锅羊排/空气炸锅羊排",
+        "name": "空气炸锅羊排",
+        "cuisine": "其他西式",
+        "cuisineGroup": "西餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "semi-finished/速冻馄饨",
+        "name": "速冻馄饨",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "semi-finished/速冻水饺",
+        "name": "速冻水饺",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "semi-finished/速冻汤圆/速冻汤圆",
+        "name": "速冻汤圆",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "semi-finished/炸薯条/炸薯条",
+        "name": "炸薯条",
+        "cuisine": "美式",
+        "cuisineGroup": "西餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "soup/昂刺鱼豆腐汤/昂刺鱼豆腐汤",
+        "name": "昂刺鱼豆腐汤",
+        "cuisine": "苏浙菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "soup/白萝卜丝清汤",
+        "name": "白萝卜丝清汤",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "soup/番茄牛肉蛋花汤",
+        "name": "番茄牛肉蛋花汤",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "soup/勾芡香菇汤/勾芡香菇汤",
+        "name": "勾芡香菇汤",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "soup/黄瓜皮蛋汤",
+        "name": "黄瓜皮蛋汤",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "soup/金针菇汤",
+        "name": "金针菇汤",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "soup/菌菇炖乳鸽/菌菇炖乳鸽",
+        "name": "菌菇炖乳鸽",
+        "cuisine": "粤菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "soup/腊八粥",
+        "name": "腊八粥",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "soup/米粥",
+        "name": "米粥",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "soup/排骨苦瓜汤/排骨苦瓜汤",
+        "name": "排骨苦瓜汤",
+        "cuisine": "粤菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "soup/排骨山药玉米汤/排骨山药玉米汤",
+        "name": "排骨山药玉米汤",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "soup/山药南瓜炖鸡汤",
+        "name": "山药南瓜炖鸡汤",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "soup/生汆丸子汤",
+        "name": "生汆丸子汤",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "soup/西红柿鸡蛋汤",
+        "name": "西红柿鸡蛋汤",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "soup/小米粥",
+        "name": "小米粥",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "soup/羊肉汤/羊肉汤",
+        "name": "羊肉汤",
+        "cuisine": "西北菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "soup/银耳莲子粥/银耳莲子粥",
+        "name": "银耳莲子粥",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "soup/紫菜蛋花汤",
+        "name": "紫菜蛋花汤",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "staple/炒方便面/炒方便面",
+        "name": "炒方便面",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "staple/炒凉粉/炒凉粉",
+        "name": "炒凉粉",
+        "cuisine": "其他中餐",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "staple/炒馍",
+        "name": "炒馍",
+        "cuisine": "其他中餐",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "staple/蛋炒饭",
+        "name": "蛋炒饭",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "staple/豆角焖面/豆角焖面",
+        "name": "豆角焖面",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "staple/茄子肉煎饼/茄子肉煎饼",
+        "name": "茄子肉煎饼",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "staple/酱拌荞麦面/酱拌荞麦面",
+        "name": "酱拌荞麦面",
+        "cuisine": "日式",
+        "cuisineGroup": "日韩",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "staple/韭菜盒子",
+        "name": "韭菜盒子",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "staple/可乐炒饭",
+        "name": "可乐炒饭",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "staple/醪糟小汤圆",
+        "name": "醪糟小汤圆",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "staple/老干妈拌面",
+        "name": "老干妈拌面",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "staple/烙饼/烙饼",
+        "name": "烙饼",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "staple/凉粉/凉粉",
+        "name": "凉粉",
+        "cuisine": "川菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "staple/麻油拌面",
+        "name": "麻油拌面",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "staple/米饭/电饭煲蒸米饭",
+        "name": "电饭煲蒸米饭",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "staple/米饭/煮锅蒸米饭",
+        "name": "煮锅蒸米饭",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "staple/肉蛋盖饭",
+        "name": "肉蛋盖饭",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "staple/烧饼/芝麻烧饼",
+        "name": "芝麻烧饼",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "staple/手工水饺",
+        "name": "手工水饺",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "staple/酸辣蕨根粉",
+        "name": "酸辣蕨根粉",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "staple/汤面",
+        "name": "汤面",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "staple/滕州菜煎饼",
+        "name": "滕州菜煎饼",
+        "cuisine": "鲁菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "staple/西红柿鸡蛋挂面/西红柿鸡蛋挂面",
+        "name": "西红柿鸡蛋挂面",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "staple/蒸卤面",
+        "name": "蒸卤面",
+        "cuisine": "其他中餐",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "staple/中式馅饼/中式馅饼",
+        "name": "中式馅饼",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "staple/猪油拌饭",
+        "name": "猪油拌饭",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "staple/煮泡面加蛋",
+        "name": "煮泡面加蛋",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "vegetable_dish/拔丝土豆/拔丝土豆",
+        "name": "拔丝土豆",
+        "cuisine": "东北菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "vegetable_dish/包菜炒鸡蛋粉丝/包菜炒鸡蛋粉丝",
+        "name": "包菜炒鸡蛋粉丝",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "vegetable_dish/菠菜炒鸡蛋/菠菜炒鸡蛋",
+        "name": "菠菜炒鸡蛋",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "vegetable_dish/炒滑蛋/炒滑蛋",
+        "name": "炒滑蛋",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "vegetable_dish/炒茄子",
+        "name": "炒茄子",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "vegetable_dish/炒青菜",
+        "name": "炒青菜",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "vegetable_dish/炒土豆和胡萝卜蒸菜",
+        "name": "炒土豆和胡萝卜蒸菜",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "vegetable_dish/蚝油三鲜菇/蚝油三鲜菇",
+        "name": "蚝油三鲜菇",
+        "cuisine": "粤菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "vegetable_dish/蚝油生菜",
+        "name": "蚝油生菜",
+        "cuisine": "粤菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "vegetable_dish/红烧冬瓜/红烧冬瓜",
+        "name": "红烧冬瓜",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "vegetable_dish/红烧茄子",
+        "name": "红烧茄子",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "vegetable_dish/话梅煮毛豆/话梅煮毛豆",
+        "name": "话梅煮毛豆",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "vegetable_dish/鸡蛋羹/鸡蛋羹",
+        "name": "鸡蛋羹",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "vegetable_dish/鸡蛋羹/微波炉鸡蛋羹",
+        "name": "微波炉鸡蛋羹",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "vegetable_dish/鸡蛋羹/蒸箱鸡蛋羹",
+        "name": "蒸箱鸡蛋羹",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "vegetable_dish/鸡蛋花/鸡蛋花",
+        "name": "鸡蛋花",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "vegetable_dish/鸡蛋火腿炒黄瓜",
+        "name": "鸡蛋火腿炒黄瓜",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "vegetable_dish/椒盐玉米/椒盐玉米",
+        "name": "椒盐玉米",
+        "cuisine": "川菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "vegetable_dish/韭菜炒蛋/韭菜炒蛋",
+        "name": "韭菜炒蛋",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "vegetable_dish/烤茄子/烤茄子",
+        "name": "烤茄子",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "vegetable_dish/榄菜肉末四季豆/榄菜肉末四季豆",
+        "name": "榄菜肉末四季豆",
+        "cuisine": "粤菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "vegetable_dish/凉拌豆腐",
+        "name": "凉拌豆腐",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "vegetable_dish/凉拌黄瓜",
+        "name": "凉拌黄瓜",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "vegetable_dish/凉拌金针菇",
+        "name": "凉拌金针菇",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "vegetable_dish/凉拌木耳/凉拌木耳",
+        "name": "凉拌木耳",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "vegetable_dish/凉拌莴笋/凉拌莴笋",
+        "name": "凉拌莴笋",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "vegetable_dish/凉拌油麦菜",
+        "name": "凉拌油麦菜",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "vegetable_dish/皮蛋豆腐",
+        "name": "皮蛋豆腐",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "vegetable_dish/乾隆白菜/乾隆白菜",
+        "name": "乾隆白菜",
+        "cuisine": "其他中餐",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "vegetable_dish/芹菜拌茶树菇/芹菜拌茶树菇",
+        "name": "芹菜拌茶树菇",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "vegetable_dish/清炒花菜",
+        "name": "清炒花菜",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "vegetable_dish/清蒸南瓜",
+        "name": "清蒸南瓜",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "vegetable_dish/上汤娃娃菜/上汤娃娃菜",
+        "name": "上汤娃娃菜",
+        "cuisine": "粤菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "vegetable_dish/水油焖蔬菜",
+        "name": "水油焖蔬菜",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "vegetable_dish/松仁玉米",
+        "name": "松仁玉米",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "vegetable_dish/素炒豆角",
+        "name": "素炒豆角",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "vegetable_dish/蒜蓉炒芹菜/蒜蓉炒芹菜",
+        "name": "蒜蓉炒芹菜",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "vegetable_dish/蒜蓉空心菜/蒜蓉空心菜",
+        "name": "蒜蓉空心菜",
+        "cuisine": "川菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "vegetable_dish/蒜蓉西兰花",
+        "name": "蒜蓉西兰花",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "vegetable_dish/莴笋叶煎饼/莴笋叶煎饼",
+        "name": "莴笋叶煎饼",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "vegetable_dish/西红柿炒鸡蛋",
+        "name": "西红柿炒鸡蛋",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "vegetable_dish/西红柿豆腐汤羹/西红柿豆腐汤羹",
+        "name": "西红柿豆腐汤羹",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "vegetable_dish/西葫芦炒鸡蛋/西葫芦炒鸡蛋",
+        "name": "西葫芦炒鸡蛋",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "vegetable_dish/小炒藕丁/小炒藕丁",
+        "name": "小炒藕丁",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "vegetable_dish/洋葱炒鸡蛋/洋葱炒鸡蛋",
+        "name": "洋葱炒鸡蛋",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      },
+      {
+        "id": "vegetable_dish/油醋爆蛋",
+        "name": "油醋爆蛋",
+        "cuisine": "家常菜",
+        "cuisineGroup": "中餐",
+        "cuisineConfidence": "medium"
+      }
+    ]
+  },
+  "parse": {
+    "issueCount": 0,
+    "issues": [],
+    "duplicateNames": [],
+    "skippedCalcLines": 55,
+    "ingredientFallback": 9
+  }
+}

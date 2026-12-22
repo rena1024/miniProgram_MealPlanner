@@ -1,5 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 
 const store = {};
 const navs = [];
@@ -66,25 +68,27 @@ function createPage(config) {
     };
 }
 
-test('本地菜谱使用固定 ID，重排数据后仍可按 ID 与名称解析', () => {
-    assert.equal(localRecipes.length, 452);
+test('本地菜谱使用路径派生 ID，重排数据后仍可按 ID 与名称解析', () => {
+    assert.equal(localRecipes.length, 374);
     assert.equal(new Set(localRecipes.map(r => r.id)).size, localRecipes.length);
-    assert.match(localRecipes[0].id, /^local_\d{3}$/);
+    assert.match(localRecipes[0].id, /^[a-z-]+\/.+/);
+    assert.ok(localRecipes.every(recipe => recipe.title === recipe.name));
 
     const original = localRecipes.slice();
-    const target = localRecipes.find(recipe => recipe.name === '番茄炒蛋');
+    const target = localRecipes.find(recipe => recipe.name === '西红柿炒鸡蛋');
+    assert.equal(target.id, 'vegetable_dish/西红柿炒鸡蛋');
     try {
         localRecipes.reverse();
         const byId = resolver.resolveRecipe({ id: target.id });
         assert.equal(byId.status, 'found');
-        assert.equal(byId.recipe.name, '番茄炒蛋');
+        assert.equal(byId.recipe.name, '西红柿炒鸡蛋');
 
-        const byName = recipeService.resolveRecipe({ name: '番茄炒蛋' });
+        const byName = recipeService.resolveRecipe({ name: '西红柿炒鸡蛋' });
         assert.equal(byName.status, 'found');
         assert.equal(byName.recipe.id, target.id);
 
-        localRecipes.push({ ...target, id: 'local_dup' });
-        const ambiguous = resolver.resolveRecipe({ name: '番茄炒蛋' });
+        localRecipes.push({ ...target, id: 'vegetable_dish/西红柿炒鸡蛋/dup' });
+        const ambiguous = resolver.resolveRecipe({ name: '西红柿炒鸡蛋' });
         assert.equal(ambiguous.status, 'ambiguous');
         assert.equal(resolver.resolveRecipe({ id: target.id }).status, 'found');
     } finally {
@@ -92,58 +96,96 @@ test('本地菜谱使用固定 ID，重排数据后仍可按 ID 与名称解析'
         localRecipes.push(...original);
     }
 
+    assert.equal(resolver.resolveRecipe({ id: 'local_184' }).status, 'notFound');
     assert.equal(resolver.resolveRecipe({ name: '不存在的菜谱' }).status, 'notFound');
 });
 
-test('10 道样例包含结构化字段，速食包含商品本身且缺步骤不伪造步骤', () => {
-    assert.equal(recipeContent.sampleIds.length, 10);
-    recipeContent.sampleIds.forEach(id => {
-        assert.ok(localRecipes.some(recipe => recipe.id === id), id + ' 应对应本地菜谱');
-        const content = recipeContent.getContent(id);
-        assert.ok(content && content.servings);
-        assert.ok(Array.isArray(content.ingredientItems) && content.ingredientItems.length);
-        content.ingredientItems.forEach(item => {
+test('全部记录包含结构化食材与步骤，未知用量与预估时间明确标注', () => {
+    assert.equal(localRecipes.length, 374);
+    localRecipes.forEach(recipe => {
+        const items = recipeContent.ingredientItemsFor(recipe);
+        assert.equal(items.length, recipe.ingredients.length);
+        assert.ok(items.length > 0);
+        items.forEach(item => {
             assert.ok(item.name);
             assert.ok(recipeContent.formatAmount(item));
+            if (item.amountUnknown) assert.ok(item.confirmReason);
+            else assert.ok(item.amount);
         });
+        const steps = recipeContent.stepsFor(recipe);
+        const optionalSteps = recipeContent.optionalGroupsFor(recipe)
+            .reduce((total, group) => total + group.steps.length, 0);
+        assert.equal(steps.length + optionalSteps, recipe.steps.length);
+        assert.ok(steps.length > 0);
+        assert.ok(recipeContent.servingsText(recipe).includes('人份'));
+        assert.ok(recipeContent.artFor(recipe));
+        assert.ok(recipeContent.formatTime(recipe));
     });
 
-    const instant = recipeContent.getContent('local_059');
-    assert.equal(instant.contentType, 'instant');
-    assert.ok(instant.ingredientItems.some(item => /商品本身/.test(item.name)));
-    assert.equal(recipeContent.stepsFor({ id: 'local_059', steps: [] }).length, 0);
-    assert.equal(recipeContent.isInstant({ id: 'local_059', raw: {} }), true);
+    const oats = localRecipes.find(recipe => recipe.id === 'breakfast/牛奶燕麦');
+    assert.ok(oats);
+    const oatSteps = recipeContent.stepsFor(oats);
+    assert.equal(oatSteps.length, 8);
+    assert.ok(oatSteps.every(step => !step.text.includes('煎蛋')));
+    assert.equal(oatSteps[7].index, 8);
+    const oatOptional = recipeContent.optionalGroupsFor(oats);
+    assert.equal(oatOptional.length, 1);
+    assert.equal(oatOptional[0].title, '煎蛋烹饪方法');
+    assert.equal(oatOptional[0].steps.length, 2);
+    assert.ok(oatOptional[0].steps.every(step => !step.text.includes('【')));
+    assert.match(oatOptional[0].steps[0].text, /^热锅/);
+    assert.equal(recipeContent.optionalGroupsFor({ ...oats, id: 'breakfast/其他' }).length, 0);
+    assert.equal(recipeContent.stepsFor({ ...oats, id: 'breakfast/其他' }).length, oats.steps.length);
 
-    const fallback = recipeContent.ingredientItemsFor({ id: 'unknown', ingredients: ['盐', '鸡蛋'] });
+    const instant = localRecipes.find(recipe => recipe.contentType === 'instant');
+    assert.ok(instant);
+    assert.equal(recipeContent.isInstant(instant), true);
+    assert.equal(recipeContent.isInstant({ contentType: 'normal' }), false);
+    assert.equal(recipeContent.stepsFor({ contentType: 'instant', steps: [] }).length, 0);
+    assert.equal(recipeContent.isInstant({ contentType: 'instant', steps: [] }), true);
+
+    const unknownRecipe = localRecipes.find(recipe => recipe.ingredients.every(item => item.amountUnknown));
+    assert.ok(unknownRecipe);
+    assert.ok(recipeContent.ingredientItemsFor(unknownRecipe).every(item => recipeContent.formatAmount(item) === '用量待确认'));
+
+    const estimated = localRecipes.find(recipe => recipe.timeEstimated);
+    assert.ok(estimated);
+    assert.equal(recipeContent.formatTime(estimated), `约 ${estimated.time} 分钟（预估）`);
+    const explicit = localRecipes.find(recipe => !recipe.timeEstimated);
+    assert.equal(recipeContent.formatTime(explicit), `${explicit.time} 分钟`);
+
+    const fallback = recipeContent.ingredientItemsFor({ ingredients: ['盐', '鸡蛋'] });
     assert.equal(fallback.length, 2);
+    assert.equal(fallback[0].amountUnknown, true);
     assert.equal(recipeContent.formatAmount(fallback[0]), '用量待确认');
 });
 
 test('旧收藏与做过记录仅唯一匹配时关联稳定 ID，歧义项保留原文', () => {
+    const target = localRecipes.find(recipe => recipe.name === '西红柿炒鸡蛋');
+    const shrimp = localRecipes.find(recipe => recipe.name === '白灼虾');
     store.favorites = [
-        { name: '番茄炒蛋', title: '番茄炒蛋', addedAt: 1 },
+        { name: '西红柿炒鸡蛋', title: '西红柿炒鸡蛋', addedAt: 1 },
         { name: '不存在的旧菜', title: '不存在的旧菜', addedAt: 2 }
     ];
     assert.equal(favorites.loadFromStorage(), true);
     const favItems = favorites.getItems();
-    assert.equal(favItems[0].id, 'local_184');
+    assert.equal(favItems[0].id, target.id);
     assert.equal(favItems[1].id, undefined);
     assert.equal(favItems[1].name, '不存在的旧菜');
 
-    store.cooked = [{ name: '蒜香鸡胸', title: '蒜香鸡胸', cookedAt: 1, count: 1 }];
+    store.cooked = [{ name: '白灼虾', title: '白灼虾', cookedAt: 1, count: 1 }];
     assert.equal(cooked.loadFromStorage(), true);
-    assert.equal(cooked.getItems()[0].id, 'local_427');
-    assert.equal(cooked.isCooked('local_427'), true);
-    assert.equal(cooked.isCooked('蒜香鸡胸'), true);
+    assert.equal(cooked.getItems()[0].id, shrimp.id);
+    assert.equal(cooked.isCooked(shrimp.id), true);
+    assert.equal(cooked.isCooked('白灼虾'), true);
 
-    const target = localRecipes.find(recipe => recipe.name === '番茄炒蛋');
     const original = localRecipes.slice();
     try {
-        localRecipes.push({ ...target, id: 'local_dup' });
-        store.favorites = [{ name: '番茄炒蛋', title: '番茄炒蛋', addedAt: 1 }];
+        localRecipes.push({ ...target, id: 'vegetable_dish/西红柿炒鸡蛋/dup' });
+        store.favorites = [{ name: '西红柿炒鸡蛋', title: '西红柿炒鸡蛋', addedAt: 1 }];
         favorites.loadFromStorage();
         assert.equal(favorites.getItems()[0].id, undefined);
-        assert.equal(favorites.getItems()[0].name, '番茄炒蛋');
+        assert.equal(favorites.getItems()[0].name, '西红柿炒鸡蛋');
     } finally {
         localRecipes.length = 0;
         localRecipes.push(...original);
@@ -151,10 +193,10 @@ test('旧收藏与做过记录仅唯一匹配时关联稳定 ID，歧义项保�
 
     store.favorites = [];
     favorites.items = [];
-    assert.equal(favorites.addFavorite({ id: 'local_184', name: '番茄炒蛋', title: '番茄炒蛋' }), true);
-    assert.equal(favorites.isFavorite('local_184'), true);
-    assert.equal(favorites.isFavorite('番茄炒蛋'), true);
-    assert.equal(favorites.removeFavorite({ id: 'local_184', name: '番茄炒蛋' }), true);
+    assert.equal(favorites.addFavorite({ id: target.id, name: target.name, title: target.name }), true);
+    assert.equal(favorites.isFavorite(target.id), true);
+    assert.equal(favorites.isFavorite('西红柿炒鸡蛋'), true);
+    assert.equal(favorites.removeFavorite({ id: target.id, name: target.name }), true);
     assert.equal(favorites.getItems().length, 0);
 });
 
@@ -194,9 +236,8 @@ test('详情页实现已有/还缺/需确认、手动我有和加入清单合并
     store.shoppingList = [];
     shoppingList.items = [];
     inventory.items = [
-        stockItem('番茄', 2, 1),
-        stockItem('葱', 1, 2),
-        stockItem('油', 1, 5)
+        stockItem('鲈鱼', 1, 1),
+        stockItem('香葱', 3, 2)
     ];
     navs.length = 0;
 
@@ -205,54 +246,57 @@ test('详情页实现已有/还缺/需确认、手动我有和加入清单合并
     page.confirmChoices = {};
     page.manualHave = {};
     page.progressMap = {};
-    page.onLoad({ id: 'local_184', name: encodeURIComponent('番茄炒蛋') });
+    page.onLoad({ id: 'aquatic/清蒸鲈鱼/清蒸鲈鱼', name: encodeURIComponent('清蒸鲈鱼') });
 
     assert.equal(page.data.loading, false);
-    assert.equal(page.data.recipeText.title, '番茄炒蛋');
-    assert.equal(page.data.haveItems.length, 3);
+    assert.equal(page.data.recipeText.title, '清蒸鲈鱼');
+    assert.equal(page.data.recipeText.time, '30 分钟');
+    assert.equal(page.data.recipeText.servings, '2 人份');
+    assert.equal(page.data.haveItems.length, 2);
     assert.equal(page.data.missingItems.length, 1);
-    assert.equal(page.data.confirmItems.length, 2);
+    assert.equal(page.data.confirmItems.length, 4);
     assert.equal(page.data.amountNote, '');
-    assert.equal(page.data.missingItems[0].amountText, '3 个');
-    assert.equal(page.data.confirmItems[0].amountText, '适量');
+    assert.equal(page.data.missingItems[0].amountText, '1 块');
+    assert.equal(page.data.confirmItems[0].amountText, '10-15 ml');
     assert.equal(page.data.addCount, 1);
     assert.ok(page.data.haveItems.every(item => item.reason !== '日期有效'));
     assert.ok(page.data.missingItems.every(item => item.reason !== '库存未登记'));
     assert.equal(page.data.canStart, false);
     assert.equal(page.data.primaryType, 'add');
-    assert.equal(page.data.steps.length, 4);
-    assert.equal(page.data.steps[0].text, '鸡蛋炒熟盛出');
-    assert.equal(page.data.steps[3].index, 4);
+    assert.equal(page.data.steps.length, 9);
+    assert.equal(page.data.steps[0].text, '姜切片切丝、香葱的葱白切段，葱绿切丝，切丝后放入冷水浸泡备用。');
+    assert.equal(page.data.steps[8].index, 9);
     page.startCooking();
     assert.equal(page.data.cookingActive, true);
     page.exitCooking();
 
-    const egg = page.data.missingItems[0];
-    const salt = page.data.confirmItems[0];
-    const sugar = page.data.confirmItems[1];
+    const ginger = page.data.missingItems[0];
+    const oil = page.data.confirmItems[0];
+    const soySauce = page.data.confirmItems[1];
 
-    page.markMissingHave({ currentTarget: { dataset: { index: egg.index } } });
+    page.markMissingHave({ currentTarget: { dataset: { index: ginger.index } } });
     assert.equal(page.data.missingItems.length, 0);
-    assert.equal(page.data.haveItems.some(item => item.manual && item.name === '鸡蛋'), true);
+    assert.equal(page.data.haveItems.some(item => item.manual && item.name === '姜'), true);
     assert.equal(page.data.addCount, 0);
 
-    page.setConfirm({ currentTarget: { dataset: { index: salt.index, choice: 'have' } } });
-    page.setConfirm({ currentTarget: { dataset: { index: sugar.index, choice: 'have' } } });
+    page.data.confirmItems.forEach(item => {
+        page.setConfirm({ currentTarget: { dataset: { index: item.index, choice: 'have' } } });
+    });
     assert.equal(page.data.canStart, true);
     assert.equal(page.data.primaryType, 'start');
     assert.equal(page.data.primaryLabel, '开始做');
 
-    page.clearManualHave({ currentTarget: { dataset: { index: egg.index } } });
-    page.setConfirm({ currentTarget: { dataset: { index: salt.index, choice: 'buy' } } });
-    page.setConfirm({ currentTarget: { dataset: { index: sugar.index, choice: 'buy' } } });
+    page.clearManualHave({ currentTarget: { dataset: { index: ginger.index } } });
+    page.setConfirm({ currentTarget: { dataset: { index: oil.index, choice: 'buy' } } });
+    page.setConfirm({ currentTarget: { dataset: { index: soySauce.index, choice: 'buy' } } });
     assert.equal(page.data.addCount, 3);
 
-    page.setConfirm({ currentTarget: { dataset: { index: sugar.index, choice: 'buy' } } });
+    page.setConfirm({ currentTarget: { dataset: { index: soySauce.index, choice: 'buy' } } });
     assert.equal(page.data.addCount, 2);
     page.addToShopping();
     assert.match(page.data.banner.text, /新增 2 项/);
     assert.equal(shoppingList.getItems().length, 2);
-    assert.equal(shoppingList.getItems().find(item => item.name === '鸡蛋').recipes[0], '番茄炒蛋');
+    assert.equal(shoppingList.getItems().find(item => item.name === '姜').recipes[0], '清蒸鲈鱼');
 
     page.addToShopping();
     assert.match(page.data.banner.text, /新增 0 项，合并 2 项/);
@@ -287,13 +331,14 @@ test('详情页对未提供用量的菜谱只提示一次，不逐项重复用�
     page.confirmChoices = {};
     page.manualHave = {};
     page.progressMap = {};
-    page.onLoad({ id: 'local_001' });
+    page.onLoad({ id: 'staple/蛋炒饭' });
 
     assert.equal(page.data.loading, false);
-    assert.equal(page.data.missingItems.length, 3);
+    assert.equal(page.data.missingItems.length, 0);
+    assert.equal(page.data.confirmItems.length, 10);
     assert.equal(page.data.amountNote, '菜谱未标注具体用量，请按实际需要准备。');
     const allItems = page.data.haveItems.concat(page.data.missingItems, page.data.confirmItems);
-    assert.equal(allItems.length, 3);
+    assert.equal(allItems.length, 10);
     assert.ok(allItems.every(item => item.amountText === '' && item.amountUnknown === true));
     assert.equal(recipeContent.formatAmount(recipeContent.ingredientItemsFor(page.recipe)[0]), '用量待确认');
 });
@@ -304,19 +349,15 @@ test('详情页做饭模式支持进度续看、完成与无步骤禁用开始',
     store.cooked = [];
     shoppingList.items = [];
     cooked.items = [];
-    inventory.items = [
-        stockItem('鸡胸肉', 1, 2),
-        stockItem('蒜', 2, 5),
-        stockItem('盐', 1, 30),
-        stockItem('油', 1, 30)
-    ];
+    const noodle = localRecipes.find(recipe => recipe.name === '葱油拌面');
+    inventory.items = noodle.ingredients.map(item => stockItem(item.name, 1, 5));
 
     const page = createPage(detailConfig);
     page.missingSelected = {};
     page.confirmChoices = {};
     page.manualHave = {};
     page.progressMap = {};
-    page.onLoad({ id: 'local_427' });
+    page.onLoad({ id: noodle.id });
     assert.equal(page.data.canStart, true);
     assert.equal(page.data.hasSteps, true);
     assert.equal(page.data.isCooked, undefined);
@@ -339,21 +380,293 @@ test('详情页做饭模式支持进度续看、完成与无步骤禁用开始',
     assert.equal(store.cooked.length, 0);
     page.exitCooking();
 
+    const instantRecipe = localRecipes.find(recipe => recipe.contentType === 'instant');
     const instant = createPage(detailConfig);
     instant.missingSelected = {};
     instant.confirmChoices = {};
     instant.manualHave = {};
     instant.progressMap = {};
-    instant.onLoad({ id: 'local_059' });
+    instant.onLoad({ id: instantRecipe.id });
     assert.equal(instant.data.isInstant, true);
-    assert.equal(instant.data.hasSteps, false);
-    assert.equal(instant.data.primaryType, '');
-    assert.equal(instant.data.primaryLabel, '');
+    assert.equal(instant.data.hasSteps, true);
+    assert.equal(instant.data.stepsCount, instantRecipe.steps.length);
+
+    const original = localRecipes.slice();
+    try {
+        localRecipes.push({
+            ...instantRecipe,
+            id: 'test/no-steps',
+            name: '无步骤速食',
+            title: '无步骤速食',
+            steps: []
+        });
+        const noSteps = createPage(detailConfig);
+        noSteps.missingSelected = {};
+        noSteps.confirmChoices = {};
+        noSteps.manualHave = {};
+        noSteps.progressMap = {};
+        noSteps.onLoad({ id: 'test/no-steps' });
+        assert.equal(noSteps.data.isInstant, true);
+        assert.equal(noSteps.data.hasSteps, false);
+        assert.equal(noSteps.data.primaryType, '');
+        assert.equal(noSteps.data.primaryLabel, '');
+    } finally {
+        localRecipes.length = 0;
+        localRecipes.push(...original);
+    }
+});
+
+test('详情页把牛奶燕麦拆为两种做法版本，煎蛋保持可选搭配且不计入分步做', () => {
+    store.cookingProgress = undefined;
+    const page = createPage(detailConfig);
+    page.missingSelected = {};
+    page.confirmChoices = {};
+    page.manualHave = {};
+    page.progressMap = {};
+    page.onLoad({ id: 'breakfast/牛奶燕麦' });
+
+    assert.equal(page.data.hasSteps, true);
+    assert.deepEqual(page.data.stepVersions.map(item => [item.title, item.stepCount]), [
+        ['燕麦烹饪常规方法', 4],
+        ['燕麦烹饪快速方法', 4]
+    ]);
+    assert.equal(page.data.currentVersionId, 'oat-regular');
+    assert.equal(page.data.stepsCount, 4);
+    assert.equal(page.data.steps.length, 4);
+    assert.ok(page.data.steps.every(step => !step.text.includes('煎蛋')));
+    assert.ok(page.data.steps.every(step => !step.text.includes('【')));
+    assert.equal(page.data.steps[3].index, 4);
+    assert.equal(page.data.optionalStepGroups.length, 1);
+    assert.equal(page.data.optionalStepGroups[0].title, '煎蛋烹饪方法');
+    assert.equal(page.data.optionalStepGroups[0].steps.length, 2);
+    assert.equal(page.data.optionalStepGroups[0].steps[0].index, 1);
+    assert.match(page.data.optionalStepGroups[0].steps[0].text, /^热锅/);
+    assert.ok(page.data.optionalStepGroups[0].steps.every(step => !step.text.includes('【')));
+
+    page.onSelectVersion({ currentTarget: { dataset: { versionId: 'oat-quick' } } });
+    assert.equal(page.data.currentVersionId, 'oat-quick');
+    assert.equal(page.data.stepsCount, 4);
+    assert.match(page.data.steps[0].text, /快煮燕麦/);
+    assert.ok(page.data.steps.every(step => !step.text.includes('煎蛋')));
+
+    page.startCooking();
+    assert.equal(page.data.cookingActive, true);
+    assert.equal(page.data.cookingVersionTitle, '燕麦烹饪快速方法');
+    assert.equal(page.data.cookingTotal, 4);
+    assert.equal(page.data.cookingDots.length, 4);
+    for (let i = 0; i < 4; i += 1) {
+        assert.ok(!page.data.cookingStep.includes('煎蛋'));
+        if (i < 3) page.nextCookingStep();
+    }
+    assert.equal(page.data.cookingStepNumber, 4);
+    page.nextCookingStep();
+    assert.equal(page.data.cookingFinished, true);
+    page.exitCooking();
+});
+
+test('多版本菜谱按显式清单拆分版本与阶段，其余菜谱保持平铺', () => {
+    const expected = {
+        'breakfast/太阳蛋': [['可控火候微波炉', 4], ['不可控火候微波炉', 5]],
+        'breakfast/牛奶燕麦': [['燕麦烹饪常规方法', 4], ['燕麦烹饪快速方法', 4]],
+        'meat_dish/宫保鸡丁/宫保鸡丁': [['简易版本', 9], ['稍加复杂但是更加令人垂涎欲滴的版本', 12]],
+        'meat_dish/回锅肉/回锅肉': [['常规版本', 16], ['简易版本', 7]],
+        'meat_dish/青椒酿/青椒酿': [['猪肉版本', 16], ['虾滑版本', 6]],
+        'semi-finished/半成品意面': [['方法一 - 平底锅', 5], ['方法二 - 微波炉', 5]]
+    };
+    Object.keys(expected).forEach(id => {
+        const recipe = localRecipes.find(item => item.id === id);
+        assert.ok(recipe, id);
+        const versions = recipeContent.stepVersionsFor(recipe);
+        assert.deepEqual(versions.map(version => [version.title, version.steps.length]), expected[id]);
+        versions.forEach(version => {
+            assert.ok(version.id);
+            assert.ok(version.hint);
+            assert.ok(version.steps.every(step => !step.text.includes('【')));
+            const stageTotal = version.stages.reduce((sum, stage) => sum + stage.steps.length, 0);
+            assert.equal(stageTotal, version.steps.length);
+        });
+    });
+
+    const huiguo = recipeContent.stepVersionsFor(localRecipes.find(item => item.id === 'meat_dish/回锅肉/回锅肉'));
+    assert.deepEqual(huiguo[0].stages.map(stage => stage.title), ['五花肉一段处理', '配菜处理', '五花肉二段处理', '开始炒肉']);
+    assert.ok(huiguo[0].steps.every(step => !step.text.includes('【五花肉一段处理】')));
+    const qingjiao = recipeContent.stepVersionsFor(localRecipes.find(item => item.id === 'meat_dish/青椒酿/青椒酿'));
+    assert.deepEqual(qingjiao[0].stages.map(stage => stage.title), ['准备馅料', '处理青椒', '酿入肉馅', '调酱汁', '煎制焖煮']);
+    const oats = localRecipes.find(item => item.id === 'breakfast/牛奶燕麦');
+    const oatsVersions = recipeContent.stepVersionsFor(oats);
+    assert.ok(oatsVersions.every(version => version.steps.every(step => !step.text.includes('煎蛋'))));
+
+    const withVersions = localRecipes.filter(recipe => recipeContent.stepVersionsFor(recipe).length > 1);
+    assert.deepEqual(withVersions.map(recipe => recipe.id).sort(), Object.keys(expected).sort());
+    assert.equal(recipeContent.stepVersionsFor(localRecipes.find(item => item.id === 'dessert/戚风蛋糕/戚风蛋糕')).length, 0);
+    assert.equal(recipeContent.stepVersionsFor(localRecipes.find(item => item.id === 'drink/酒酿醪糟/酒酿醪糟')).length, 0);
+
+    const broken = { ...oats, steps: oats.steps.concat([{ text: '【未登记分组】额外步骤', index: 11 }]) };
+    assert.deepEqual(recipeContent.stepVersionsFor(broken), []);
+    assert.equal(recipeContent.stepsFor(broken).length, 9);
+});
+
+test('详情页多版本切换、阶段标题与按版本独立保存进度', () => {
+    store.cookingProgress = undefined;
+    inventory.items = [
+        stockItem('鸡蛋', 3, 5),
+        stockItem('盐', 1, 5),
+        stockItem('油', 1, 5)
+    ];
+    const page = createPage(detailConfig);
+    page.missingSelected = {};
+    page.confirmChoices = {};
+    page.manualHave = {};
+    page.progressMap = {};
+    page.onLoad({ id: 'breakfast/太阳蛋' });
+
+    assert.deepEqual(page.data.stepVersions.map(item => [item.id, item.stepCount, item.savedStep]), [
+        ['controllable', 4, 0],
+        ['uncontrollable', 5, 0]
+    ]);
+    assert.equal(page.data.currentVersionId, 'controllable');
+    assert.equal(page.data.primaryLabel, '开始做');
+    assert.match(page.data.footerNote, /可控火候微波炉/);
+
+    page.startCooking();
+    assert.equal(page.data.cookingVersionTitle, '可控火候微波炉');
+    assert.equal(page.data.cookingTotal, 4);
+    page.nextCookingStep();
+    page.exitCooking();
+    assert.equal(store.cookingProgress['breakfast/太阳蛋#controllable'], 1);
+    assert.equal(page.data.savedStep, 1);
+    assert.equal(page.data.primaryLabel, '继续第 2 步');
+    assert.equal(page.data.stepVersions[0].savedStep, 1);
+    assert.equal(page.data.stepVersions[1].savedStep, 0);
+
+    page.onSelectVersion({ currentTarget: { dataset: { versionId: 'uncontrollable' } } });
+    assert.equal(page.data.currentVersionId, 'uncontrollable');
+    assert.equal(page.data.stepsCount, 5);
+    assert.equal(page.data.savedStep, 0);
+    assert.equal(page.data.primaryLabel, '开始做');
+    assert.match(page.data.footerNote, /不可控火候微波炉/);
+    assert.equal(page.data.stepVersions[0].savedStep, 1);
+
+    page.startCooking();
+    assert.equal(page.data.cookingVersionTitle, '不可控火候微波炉');
+    assert.equal(page.data.cookingTotal, 5);
+    page.nextCookingStep();
+    page.nextCookingStep();
+    page.exitCooking();
+    assert.equal(store.cookingProgress['breakfast/太阳蛋#uncontrollable'], 2);
+    assert.equal(store.cookingProgress['breakfast/太阳蛋#controllable'], 1);
+    assert.equal(page.data.stepVersions[1].savedStep, 2);
+    assert.equal(page.data.stepVersions[0].savedStep, 1);
+    assert.equal(page.data.primaryLabel, '继续第 3 步');
+
+    page.onSelectVersion({ currentTarget: { dataset: { versionId: 'controllable' } } });
+    assert.equal(page.data.primaryLabel, '继续第 2 步');
+    page.startCooking();
+    assert.equal(page.data.cookingIndex, 1);
+    assert.equal(page.data.cookingStepNumber, 2);
+    while (!page.data.cookingFinished) page.nextCookingStep();
+    assert.equal(page.data.cookingFinished, true);
+    assert.equal(page.data.cookingVersionTitle, '可控火候微波炉');
+    page.exitCooking();
+    assert.equal(store.cookingProgress['breakfast/太阳蛋#controllable'], undefined);
+    assert.equal(store.cookingProgress['breakfast/太阳蛋#uncontrollable'], 2);
+    assert.equal(page.data.stepVersions[0].savedStep, 0);
+    assert.equal(page.data.stepVersions[1].savedStep, 2);
+
+    store.cookingProgress = { 'breakfast/太阳蛋': 2 };
+    inventory.items = [
+        stockItem('鸡蛋', 3, 5),
+        stockItem('盐', 1, 5),
+        stockItem('油', 1, 5)
+    ];
+    const legacy = createPage(detailConfig);
+    legacy.missingSelected = {};
+    legacy.confirmChoices = {};
+    legacy.manualHave = {};
+    legacy.progressMap = {};
+    legacy.onLoad({ id: 'breakfast/太阳蛋' });
+    assert.equal(legacy.data.savedStep, 0);
+    assert.equal(legacy.data.primaryLabel, '开始做');
+});
+
+test('详情页多阶段版本显示阶段标题，切换版本同步步骤与分步做标题', () => {
+    const page = createPage(detailConfig);
+    page.missingSelected = {};
+    page.confirmChoices = {};
+    page.manualHave = {};
+    page.progressMap = {};
+    page.onLoad({ id: 'meat_dish/回锅肉/回锅肉' });
+
+    assert.deepEqual(page.data.stepVersions.map(item => [item.title, item.stepCount]), [
+        ['常规版本', 16],
+        ['简易版本', 7]
+    ]);
+    assert.equal(page.data.currentVersionId, 'classic');
+    assert.equal(page.data.steps.length, 16);
+    assert.deepEqual(page.data.steps.filter(step => step.stageTitle).map(step => step.stageTitle), [
+        '五花肉一段处理',
+        '配菜处理',
+        '五花肉二段处理',
+        '开始炒肉'
+    ]);
+    assert.ok(page.data.steps.every(step => !step.text.includes('【')));
+
+    page.onSelectVersion({ currentTarget: { dataset: { versionId: 'easy' } } });
+    assert.equal(page.data.stepsCount, 7);
+    assert.equal(page.data.steps.filter(step => step.stageTitle).length, 0);
+    page.startCooking();
+    assert.equal(page.data.cookingVersionTitle, '简易版本');
+    assert.equal(page.data.cookingTotal, 7);
+    assert.ok(!page.data.cookingStep.includes('【'));
+    assert.equal(page.data.cookingStageTitle, '');
+    page.exitCooking();
+
+    page.onSelectVersion({ currentTarget: { dataset: { versionId: 'classic' } } });
+    page.startCooking();
+    assert.equal(page.data.cookingVersionTitle, '常规版本');
+    assert.equal(page.data.cookingTotal, 16);
+    assert.equal(page.data.cookingStageTitle, '五花肉一段处理');
+    page.exitCooking();
+
+    const longName = createPage(detailConfig);
+    longName.missingSelected = {};
+    longName.confirmChoices = {};
+    longName.manualHave = {};
+    longName.progressMap = {};
+    longName.onLoad({ id: 'meat_dish/宫保鸡丁/宫保鸡丁' });
+    assert.equal(longName.data.stepVersions[1].title, '稍加复杂但是更加令人垂涎欲滴的版本');
+    longName.onSelectVersion({ currentTarget: { dataset: { versionId: 'complex' } } });
+    assert.equal(longName.data.stepsCount, 12);
+    longName.startCooking();
+    assert.equal(longName.data.cookingVersionTitle, '稍加复杂但是更加令人垂涎欲滴的版本');
+    longName.exitCooking();
+
+    const pepper = createPage(detailConfig);
+    pepper.missingSelected = {};
+    pepper.confirmChoices = {};
+    pepper.manualHave = {};
+    pepper.progressMap = {};
+    pepper.onLoad({ id: 'meat_dish/青椒酿/青椒酿' });
+    assert.equal(pepper.data.stepVersions[0].title, '猪肉版本');
+    assert.deepEqual(pepper.data.steps.filter(step => step.stageTitle).map(step => step.stageTitle), [
+        '准备馅料',
+        '处理青椒',
+        '酿入肉馅',
+        '调酱汁',
+        '煎制焖煮'
+    ]);
+    pepper.onSelectVersion({ currentTarget: { dataset: { versionId: 'shrimp' } } });
+    assert.equal(pepper.data.stepsCount, 6);
+    pepper.startCooking();
+    assert.equal(pepper.data.cookingVersionTitle, '虾滑版本');
+    assert.equal(pepper.data.cookingTotal, 6);
+    pepper.exitCooking();
 });
 
 test('收藏页支持搜索、筛选、取消与撤销，并保留无法匹配的旧记录', () => {
+    const target = localRecipes.find(recipe => recipe.name === '清蒸鲈鱼');
     store.favorites = [
-        { id: 'local_184', name: '番茄炒蛋', title: '番茄炒蛋', time: 15 },
+        { id: target.id, name: target.name, title: target.name, time: target.time },
         { name: '不存在的旧菜', title: '不存在的旧菜' }
     ];
     inventory.items = [stockItem('番茄', 2, 1), stockItem('葱', 1, 2), stockItem('油', 1, 5)];
@@ -362,16 +675,16 @@ test('收藏页支持搜索、筛选、取消与撤销，并保留无法匹配�
     page.onShow();
     assert.equal(page.data.totalCount, 2);
     assert.equal(page.data.favorites.length, 2);
-    assert.equal(page.data.favorites[0].id, 'local_184');
+    assert.equal(page.data.favorites[0].id, target.id);
     assert.match(page.data.favorites[0].statusText, /缺|需确认|齐备/);
     assert.equal(page.data.favorites[1].invalid, true);
 
     page.onFilterTap({ currentTarget: { dataset: { filter: 'complete' } } });
     assert.equal(page.data.favorites.length, 0);
     page.onFilterTap({ currentTarget: { dataset: { filter: 'all' } } });
-    page.onSearchInput({ detail: { value: '番茄' } });
+    page.onSearchInput({ detail: { value: '鲈鱼' } });
     assert.equal(page.data.favorites.length, 1);
-    assert.equal(page.data.favorites[0].name, '番茄炒蛋');
+    assert.equal(page.data.favorites[0].name, '清蒸鲈鱼');
 
     const validKey = page.data.favorites[0].key;
     page.onRemoveFavorite({ currentTarget: { dataset: { key: validKey } } });
@@ -379,4 +692,26 @@ test('收藏页支持搜索、筛选、取消与撤销，并保留无法匹配�
     assert.equal(page.data.banner.undo, true);
     page.onUndoRemove();
     assert.equal(page.data.totalCount, 2);
+});
+
+test('二级页面统一使用原生导航返回键，导航栏不显示页面标题', () => {
+    const recipeJson = JSON.parse(fs.readFileSync(path.join(__dirname, '../pages/recipe-detail/index.json'), 'utf8'));
+    assert.equal(recipeJson.navigationStyle, undefined);
+    assert.equal(recipeJson.navigationBarTitleText, '');
+    const wxml = fs.readFileSync(path.join(__dirname, '../pages/recipe-detail/index.wxml'), 'utf8');
+    assert.ok(!wxml.includes('detail-nav'));
+    assert.ok(!wxml.includes('‹ 退出并保留进度'));
+    assert.ok(!wxml.includes('‹ 返回详情'));
+    assert.ok(!wxml.includes('bindtap="goBack"'));
+    assert.ok(!wxml.includes('cook-top'));
+    assert.ok(!wxml.includes('cook-title'));
+    assert.ok(!wxml.includes('cook-back'));
+
+    const appJson = JSON.parse(fs.readFileSync(path.join(__dirname, '../app.json'), 'utf8'));
+    assert.ok(appJson.pages.includes('pages/find-recipes/index'));
+    ['favorites/favorites', 'cooked/cooked', 'shopping/shopping', 'settings/index', 'add-item/index', 'ocr-review/index', 'purchase-review/index', 'find-recipes/index'].forEach(relative => {
+        const config = JSON.parse(fs.readFileSync(path.join(__dirname, '../pages', relative + '.json'), 'utf8'));
+        assert.equal(config.navigationStyle, undefined, relative);
+        assert.equal(config.navigationBarTitleText, '', relative);
+    });
 });

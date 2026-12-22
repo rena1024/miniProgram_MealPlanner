@@ -8,6 +8,7 @@
     "pages/cooked/cooked",
     "pages/shopping/shopping",
     "pages/purchase-review/index",
+    "pages/find-recipes/index",
     "pages/add-item/index",
     "pages/ocr-review/index",
     "pages/nearby/index",

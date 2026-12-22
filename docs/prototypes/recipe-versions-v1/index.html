@@ -1,0 +1,1441 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>iChi 饭搭子 · 菜谱多版本选择原型</title>
+<style>
+* { box-sizing: border-box; }
+:root {
+  --bg: #fffcf6;
+  --card: #ffffff;
+  --ink: #30231e;
+  --muted: #786e64;
+  --soft: #8a7d71;
+  --line: #eee5d8;
+  --line-soft: #f4ece1;
+  --primary: #eb4d27;
+  --primary-ink: #b5391c;
+  --select-bg: #fff0e8;
+  --select-line: #ffb197;
+  --green-bg: #f1f4e6;
+  --green-ink: #395334;
+  --confirm-green: #327450;
+}
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: #eeeae3;
+  color: var(--ink);
+  font: 14px/1.5 -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  padding: 16px;
+}
+button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; padding: 0; }
+button:disabled { cursor: not-allowed; opacity: .48; }
+button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+/* 左侧演示控制栏 */
+.demo-panel {
+  width: 274px;
+  flex-shrink: 0;
+  align-self: stretch;
+  max-height: min(92vh, 880px);
+  overflow: auto;
+  background: #fffdf9;
+  border: 1px solid #e7dfd3;
+  border-radius: 20px;
+  padding: 16px;
+  box-shadow: 0 10px 30px #57382112;
+}
+.demo-panel h2 { margin: 0 0 4px; font-size: 16px; letter-spacing: -.2px; }
+.demo-panel p { margin: 0 0 12px; color: var(--muted); font-size: 12px; line-height: 1.55; }
+.panel-label {
+  margin: 12px 0 6px;
+  font-size: 11px;
+  font-weight: 750;
+  color: #9a8d81;
+  letter-spacing: .4px;
+}
+.scenario-buttons button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 8px 10px;
+  margin-bottom: 6px;
+  border-radius: 11px;
+  background: #f7f2ea;
+  color: #3d2e25;
+  font-size: 12px;
+  line-height: 1.35;
+  transition: background .15s, transform .15s;
+}
+.scenario-buttons button:hover { background: var(--select-bg); color: var(--primary-ink); }
+.scenario-buttons button:active { transform: scale(.99); }
+.scenario-buttons button.active { background: var(--select-bg); color: var(--primary-ink); font-weight: 700; box-shadow: inset 0 0 0 1px var(--select-line); }
+.fail-toggle {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 12px 0 2px;
+  padding-top: 11px;
+  border-top: 1px dashed #e7dfd3;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+.fail-toggle input { margin-top: 2px; accent-color: var(--primary); flex-shrink: 0; }
+.fail-toggle strong { color: #3d2e25; font-weight: 700; }
+.state-log {
+  background: #f7f2ea;
+  border: 1px solid #eee4d7;
+  border-radius: 12px;
+  padding: 10px 11px;
+  font-size: 11.5px;
+  color: #5f5147;
+  line-height: 1.5;
+}
+.state-row { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.state-row span { color: #8a7d71; flex-shrink: 0; }
+.state-row strong { font-weight: 650; text-align: right; min-width: 0; overflow-wrap: anywhere; }
+.state-last {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed #e7dfd3;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.tip { margin-top: 12px !important; font-size: 11px !important; color: #9a8d81 !important; line-height: 1.5 !important; }
+
+/* 手机视口 */
+.phone {
+  position: relative;
+  width: min(390px, calc(100vw - 24px));
+  height: min(844px, 92dvh);
+  min-height: 600px;
+  flex-shrink: 0;
+  background: var(--bg);
+  border: 1px solid #eee3d5;
+  border-radius: 34px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 22px 70px #57382130;
+}
+.page-shell, .cook-shell {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+}
+
+/* 顶部导航（原生返回箭头 + 胶囊，无居中标题） */
+.wechat-nav {
+  position: relative;
+  height: 50px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  background: var(--bg);
+  border-bottom: 1px solid #f3ebe0;
+}
+.nav-back {
+  width: 36px;
+  height: 34px;
+  border-radius: 17px;
+  background: #f4eee5;
+  color: #5f5147;
+  font-size: 18px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  flex-shrink: 0;
+}
+.nav-capsule {
+  margin-left: auto;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid #e7dfd3;
+  border-radius: 14px;
+  background: #ffffffcc;
+  color: #5f5147;
+  font-size: 11px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+}
+
+/* 详情页 */
+.page-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px 18px 124px;
+  scrollbar-width: none;
+}
+.page-scroll::-webkit-scrollbar { display: none; }
+.detail-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.title-block { flex: 1; min-width: 0; }
+.title-line { display: flex; align-items: baseline; flex-wrap: wrap; gap: 5px 6px; }
+.food-title { font-size: 23px; line-height: 1.3; font-weight: 800; letter-spacing: -.5px; overflow-wrap: anywhere; }
+.tags { display: inline-flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
+.ui-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.45;
+  background: var(--select-bg);
+  color: var(--primary-ink);
+  border: 1px solid #ffd9c9;
+}
+.ui-tag.green { background: var(--green-bg); color: var(--green-ink); border-color: #d5dfc3; }
+.hero-card {
+  margin-top: 12px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  padding: 14px;
+}
+.hero-row { display: flex; gap: 12px; align-items: flex-start; }
+.hero-art {
+  width: 52px;
+  height: 52px;
+  border-radius: 18px;
+  background: #fff7ec;
+  border: 1px solid #f1e5d6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+  flex-shrink: 0;
+}
+.hero-meta { flex: 1; min-width: 0; }
+.meta-line { font-size: 12.5px; color: var(--muted); }
+.hero-note { margin-top: 6px; font-size: 12px; line-height: 1.6; color: #6d5c4d; overflow-wrap: anywhere; }
+
+.section { margin-top: 20px; }
+.section-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.section-title { font-size: 17px; font-weight: 800; letter-spacing: -.2px; }
+.section-meta { font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+.inline-link { color: var(--primary-ink); font-size: 12px; font-weight: 700; white-space: nowrap; }
+
+.ing-list {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  padding: 4px 14px;
+}
+.ing-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line-soft);
+  font-size: 13px;
+}
+.ing-row:last-child { border-bottom: 0; }
+.ing-name { font-weight: 650; color: #4a3a31; }
+.ing-amount { margin-left: auto; font-size: 12px; color: var(--muted); white-space: nowrap; }
+
+/* 版本选择 */
+.version-picker { margin-bottom: 10px; }
+.version-picker-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+.version-picker-title { font-size: 12px; font-weight: 700; color: #5f5147; }
+.version-picker-meta { font-size: 11px; color: var(--soft); }
+.version-list { display: flex; flex-direction: column; gap: 8px; }
+.version-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  padding: 11px 12px;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  transition: background .15s, border-color .15s;
+}
+.version-card:hover { border-color: #e5d5c4; }
+.version-card.selected { background: var(--select-bg); border-color: var(--select-line); }
+.version-radio {
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  border: 1.5px solid #d8c9ba;
+  background: #ffffff;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+.version-card.selected .version-radio { background: var(--primary); border-color: var(--primary); }
+.version-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.version-name { font-size: 14.5px; font-weight: 750; line-height: 1.4; color: #42332a; overflow-wrap: anywhere; }
+.version-card.selected .version-name { color: var(--primary-ink); }
+.version-meta { font-size: 11.5px; color: var(--muted); line-height: 1.45; overflow-wrap: anywhere; }
+.version-badges { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 3px; }
+.version-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 650;
+  line-height: 1.5;
+  background: var(--select-bg);
+  color: var(--primary-ink);
+  border: 1px solid #ffd0bd;
+}
+.version-badge.saved { background: var(--green-bg); color: var(--green-ink); border-color: #d5dfc3; }
+
+/* 步骤列表 */
+.steps-card {
+  padding: 6px 14px;
+  border-radius: 24px;
+  border: 1px solid #eee7dd;
+  background-color: var(--card);
+}
+.stage-heading {
+  padding: 12px 0 2px;
+  font-size: 12px;
+  font-weight: 750;
+  color: #8a7d71;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.stage-heading:first-child { padding-top: 8px; }
+.step-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line-soft);
+}
+.step-item:last-child { border-bottom: 0; }
+.step-num {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background-color: #fff0e8;
+  color: var(--primary-ink);
+  font-size: 11.5px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+.step-text { flex: 1; min-width: 0; font-size: 13.5px; line-height: 1.65; color: #5f5147; overflow-wrap: anywhere; }
+
+/* 可选搭配 */
+.optional-groups { margin-top: 12px; display: flex; flex-direction: column; gap: 10px; }
+.optional-group {
+  padding: 12px 14px 4px;
+  border-radius: 24px;
+  border: 1px dashed #e3d6c6;
+  background-color: #fffaf1;
+}
+.optional-group-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.optional-group-title { font-size: 14px; font-weight: 750; color: #5f5147; overflow-wrap: anywhere; }
+.optional-group-note { display: block; margin: 5px 0 4px; font-size: 11px; line-height: 1.5; color: #8a7d71; }
+.optional-step-list .step-item { border-bottom-color: #f1e8da; }
+.optional-step-list .step-num { background-color: #f0e8dc; color: #6d5c4d; }
+
+.no-version-note {
+  margin-bottom: 10px;
+  padding: 9px 12px;
+  border-radius: 16px;
+  background: #f6f1e8;
+  color: #6d5c4d;
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+
+/* 底部操作栏 */
+.detail-footer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  padding: 12px 18px calc(12px + env(safe-area-inset-bottom));
+  background-color: #fffdf9;
+  border-top: 1px solid #f0e8dc;
+}
+.primary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 16px;
+  background: var(--primary);
+  color: #ffffff;
+  font-weight: 750;
+  box-shadow: 0 5px 12px #eb4d2726;
+}
+.block-btn { display: flex; width: 100%; height: 46px; font-size: 16px; }
+.ghost-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 46px;
+  padding: 0 18px;
+  border-radius: 16px;
+  background: #ffffff;
+  border: 1px solid #e8ddcf;
+  color: #5f5147;
+  font-weight: 700;
+  font-size: 15px;
+}
+.footer-note { margin-top: 6px; text-align: center; font-size: 11px; color: var(--soft); line-height: 1.35; overflow-wrap: anywhere; }
+
+/* 分步做 */
+.cook-body { flex: 1; min-height: 0; overflow-y: auto; padding: 18px 20px 24px; }
+.cook-version-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.cook-version-tag {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--select-bg);
+  border: 1px solid #ffd0bd;
+  color: var(--primary-ink);
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.cook-progress-head { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; color: var(--muted); }
+.progress-line {
+  height: 6px;
+  border-radius: 999px;
+  background: #f0e8dc;
+  overflow: hidden;
+  margin: 8px 0 22px;
+}
+.progress-fill { height: 100%; border-radius: inherit; background: var(--primary); transition: width .2s; }
+.cook-stage { padding-top: 0; margin-bottom: 8px; color: var(--primary-ink); }
+.step-kicker { margin-bottom: 8px; font-size: 11px; font-weight: 750; letter-spacing: 1px; color: var(--primary-ink); }
+.cook-step-text { min-height: 120px; font-size: 19px; line-height: 1.7; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+.step-dots { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 18px; }
+.step-dot { width: 7px; height: 7px; border-radius: 50%; background: #e7ddd0; }
+.step-dot.done { background: var(--confirm-green); }
+.step-dot.current { width: 18px; border-radius: 999px; background: var(--primary); }
+.cook-nav {
+  flex-shrink: 0;
+  display: flex;
+  gap: 10px;
+  padding: 12px 18px calc(12px + env(safe-area-inset-bottom));
+  background: #fffdf9;
+  border-top: 1px solid #f0e8dc;
+}
+.cook-nav .ghost-btn { flex: 1; }
+.cook-nav .primary-btn { flex: 1.4; height: 46px; font-size: 15px; }
+
+/* 完成卡片 */
+.complete-wrap { flex: 1; overflow-y: auto; padding: 16px 18px 24px; }
+.complete-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  padding: 20px 16px 16px;
+  text-align: center;
+}
+.complete-art {
+  width: 76px;
+  height: 76px;
+  border-radius: 24px;
+  background: #fff7ec;
+  border: 1px solid #f1e5d6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 38px;
+  margin: 0 auto 10px;
+}
+.complete-title { font-size: 20px; font-weight: 800; letter-spacing: -.3px; }
+.complete-kicker { margin-top: 3px; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.complete-desc { margin: 12px 0 14px; font-size: 12px; line-height: 1.65; color: #6d5c4d; text-align: left; }
+.complete-actions { display: flex; gap: 10px; margin-top: 14px; }
+.complete-actions .ghost-btn, .complete-actions .primary-btn { flex: 1; height: 44px; font-size: 14px; }
+
+/* 底部轻提示 */
+.phone-toast {
+  position: absolute;
+  left: 50%;
+  bottom: 92px;
+  transform: translateX(-50%);
+  z-index: 30;
+  max-width: calc(100% - 36px);
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: #30231eee;
+  color: #ffffff;
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: center;
+  box-shadow: 0 6px 18px #30231e33;
+  animation: toastIn .18s ease;
+}
+@keyframes toastIn {
+  from { opacity: 0; transform: translate(-50%, 6px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+@media (max-width: 900px) {
+  body { flex-direction: column; justify-content: flex-start; align-items: center; gap: 14px; padding: 12px; }
+  .demo-panel { width: min(100%, 390px); max-height: none; align-self: auto; }
+  .phone { width: min(390px, 100%); height: min(844px, 86dvh); min-height: 620px; }
+}
+@media (max-width: 360px) {
+  body { padding: 8px; }
+  .phone { width: calc(100vw - 16px); height: min(820px, 88dvh); border-radius: 26px; }
+  .page-scroll { padding-left: 14px; padding-right: 14px; }
+  .detail-footer { padding-left: 14px; padding-right: 14px; }
+  .cook-body { padding-left: 16px; padding-right: 16px; }
+  .cook-nav { padding-left: 14px; padding-right: 14px; }
+  .food-title { font-size: 21px; }
+  .complete-wrap { padding-left: 14px; padding-right: 14px; }
+}
+</style>
+</head>
+<body>
+<aside class="demo-panel">
+  <h2>菜谱多版本选择</h2>
+  <p>同一道菜的多种完整做法分开展示：先在详情页选择版本，再查看该版本步骤或进入分步做；各版本进度分开保留。</p>
+  <div class="panel-label">菜谱</div>
+  <div class="scenario-buttons" id="recipeButtons"></div>
+  <div class="panel-label">预设状态</div>
+  <div class="scenario-buttons" id="presetButtons">
+    <button type="button" data-preset="saved-gongbao">宫保鸡丁 · 简易版已做到第 3 步</button>
+    <button type="button" data-preset="saved-huiguo">回锅肉 · 常规版已做到第 5 步</button>
+    <button type="button" data-preset="saved-oats-switch">牛奶燕麦 · 常规版有进度，切到快速版</button>
+    <button type="button" data-preset="clear">清空全部进度并回到详情</button>
+  </div>
+  <label class="fail-toggle">
+    <input type="checkbox" id="failToggle">
+    <span><strong>模拟进度保存失败</strong><br>开启后，下一步或退出时写入进度会失败并提示，原进度保持不变；关闭后可正常保存。</span>
+  </label>
+  <div class="panel-label">当前状态</div>
+  <div id="stateLog" class="state-log" aria-live="polite"></div>
+  <div class="tip">原型使用 6 道多版本菜谱与 1 道无版本对照菜谱的演示步骤（部分为节选），刷新页面即重置；不接入真实小程序本地存储。</div>
+</aside>
+
+<main class="phone" id="phone" aria-label="原型手机视口"></main>
+
+<script>
+(function () {
+    'use strict';
+
+    const RECIPES = [
+        {
+            id: 'breakfast/牛奶燕麦',
+            name: '牛奶燕麦',
+            art: '🥣',
+            tags: ['早餐', '其他西式'],
+            timeText: '11 分钟',
+            servingsText: '2 人份',
+            note: '一份高蛋白、高纤维的便捷营养早餐，将牛奶的滑润、燕麦的谷香与煎蛋的嫩脆巧妙结合。煎蛋为可选搭配，不计入燕麦主步骤。',
+            ingredients: [
+                { name: '牛奶', amount: '280 ml' },
+                { name: '鸡蛋', amount: '1 个' },
+                { name: '燕麦', amount: '40 g' }
+            ],
+            versions: [
+                {
+                    id: 'oat-regular',
+                    title: '燕麦烹饪常规方法',
+                    hint: '水煮燕麦后拌入牛奶',
+                    stages: [{
+                        title: '',
+                        steps: [
+                            '将牛奶倒入早餐杯（冷的即可）',
+                            '准备好 200ml 水，如果是直饮水直接加入燕麦，否则请烧开后加入燕麦',
+                            '水沸后 2 分钟，燕麦煮好',
+                            '煮好的燕麦捞出倒入牛奶中（尽量不要将煮燕麦的水也倒入牛奶，影响口感）'
+                        ]
+                    }]
+                },
+                {
+                    id: 'oat-quick',
+                    title: '燕麦烹饪快速方法',
+                    hint: '快煮燕麦 + 微波炉',
+                    stages: [{
+                        title: '',
+                        steps: [
+                            '将燕麦替换为快煮燕麦',
+                            '将牛奶倒入装有快煮燕麦的容器中并搅拌',
+                            '将混合物放入微波炉中',
+                            '中等火力微波 4 分钟'
+                        ]
+                    }]
+                }
+            ],
+            optionalGroups: [
+                {
+                    title: '煎蛋烹饪方法',
+                    steps: [
+                        '热锅，锅内放一层底油，油热后煎鸡蛋，每面煎 20s，考虑调底味（3g 椒盐，可选）',
+                        '关火，装盘；烹饪基本 3 分钟 搞定，做完菜品都是常温，极易入口，一般每次 2 分钟吃完。；🥑 水果蔬菜，苏打饼干搭配食用更佳'
+                    ]
+                }
+            ]
+        },
+        {
+            id: 'meat_dish/宫保鸡丁/宫保鸡丁',
+            name: '宫保鸡丁',
+            art: '🍖',
+            tags: ['荤菜', '川菜'],
+            timeText: '90 分钟',
+            servingsText: '2 人份',
+            note: '川味名菜，小酸甜中透着干辣椒与花椒的香气。做法分成简易和进阶两版，可任选一个版本开始做。',
+            ingredients: [
+                { name: '手枪腿', amount: '1 支' },
+                { name: '大葱', amount: '1 根' },
+                { name: '熟花生', amount: '150 g' },
+                { name: '干辣椒', amount: '10 g' },
+                { name: '植物油', amount: '20 g' }
+            ],
+            versions: [
+                {
+                    id: 'simple',
+                    title: '简易版本',
+                    hint: '步骤较少，适合新手',
+                    stages: [{
+                        title: '',
+                        steps: [
+                            '手枪腿用剪刀去骨，鸡肉面用刀背拍打一遍，切条后切至 1.5cm 见方肉丁；泡于清水 10 分钟，捞出控干备用',
+                            '取大葱葱绿与姜片 5g 于碗中，倒入 50g 开水备用；葱白切 1.5cm 圆粒备用；取花生放入微波炉高火 5 分钟焙干备用',
+                            '鸡丁中加入盐 2g，老抽酱油 5g，料酒 15g，淀粉 15g 搅拌均匀；分次加入葱姜水搅拌至粘手，密封冷藏腌制 1 小时',
+                            '干辣椒切段；起锅烧热转小火，分别焙干干辣椒与花椒，捞起备用',
+                            '转大火倒入 20g 植物油，下入鸡丁煎 30s 后翻炒均匀，再下葱粒与葱姜水，盖盖中小火焖 2 分钟',
+                            '下入熟花生、干辣椒和花椒，加入鸡精、香醋、白糖翻炒均匀，淋入水淀粉收汁',
+                            '关火，淋入芝麻油 10g，即可出锅'
+                        ]
+                    }]
+                },
+                {
+                    id: 'complex',
+                    title: '稍加复杂但是更加令人垂涎欲滴的版本',
+                    hint: '加入莴笋、二荆条与生花生',
+                    stages: [{
+                        title: '',
+                        steps: [
+                            '莴笋去皮切至 1cm 见方的小块，备用；二荆条切成 1cm 长段',
+                            '手枪腿去骨切丁，泡去血水后控干；鸡丁加盐、老抽、料酒、淀粉与葱姜水腌制 1 小时',
+                            '转中火倒油，放入生花生翻炒至表面微微焦糊，捞起花生但油留在锅内',
+                            '下入鸡丁与豆瓣酱翻炒约 1 分钟，加入莴笋丁继续翻炒 1 分钟',
+                            '下入葱粒、葱姜水与二荆条段，盖盖中小火焖 2 分钟',
+                            '加入花生、花椒、鸡精、香醋、白糖翻炒均匀，加水淀粉收汁',
+                            '关火，淋入芝麻油 10g 与油泼辣子 5g 再翻炒 10s，即可出锅'
+                        ]
+                    }]
+                }
+            ]
+        },
+        {
+            id: 'meat_dish/回锅肉/回锅肉',
+            name: '回锅肉',
+            art: '🥘',
+            tags: ['荤菜', '川菜'],
+            timeText: '40 分钟',
+            servingsText: '2 人份',
+            note: '四川传统名菜，成菜色泽红亮、肥而不腻。常规版本先煮后炒，也可选择不煮肉的简易版本。',
+            ingredients: [
+                { name: '五花肉', amount: '0.5 斤' },
+                { name: '青红椒', amount: '用量待确认' },
+                { name: '蒜苗', amount: '1 把' },
+                { name: '豆瓣酱', amount: '10 ml' },
+                { name: '生抽', amount: '5 ml' }
+            ],
+            versions: [
+                {
+                    id: 'classic',
+                    title: '常规版本',
+                    hint: '先煮后炒，包含 4 个阶段',
+                    stages: [
+                        {
+                            title: '五花肉一段处理',
+                            steps: [
+                                '锅烧热，用手将五花肉紧紧压在锅上炙皮',
+                                '将五花肉放入锅中，加冷水、生姜片、料酒和小葱；水开后撇去浮沫，继续煮 15 分钟'
+                            ]
+                        },
+                        {
+                            title: '配菜处理',
+                            steps: [
+                                '青红椒切圈，蒜苗切段，生姜切小薄片',
+                                '将 5ml 豆瓣酱和 5ml 生抽提前混合'
+                            ]
+                        },
+                        {
+                            title: '五花肉二段处理',
+                            steps: [
+                                '将煮熟的五花肉捞出放入冷水晾凉',
+                                '擦干水分，切成上肥下瘦的 2mm 薄片'
+                            ]
+                        },
+                        {
+                            title: '开始炒肉',
+                            steps: [
+                                '锅烧热，放入一层底油滑锅',
+                                '放入五花肉煸炒至肥肉透明、肉片微卷',
+                                '倒入豆瓣生抽混合物、青红椒圈、姜片与蒜苗，依次翻炒后出锅'
+                            ]
+                        }
+                    ]
+                },
+                {
+                    id: 'easy',
+                    title: '简易版本',
+                    hint: '不煮肉，直接切片煸炒',
+                    stages: [{
+                        title: '',
+                        steps: [
+                            '五花肉冷冻放置 0.5 小时或冷藏 1 小时，切成 2-5 mm 薄片',
+                            '开中火，辣椒放锅中干煸 30-45 秒后取出',
+                            '锅烧热放底油滑锅，放入姜片煸炒 15 秒',
+                            '倒入五花肉间隔翻炒至出现焦黄色，加入干煸辣椒、豆瓣酱与生抽，继续翻炒 60 秒',
+                            '倒入蒜苗翻炒 10 秒后出锅'
+                        ]
+                    }]
+                }
+            ]
+        },
+        {
+            id: 'meat_dish/青椒酿/青椒酿',
+            name: '青椒酿',
+            art: '🫑',
+            tags: ['荤菜', '其他中餐'],
+            timeText: '30 分钟',
+            servingsText: '2 人份',
+            note: '广西经典家常菜，青椒包裹调好味的肉馅或虾滑，煎至虎皮色后焖煮入味。',
+            ingredients: [
+                { name: '青椒', amount: '8 个' },
+                { name: '猪肉馅', amount: '250 g' },
+                { name: '虾仁', amount: '250 g' },
+                { name: '生抽', amount: '30 ml' },
+                { name: '淀粉', amount: '10 g' }
+            ],
+            versions: [
+                {
+                    id: 'pork',
+                    title: '猪肉版本',
+                    hint: '经典猪肉馅，包含 5 个阶段',
+                    stages: [
+                        {
+                            title: '准备馅料',
+                            steps: [
+                                '猪肉洗净剁成肉馅（或用绞肉机），姜切末，葱切葱花',
+                                '肉馅加入姜末、葱花、生抽、老抽、食盐，朝一个方向搅拌至粘稠上劲，腌制 10 分钟'
+                            ]
+                        },
+                        {
+                            title: '处理青椒',
+                            steps: [
+                                '青椒洗净去蒂，用筷子挖去籽和白筋，保持完整不破',
+                                '可选在青椒内壁撒干淀粉约 5g，帮助肉馅粘附'
+                            ]
+                        },
+                        {
+                            title: '酿入肉馅',
+                            steps: [
+                                '将腌好的肉馅塞入青椒中，尽量填满但不要太紧以防撑破',
+                                '全部酿好后备用'
+                            ]
+                        },
+                        {
+                            title: '调酱汁',
+                            steps: [
+                                '碗中加入生抽 15ml、老抽 5ml、清水 100ml，搅拌均匀'
+                            ]
+                        },
+                        {
+                            title: '煎制焖煮',
+                            steps: [
+                                '热锅倒油，油温五六成热时放入酿好的青椒，中小火煎至表皮起皱呈虎皮色',
+                                '锅留底油，倒入调好的酱汁，烧开后放入煎好的青椒',
+                                '盖盖中小火焖煮 5-8 分钟，开盖大火收汁至汤汁油亮即可出锅'
+                            ]
+                        }
+                    ]
+                },
+                {
+                    id: 'shrimp',
+                    title: '虾滑版本',
+                    hint: '馅料换成虾滑，后续步骤同猪肉版',
+                    stages: [{
+                        title: '',
+                        steps: [
+                            '虾仁去虾线，用刀背拍成虾泥（保留一定颗粒感）',
+                            '虾滑馅调味：姜末 5g、食盐 2g、淀粉 5g、生抽 10ml',
+                            '朝一个方向搅拌至虾滑上劲，腌制 10 分钟',
+                            '后续酿入、煎制、焖煮步骤与猪肉版本一致；虾滑易熟，焖煮时间可缩短至 4-5 分钟'
+                        ]
+                    }]
+                }
+            ]
+        },
+        {
+            id: 'breakfast/太阳蛋',
+            name: '太阳蛋',
+            art: '🍳',
+            tags: ['早餐', '家常菜'],
+            timeText: '5 分钟',
+            servingsText: '1 人份',
+            note: '用微波炉快速制成的家常早餐，可按自家微波炉是否可控火候选择对应做法。',
+            ingredients: [
+                { name: '鸡蛋', amount: '1 个' },
+                { name: '盐', amount: '1 g' },
+                { name: '油', amount: '5 ml' }
+            ],
+            versions: [
+                {
+                    id: 'controllable',
+                    title: '可控火候微波炉',
+                    hint: '中火 3 分钟',
+                    stages: [{
+                        title: '',
+                        steps: [
+                            '准备一个小碗，倒入油，撒盐，搅拌均匀。倾斜碗使油沾在碗表面',
+                            '取出一个鸡蛋，打入小碗',
+                            '蛋黄表面戳孔。牙签戳 5 个或筷子戳 1 个',
+                            '放入微波炉，中火 3 分钟'
+                        ]
+                    }]
+                },
+                {
+                    id: 'uncontrollable',
+                    title: '不可控火候微波炉',
+                    hint: '1 分钟起逐步加热观察',
+                    stages: [{
+                        title: '',
+                        steps: [
+                            '准备一个小碗，倒入油，撒盐，搅拌均匀。倾斜碗使油沾在碗表面',
+                            '取出一个鸡蛋，打入小碗',
+                            '蛋黄表面戳孔。牙签戳 5 个或筷子戳 1 个',
+                            '放入微波炉，1 分钟',
+                            '若还没有大面积凝固，继续用微波炉每次加热 30 秒直到凝固'
+                        ]
+                    }]
+                }
+            ]
+        },
+        {
+            id: 'semi-finished/半成品意面',
+            name: '半成品意面',
+            art: '🍝',
+            tags: ['半成品加工', '意式'],
+            timeText: '15 分钟',
+            servingsText: '2 人份',
+            note: '利用市售半成品快速完成的西式简餐，可按家里现有厨具选择平底锅或微波炉。',
+            ingredients: [
+                { name: '半成品意大利面', amount: '1 袋' },
+                { name: '清水', amount: '50 ml' }
+            ],
+            versions: [
+                {
+                    id: 'pan',
+                    title: '方法一 - 平底锅',
+                    hint: '炒制 1 分钟 + 翻炒 1 分钟',
+                    stages: [{
+                        title: '',
+                        steps: [
+                            '热锅',
+                            '将 50 ml 清水倒入平底锅',
+                            '将面条放入，炒 1 分钟',
+                            '将酱料倒入，翻炒 1 分钟',
+                            '装盘即可'
+                        ]
+                    }]
+                },
+                {
+                    id: 'microwave',
+                    title: '方法二 - 微波炉',
+                    hint: '700W 加热 2 分钟',
+                    stages: [{
+                        title: '',
+                        steps: [
+                            '将面条放入「可用于微波炉加热」的盘子中',
+                            '将附带的酱料倒在面条上',
+                            '倒入 50 ml 清水',
+                            '700W 加热 2 分钟',
+                            '取出拌匀即可'
+                        ]
+                    }]
+                }
+            ]
+        },
+        {
+            id: 'aquatic/清蒸鲈鱼/清蒸鲈鱼',
+            name: '清蒸鲈鱼',
+            art: '🦐',
+            tags: ['水产', '粤菜'],
+            timeText: '30 分钟',
+            servingsText: '2 人份',
+            note: '无版本对照菜谱：所有步骤保持原有平铺展示，不出现版本选择器。',
+            ingredients: [
+                { name: '鲈鱼', amount: '1 条' },
+                { name: '香葱', amount: '2 根' },
+                { name: '姜', amount: '1 块' },
+                { name: '蒸鱼豉油', amount: '15 ml' }
+            ],
+            steps: [
+                '鲈鱼处理干净，两面划刀，抹少许盐。',
+                '盘底铺姜片和葱段，放上鲈鱼。',
+                '水开后上锅大火蒸 8–10 分钟。',
+                '倒掉盘中汁水，铺上葱丝，淋蒸鱼豉油，再浇热油。'
+            ]
+        }
+    ];
+
+    const RECIPE_MAP = {};
+    RECIPES.forEach(recipe => { RECIPE_MAP[recipe.id] = recipe; });
+
+    const store = {
+        currentRecipeId: 'breakfast/牛奶燕麦',
+        selectedVersion: {},
+        savedProgress: {},
+        page: 'detail',
+        activeVersionId: '',
+        cookingIndex: 0,
+        failSave: false
+    };
+
+    const ui = {
+        toast: null,
+        lastLog: '选择一道菜谱，切换版本后查看步骤或进入分步做。',
+        resetScroll: true
+    };
+
+    const phone = document.getElementById('phone');
+    const stateLog = document.getElementById('stateLog');
+    const failToggle = document.getElementById('failToggle');
+    const recipeButtons = document.getElementById('recipeButtons');
+    const presetButtons = document.getElementById('presetButtons');
+    let toastTimer = null;
+
+    function esc(value) {
+        return String(value == null ? '' : value)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function currentRecipe() {
+        return RECIPE_MAP[store.currentRecipeId];
+    }
+
+    function hasVersions(recipe) {
+        return Array.isArray(recipe.versions) && recipe.versions.length > 0;
+    }
+
+    function versionList(recipe) {
+        if (hasVersions(recipe)) return recipe.versions;
+        return [{ id: 'default', title: '', stages: [{ title: '', steps: recipe.steps || [] }] }];
+    }
+
+    function selectedVersion(recipe) {
+        const list = versionList(recipe);
+        const wanted = store.selectedVersion[recipe.id];
+        return list.find(item => item.id === wanted) || list[0];
+    }
+
+    function stepsOf(version) {
+        const list = [];
+        (version.stages || []).forEach(stage => {
+            (stage.steps || []).forEach(text => list.push({ text, stageTitle: stage.title || '' }));
+        });
+        return list;
+    }
+
+    function progressKey(recipe, version) {
+        return recipe.id + '#' + version.id;
+    }
+
+    function savedIndex(recipe, version) {
+        const total = stepsOf(version).length;
+        const value = Number(store.savedProgress[progressKey(recipe, version)]);
+        return Number.isInteger(value) && value > 0 && value < total ? value : 0;
+    }
+
+    function persistProgress(recipe, version, index) {
+        if (store.failSave) return false;
+        const key = progressKey(recipe, version);
+        const total = stepsOf(version).length;
+        if (index > 0 && index < total) store.savedProgress[key] = index;
+        else delete store.savedProgress[key];
+        return true;
+    }
+
+    function showToast(text, duration) {
+        if (toastTimer) clearTimeout(toastTimer);
+        ui.toast = text;
+        renderPhone();
+        toastTimer = setTimeout(() => {
+            toastTimer = null;
+            ui.toast = null;
+            renderPhone();
+        }, duration || 2200);
+    }
+
+    function clearToast() {
+        if (toastTimer) {
+            clearTimeout(toastTimer);
+            toastTimer = null;
+        }
+        ui.toast = null;
+    }
+
+    function renderRecipeButtons() {
+        recipeButtons.innerHTML = RECIPES.map(recipe => {
+            const suffix = hasVersions(recipe) ? `${recipe.versions.length} 个版本` : '无版本对照';
+            const active = recipe.id === store.currentRecipeId ? ' active' : '';
+            return `<button type="button" class="${active}" data-recipe="${esc(recipe.id)}">${esc(recipe.name)}（${suffix}）</button>`;
+        }).join('');
+    }
+
+    function renderPanel() {
+        const recipe = currentRecipe();
+        const version = selectedVersion(recipe);
+        const list = versionList(recipe);
+        const pageText = store.page === 'detail'
+            ? '菜谱详情'
+            : (store.page === 'cooking'
+                ? `分步做 ${store.cookingIndex + 1}/${stepsOf(version).length}`
+                : '做法看完（完成卡片）');
+        const progressText = list.map(item => {
+            const index = savedIndex(recipe, item);
+            const label = hasVersions(recipe) ? item.title : '默认步骤';
+            return `${label}：${index > 0 ? `第 ${index + 1} 步` : '无'}`;
+        }).join('；');
+        stateLog.innerHTML = `
+            <div class="state-row"><span>菜谱</span><strong>${esc(recipe.name)}</strong></div>
+            <div class="state-row"><span>页面</span><strong>${esc(pageText)}</strong></div>
+            <div class="state-row"><span>当前版本</span><strong>${esc(hasVersions(recipe) ? version.title : '无版本')}</strong></div>
+            <div class="state-row"><span>已保存进度</span><strong>${esc(progressText)}</strong></div>
+            <div class="state-row"><span>模拟保存失败</span><strong>${store.failSave ? '开' : '关'}</strong></div>
+            <div class="state-last">${esc(ui.lastLog)}</div>`;
+    }
+
+    function versionBadges(recipe, version) {
+        const badges = [];
+        const saved = savedIndex(recipe, version);
+        if (saved > 0) badges.push(`<span class="version-badge saved">已做至第 ${saved + 1} 步</span>`);
+        return badges.length ? `<span class="version-badges">${badges.join('')}</span>` : '';
+    }
+
+    function renderVersionPicker(recipe) {
+        if (!hasVersions(recipe)) {
+            return `<div class="no-version-note">这道菜谱没有多个做法版本，沿用原来的步骤列表和分步做。</div>`;
+        }
+        const selected = selectedVersion(recipe);
+        const cards = recipe.versions.map(version => {
+            const isSelected = version.id === selected.id;
+            const count = stepsOf(version).length;
+            const hint = version.hint ? `${version.hint} · ` : '';
+            return `<button type="button" class="version-card ${isSelected ? 'selected' : ''}" role="radio" aria-checked="${isSelected}" data-action="select-version" data-version-id="${esc(version.id)}">
+                <span class="version-radio" aria-hidden="true">${isSelected ? '✓' : ''}</span>
+                <span class="version-info">
+                    <span class="version-name">${esc(version.title)}</span>
+                    <span class="version-meta">${esc(hint)}${count} 步</span>
+                    ${versionBadges(recipe, version)}
+                </span>
+            </button>`;
+        }).join('');
+        return `<div class="version-picker">
+            <div class="version-picker-head">
+                <span class="version-picker-title">选择做法版本</span>
+                <span class="version-picker-meta">共 ${recipe.versions.length} 个版本 · 已选 1 个</span>
+            </div>
+            <div class="version-list" role="radiogroup" aria-label="做法版本">${cards}</div>
+        </div>`;
+    }
+
+    function renderSteps(version) {
+        const steps = stepsOf(version);
+        const showStages = (version.stages || []).length > 1 && version.stages.some(stage => stage.title);
+        let html = '';
+        let number = 0;
+        if (showStages) {
+            version.stages.forEach(stage => {
+                html += `<div class="stage-heading">${esc(stage.title)}</div>`;
+                stage.steps.forEach(text => {
+                    number += 1;
+                    html += `<div class="step-item"><span class="step-num">${number}</span><span class="step-text">${esc(text)}</span></div>`;
+                });
+            });
+        } else {
+            steps.forEach((step, index) => {
+                html += `<div class="step-item"><span class="step-num">${index + 1}</span><span class="step-text">${esc(step.text)}</span></div>`;
+            });
+        }
+        return `<div class="steps-card">${html}</div>`;
+    }
+
+    function renderOptionalGroups(recipe) {
+        const groups = Array.isArray(recipe.optionalGroups) ? recipe.optionalGroups : [];
+        if (!groups.length) return '';
+        const cards = groups.map(group => `<div class="optional-group">
+            <div class="optional-group-head">
+                <span class="optional-group-title">${esc(group.title)}</span>
+                <span class="ui-tag">可选搭配</span>
+            </div>
+            <span class="optional-group-note">这是可选搭配做法，不属于主步骤，也不会出现在「分步看做法」里。</span>
+            <div class="optional-step-list">
+                ${group.steps.map((text, index) => `<div class="step-item">
+                    <span class="step-num">${index + 1}</span>
+                    <span class="step-text">${esc(text)}</span>
+                </div>`).join('')}
+            </div>
+        </div>`).join('');
+        return `<div class="optional-groups">${cards}</div>`;
+    }
+
+    function renderDetailPage() {
+        const recipe = currentRecipe();
+        const version = selectedVersion(recipe);
+        const count = stepsOf(version).length;
+        const saved = savedIndex(recipe, version);
+        const tags = recipe.tags.map(tag => `<span class="ui-tag">${esc(tag)}</span>`).join('');
+        const ingredients = recipe.ingredients.map(item => `<div class="ing-row">
+            <span class="ing-name">${esc(item.name)}</span>
+            <span class="ing-amount">用量 ${esc(item.amount)}</span>
+        </div>`).join('');
+        const versionLabel = hasVersions(recipe) ? version.title : '';
+        const buttonLabel = saved > 0 ? `继续第 ${saved + 1} 步` : '开始做';
+        const note = saved > 0
+            ? `已保留上次进度${versionLabel ? ` · 当前：${versionLabel}` : ''}`
+            : (hasVersions(recipe) ? `当前：${versionLabel} · 食材种类齐备，用量仍需核对` : '食材种类齐备，用量仍需核对');
+        return `<div class="page-shell">
+            <header class="wechat-nav">
+                <button type="button" class="nav-back" data-action="nav-back" aria-label="返回上一页">‹</button>
+                <div class="nav-capsule" aria-hidden="true"><span>•••</span><span>◉</span></div>
+            </header>
+            <div class="page-scroll" id="detailScroll">
+                <div class="detail-top">
+                    <div class="title-block">
+                        <div class="title-line"><span class="food-title">${esc(recipe.name)}</span></div>
+                        <div class="tags">${tags}</div>
+                    </div>
+                </div>
+                <section class="hero-card">
+                    <div class="hero-row">
+                        <div class="hero-art" aria-hidden="true">${recipe.art}</div>
+                        <div class="hero-meta">
+                            <div class="meta-line">${esc(recipe.timeText)} · ${esc(recipe.servingsText)}</div>
+                            <div class="hero-note">${esc(recipe.note)}</div>
+                        </div>
+                    </div>
+                </section>
+                <section class="section">
+                    <div class="section-head">
+                        <span class="section-title">食材清单</span>
+                        <span class="section-meta">已有 ${recipe.ingredients.length} · 还缺 0 · 需确认 0</span>
+                    </div>
+                    <div class="ing-list">${ingredients}</div>
+                </section>
+                <section class="section">
+                    <div class="section-head">
+                        <span class="section-title">做法</span>
+                        <button type="button" class="inline-link" data-action="start-cook">分步看做法 ›</button>
+                    </div>
+                    ${renderVersionPicker(recipe)}
+                    ${renderSteps(version)}
+                    ${renderOptionalGroups(recipe)}
+                </section>
+            </div>
+            <footer class="detail-footer">
+                <button type="button" class="primary-btn block-btn" data-action="start-cook">${esc(buttonLabel)}</button>
+                <div class="footer-note">${esc(note)}</div>
+            </footer>
+        </div>`;
+    }
+
+    function activeVersion() {
+        const recipe = currentRecipe();
+        const list = versionList(recipe);
+        return list.find(item => item.id === store.activeVersionId) || selectedVersion(recipe);
+    }
+
+    function renderCookingPage() {
+        const recipe = currentRecipe();
+        const version = activeVersion();
+        const steps = stepsOf(version);
+        const index = Math.max(0, Math.min(store.cookingIndex, steps.length - 1));
+        const current = steps[index];
+        const dots = steps.map((_, i) => `<span class="step-dot ${i < index ? 'done' : ''} ${i === index ? 'current' : ''}"></span>`).join('');
+        const isLast = index === steps.length - 1;
+        const width = Math.round(((index + 1) / steps.length) * 100);
+        const showStage = (version.stages || []).length > 1 && current.stageTitle;
+        return `<div class="cook-shell">
+            <header class="wechat-nav">
+                <button type="button" class="nav-back" data-action="exit-cook" aria-label="退出做法并保留进度">‹</button>
+                <div class="nav-capsule" aria-hidden="true"><span>•••</span><span>◉</span></div>
+            </header>
+            <div class="cook-body">
+                ${hasVersions(recipe) ? `<div class="cook-version-row"><span class="cook-version-tag">当前版本：${esc(version.title)}</span></div>` : ''}
+                <div class="cook-progress-head"><span>步骤 ${index + 1} / ${steps.length}</span><span>${esc(recipe.timeText)}</span></div>
+                <div class="progress-line"><div class="progress-fill" style="width:${width}%"></div></div>
+                ${showStage ? `<div class="stage-heading cook-stage">${esc(current.stageTitle)}</div>` : ''}
+                <div class="step-kicker">STEP ${index + 1}</div>
+                <div class="cook-step-text">${esc(current.text)}</div>
+                <div class="step-dots">${dots}</div>
+            </div>
+            <div class="cook-nav">
+                <button type="button" class="ghost-btn" data-action="prev-step" ${index === 0 ? 'disabled' : ''}>上一步</button>
+                <button type="button" class="primary-btn" data-action="next-step">${isLast ? '完成这一餐' : '下一步'}</button>
+            </div>
+        </div>`;
+    }
+
+    function renderFinishedPage() {
+        const recipe = currentRecipe();
+        const version = activeVersion();
+        const versionLine = hasVersions(recipe) ? `版本：${version.title} · ` : '';
+        return `<div class="cook-shell">
+            <header class="wechat-nav">
+                <button type="button" class="nav-back" data-action="back-detail" aria-label="返回详情">‹</button>
+                <div class="nav-capsule" aria-hidden="true"><span>•••</span><span>◉</span></div>
+            </header>
+            <div class="complete-wrap">
+                <section class="complete-card">
+                    <div class="complete-art" aria-hidden="true">${recipe.art}</div>
+                    <div class="complete-title">做法看完了</div>
+                    <div class="complete-kicker">${esc(recipe.name)} · ${esc(recipe.timeText)}</div>
+                    <div class="complete-kicker">${esc(versionLine)}步骤 ${stepsOf(version).length} 步</div>
+                    <p class="complete-desc">查看步骤不会自动记为做过，也不扣减库存。退出后可在详情页选择任意版本重新开始；每个版本的进度分开保留。</p>
+                    <div class="complete-actions">
+                        <button type="button" class="ghost-btn" data-action="restart-cook">再看一遍</button>
+                        <button type="button" class="primary-btn" data-action="back-detail">返回详情</button>
+                    </div>
+                </section>
+            </div>
+        </div>`;
+    }
+
+    function renderPhone() {
+        const prevScroll = phone.querySelector('.page-scroll');
+        const keepScroll = prevScroll ? prevScroll.scrollTop : 0;
+        let html;
+        if (store.page === 'detail') html = renderDetailPage();
+        else if (store.page === 'cooking') html = renderCookingPage();
+        else html = renderFinishedPage();
+        if (ui.toast) html += `<div class="phone-toast" role="status">${esc(ui.toast)}</div>`;
+        phone.innerHTML = html;
+        const nextScroll = phone.querySelector('.page-scroll');
+        if (nextScroll) nextScroll.scrollTop = ui.resetScroll ? 0 : keepScroll;
+        ui.resetScroll = false;
+    }
+
+    function renderAll() {
+        renderRecipeButtons();
+        renderPanel();
+        renderPhone();
+    }
+
+    function setRecipe(recipeId) {
+        store.currentRecipeId = recipeId;
+        store.page = 'detail';
+        store.cookingIndex = 0;
+        store.activeVersionId = '';
+        ui.resetScroll = true;
+        clearToast();
+        const recipe = currentRecipe();
+        ui.lastLog = `切换到「${recipe.name}」${hasVersions(recipe) ? `，共 ${recipe.versions.length} 个版本` : '（无版本对照）'}。`;
+        renderAll();
+    }
+
+    function startCooking() {
+        const recipe = currentRecipe();
+        const version = selectedVersion(recipe);
+        const steps = stepsOf(version);
+        if (!steps.length) return;
+        store.activeVersionId = version.id;
+        store.page = 'cooking';
+        ui.resetScroll = true;
+        const saved = savedIndex(recipe, version);
+        store.cookingIndex = saved > 0 && saved < steps.length ? saved : 0;
+        clearToast();
+        ui.lastLog = `进入分步做：${hasVersions(recipe) ? version.title + ' · ' : ''}第 ${store.cookingIndex + 1}/${steps.length} 步。`;
+        renderAll();
+    }
+
+    function nextStep() {
+        const recipe = currentRecipe();
+        const version = activeVersion();
+        const steps = stepsOf(version);
+        if (store.page !== 'cooking') return;
+        if (store.cookingIndex >= steps.length - 1) {
+            const cleared = persistProgress(recipe, version, 0);
+            store.page = 'finished';
+            if (!cleared) showToast('进度未保存');
+            ui.lastLog = `完成「${recipe.name}」${hasVersions(recipe) ? ' · ' + version.title : ''}，共 ${steps.length} 步。`;
+            renderAll();
+            return;
+        }
+        const next = store.cookingIndex + 1;
+        store.cookingIndex = next;
+        const ok = persistProgress(recipe, version, next);
+        ui.lastLog = ok
+            ? `下一步：第 ${next + 1}/${steps.length} 步，进度已保存。`
+            : `下一步：第 ${next + 1}/${steps.length} 步，保存失败，原进度保持不变。`;
+        renderAll();
+        if (!ok) showToast('进度未保存');
+    }
+
+    function prevStep() {
+        if (store.page !== 'cooking' || store.cookingIndex <= 0) return;
+        const recipe = currentRecipe();
+        const version = activeVersion();
+        const prev = store.cookingIndex - 1;
+        store.cookingIndex = prev;
+        const ok = persistProgress(recipe, version, prev);
+        ui.lastLog = ok
+            ? `上一步：第 ${prev + 1} 步，进度已更新。`
+            : `上一步：第 ${prev + 1} 步，保存失败，原进度保持不变。`;
+        renderAll();
+        if (!ok) showToast('进度未保存');
+    }
+
+    function exitCooking() {
+        if (store.page !== 'cooking') return;
+        const recipe = currentRecipe();
+        const version = activeVersion();
+        const ok = persistProgress(recipe, version, store.cookingIndex);
+        store.page = 'detail';
+        store.activeVersionId = '';
+        ui.lastLog = ok
+            ? `退出分步做，已保留「${hasVersions(recipe) ? version.title : recipe.name}」第 ${store.cookingIndex + 1} 步进度。`
+            : `退出分步做，但进度保存失败，原进度保持不变。`;
+        renderAll();
+        showToast(ok ? '已退出，进度已保留' : '进度未保存');
+    }
+
+    function backDetail() {
+        store.page = 'detail';
+        store.activeVersionId = '';
+        store.cookingIndex = 0;
+        clearToast();
+        ui.lastLog = '返回详情页，版本选择与各版本进度保留。';
+        renderAll();
+    }
+
+    function restartCooking() {
+        const recipe = currentRecipe();
+        const version = activeVersion();
+        const steps = stepsOf(version);
+        store.page = 'cooking';
+        store.cookingIndex = 0;
+        const cleared = persistProgress(recipe, version, 0);
+        ui.lastLog = cleared ? '再看一遍：从第 1 步重新开始。' : '再看一遍：进度清除失败，原进度保留。';
+        renderAll();
+        if (!cleared) showToast('进度未保存');
+    }
+
+    function selectVersion(versionId) {
+        const recipe = currentRecipe();
+        const target = versionList(recipe).find(item => item.id === versionId);
+        if (!target) return;
+        store.selectedVersion[recipe.id] = versionId;
+        const saved = savedIndex(recipe, target);
+        ui.lastLog = `选择版本「${target.title}」，共 ${stepsOf(target).length} 步${saved > 0 ? `，已保留第 ${saved + 1} 步进度` : ''}。`;
+        renderAll();
+    }
+
+    function applyPreset(name) {
+        clearToast();
+        if (name === 'clear') {
+            store.savedProgress = {};
+            store.page = 'detail';
+            store.activeVersionId = '';
+            store.cookingIndex = 0;
+            ui.resetScroll = true;
+            ui.lastLog = '已清空全部版本进度并回到详情页。';
+            renderAll();
+            return;
+        }
+        if (name === 'saved-gongbao') {
+            store.currentRecipeId = 'meat_dish/宫保鸡丁/宫保鸡丁';
+            store.selectedVersion[store.currentRecipeId] = 'simple';
+            store.savedProgress[store.currentRecipeId + '#simple'] = 2;
+            store.page = 'detail';
+            ui.resetScroll = true;
+            ui.lastLog = '预设：宫保鸡丁简易版本已做到第 3 步；可切到复杂版本查看，再切回仍保留。';
+        } else if (name === 'saved-huiguo') {
+            store.currentRecipeId = 'meat_dish/回锅肉/回锅肉';
+            store.selectedVersion[store.currentRecipeId] = 'classic';
+            store.savedProgress[store.currentRecipeId + '#classic'] = 4;
+            store.page = 'detail';
+            ui.resetScroll = true;
+            ui.lastLog = '预设：回锅肉常规版本已做到第 5 步；切到简易版本进入分步做从第 1 步开始。';
+        } else if (name === 'saved-oats-switch') {
+            store.currentRecipeId = 'breakfast/牛奶燕麦';
+            store.savedProgress[store.currentRecipeId + '#oat-regular'] = 1;
+            store.selectedVersion[store.currentRecipeId] = 'oat-quick';
+            store.page = 'detail';
+            ui.resetScroll = true;
+            ui.lastLog = '预设：常规方法保留第 2 步进度，当前选中快速方法；煎蛋仍在可选搭配中。';
+        }
+        renderAll();
+    }
+
+    phone.addEventListener('click', event => {
+        const target = event.target.closest('[data-action]');
+        if (!target || target.disabled) return;
+        const action = target.dataset.action;
+        if (action === 'select-version') selectVersion(target.dataset.versionId);
+        else if (action === 'start-cook') startCooking();
+        else if (action === 'next-step') nextStep();
+        else if (action === 'prev-step') prevStep();
+        else if (action === 'exit-cook') exitCooking();
+        else if (action === 'back-detail') backDetail();
+        else if (action === 'restart-cook') restartCooking();
+        else if (action === 'nav-back') {
+            showToast('返回上一页（原型不离开）');
+        }
+    });
+
+    recipeButtons.addEventListener('click', event => {
+        const target = event.target.closest('[data-recipe]');
+        if (!target) return;
+        setRecipe(target.dataset.recipe);
+    });
+
+    presetButtons.addEventListener('click', event => {
+        const target = event.target.closest('[data-preset]');
+        if (!target) return;
+        applyPreset(target.dataset.preset);
+    });
+
+    failToggle.addEventListener('change', () => {
+        store.failSave = failToggle.checked;
+        ui.lastLog = store.failSave ? '开启模拟进度保存失败。' : '关闭模拟进度保存失败。';
+        renderAll();
+    });
+
+    renderAll();
+})();
+</script>
+</body>
+</html>

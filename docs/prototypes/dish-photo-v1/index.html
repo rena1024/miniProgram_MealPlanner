@@ -1,0 +1,1520 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>iChi 饭搭子 · 我的成品照原型</title>
+<style>
+* { box-sizing: border-box; }
+:root {
+  --bg: #fffcf6;
+  --card: #ffffff;
+  --ink: #30231e;
+  --muted: #786e64;
+  --soft: #8a7d71;
+  --line: #eee5d8;
+  --line-soft: #f4ece1;
+  --primary: #eb4d27;
+  --primary-ink: #b5391c;
+  --select-bg: #fff0e8;
+  --select-line: #ffb197;
+  --green-bg: #f1f4e6;
+  --green-ink: #395334;
+  --confirm-green: #327450;
+  --danger: #eb502c;
+}
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: #eeeae3;
+  color: var(--ink);
+  font: 14px/1.5 -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  padding: 16px;
+}
+button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; padding: 0; }
+button:disabled { cursor: not-allowed; opacity: .48; }
+img { display: block; }
+
+/* 左侧演示控制栏 */
+.demo-panel {
+  width: 264px;
+  flex-shrink: 0;
+  align-self: stretch;
+  max-height: min(92vh, 880px);
+  overflow: auto;
+  background: #fffdf9;
+  border: 1px solid #e7dfd3;
+  border-radius: 20px;
+  padding: 16px;
+  box-shadow: 0 10px 30px #57382112;
+}
+.demo-panel h2 { margin: 0 0 4px; font-size: 16px; letter-spacing: -.2px; }
+.demo-panel p { margin: 0 0 12px; color: var(--muted); font-size: 12px; line-height: 1.55; }
+.panel-label {
+  margin: 12px 0 6px;
+  font-size: 11px;
+  font-weight: 750;
+  color: #9a8d81;
+  letter-spacing: .4px;
+}
+.scenario-buttons button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 8px 10px;
+  margin-bottom: 6px;
+  border-radius: 11px;
+  background: #f7f2ea;
+  color: #3d2e25;
+  font-size: 12px;
+  line-height: 1.35;
+  transition: background .15s, transform .15s;
+}
+.scenario-buttons button:hover { background: var(--select-bg); color: var(--primary-ink); }
+.scenario-buttons button:active { transform: scale(.99); }
+.fail-toggle {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 12px 0 2px;
+  padding-top: 11px;
+  border-top: 1px dashed #e7dfd3;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+.fail-toggle input { margin-top: 2px; accent-color: var(--primary); flex-shrink: 0; }
+.fail-toggle strong { color: #3d2e25; font-weight: 700; }
+.state-log {
+  background: #f7f2ea;
+  border: 1px solid #eee4d7;
+  border-radius: 12px;
+  padding: 10px 11px;
+  font-size: 11.5px;
+  color: #5f5147;
+  line-height: 1.5;
+}
+.state-row { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.state-row span { color: #8a7d71; flex-shrink: 0; }
+.state-row strong { font-weight: 650; text-align: right; min-width: 0; overflow-wrap: anywhere; }
+.state-last {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed #e7dfd3;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.tip { margin-top: 12px !important; font-size: 11px !important; color: #9a8d81 !important; line-height: 1.5 !important; }
+
+/* 手机视口 */
+.phone {
+  position: relative;
+  width: min(390px, calc(100vw - 24px));
+  height: min(844px, 92dvh);
+  min-height: 600px;
+  flex-shrink: 0;
+  background: var(--bg);
+  border: 1px solid #eee3d5;
+  border-radius: 34px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 22px 70px #57382130;
+}
+.page-shell, .cook-shell {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+}
+
+/* 顶部导航 */
+.wechat-nav {
+  position: relative;
+  height: 50px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  background: var(--bg);
+  border-bottom: 1px solid #f3ebe0;
+}
+.nav-back {
+  width: 36px;
+  height: 34px;
+  border-radius: 17px;
+  background: #f4eee5;
+  color: #5f5147;
+  font-size: 18px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  flex-shrink: 0;
+}
+.nav-title {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  max-width: 58%;
+  font-size: 16px;
+  font-weight: 750;
+  letter-spacing: -.2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.nav-capsule {
+  margin-left: auto;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid #e7dfd3;
+  border-radius: 14px;
+  background: #ffffffcc;
+  color: #5f5147;
+  font-size: 11px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+}
+
+/* 详情页 */
+.page-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px 18px 124px;
+  scrollbar-width: none;
+}
+.page-scroll::-webkit-scrollbar { display: none; }
+.detail-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.title-block { flex: 1; min-width: 0; }
+.title-line { display: flex; align-items: baseline; flex-wrap: wrap; gap: 5px 6px; }
+.food-title { font-size: 23px; line-height: 1.3; font-weight: 800; letter-spacing: -.5px; overflow-wrap: anywhere; }
+.tags { display: inline-flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
+.ui-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.45;
+  background: var(--select-bg);
+  color: var(--primary-ink);
+  border: 1px solid #ffd9c9;
+}
+.fav-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 1px solid #eee5d8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.fav-btn.active { background: var(--select-bg); border-color: var(--select-line); }
+.fav-icon { width: 19px; height: 19px; object-fit: contain; }
+
+.hero-card {
+  margin-top: 13px;
+  background: var(--card);
+  border: 1px solid #efe5d6;
+  border-radius: 24px;
+  overflow: hidden;
+  box-shadow: 0 5px 18px #6933000c;
+}
+.hero-media {
+  position: relative;
+  height: 170px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 58%, #fff4cf, #ffe5ae);
+}
+.hero-media > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.hero-emoji {
+  font-size: 74px;
+  line-height: 1;
+  filter: drop-shadow(0 6px 8px #b98b2e33);
+}
+.media-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.25;
+  backdrop-filter: blur(6px);
+}
+.media-badge.default { background: #fff8e4d9; color: #8a6b28; border: 1px solid #f1dfb0; }
+.media-badge.mine { background: #fff0e8e8; color: var(--primary-ink); border: 1px solid var(--select-line); }
+.badge-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--primary); display: inline-block; }
+
+.photo-strip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 11px 14px;
+  background: #fffaf3;
+  border-top: 1px solid #f5ecdf;
+  border-bottom: 1px solid #f5ecdf;
+}
+.photo-strip.has-photo { background: #fff7f1; }
+.photo-strip.finish-strip {
+  margin-top: 2px;
+  padding: 10px 11px;
+  border: 1px solid #f1e4d5;
+  border-radius: 14px;
+  background: #fffaf3;
+}
+.photo-strip.finish-strip.has-photo { background: #fff7f1; }
+.photo-info { flex: 1; min-width: 96px; }
+.photo-title { font-size: 13px; font-weight: 750; color: var(--ink); line-height: 1.35; }
+.photo-desc { margin-top: 2px; font-size: 11px; color: var(--soft); line-height: 1.4; }
+.photo-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; flex-shrink: 0; }
+.mini-btn {
+  min-height: 32px;
+  padding: 0 11px;
+  border-radius: 11px;
+  font-size: 12px;
+  font-weight: 750;
+  line-height: 1.15;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+.mini-btn.primary { background: var(--primary); color: #ffffff; border-color: var(--primary); box-shadow: 0 4px 10px #eb4d2724; }
+.mini-btn.ghost { background: #ffffff; color: #5f5147; border-color: #e7d9c6; }
+.mini-btn.text-danger { background: transparent; color: var(--primary-ink); border-color: transparent; padding: 0 5px; }
+
+.card-pad { padding: 13px 16px 16px; }
+.meta-line { font-size: 12.5px; color: var(--muted); }
+.hero-note { margin-top: 7px; color: #706052; font-size: 13.5px; line-height: 1.62; }
+
+.section { margin-top: 22px; }
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 9px;
+}
+.section-title { font-size: 17.5px; font-weight: 750; letter-spacing: -.2px; }
+.section-meta { font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+.inline-link {
+  padding: 4px 0 4px 8px;
+  font-size: 12.5px;
+  font-weight: 750;
+  color: var(--primary-ink);
+  white-space: nowrap;
+}
+.ing-list { display: flex; flex-direction: column; gap: 7px; }
+.ing-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 12px;
+  border-radius: 15px;
+  border: 1px solid #eee7dd;
+  background: #ffffff;
+}
+.ing-row.have { background: #f6f8ef; border-color: #e1e9d8; }
+.mark-box {
+  width: 20px;
+  height: 20px;
+  border-radius: 7px;
+  background: var(--confirm-green);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 750;
+  flex-shrink: 0;
+}
+.ing-name { font-size: 14px; font-weight: 650; line-height: 1.4; }
+.ing-amount { margin-left: auto; font-size: 12px; color: var(--muted); white-space: nowrap; }
+
+.step-list { display: flex; flex-direction: column; gap: 11px; }
+.step-item { display: flex; align-items: flex-start; gap: 10px; }
+.step-num {
+  width: 23px;
+  height: 23px;
+  margin-top: 1px;
+  border-radius: 50%;
+  background: var(--select-bg);
+  color: var(--primary-ink);
+  font-size: 11.5px;
+  font-weight: 750;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.step-text { font-size: 13.5px; line-height: 1.62; color: #4d3d33; }
+
+.detail-footer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 5;
+  padding: 9px 18px calc(12px + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(to top, var(--bg) 68%, #fffcf600);
+}
+.block-btn {
+  width: 100%;
+  height: 46px;
+  border-radius: 16px;
+  font-size: 15px;
+  font-weight: 750;
+  box-shadow: 0 6px 16px #eb4d2726;
+}
+.primary-btn { background: var(--primary); color: #ffffff; }
+.footer-note { margin-top: 6px; text-align: center; font-size: 11px; color: var(--soft); line-height: 1.35; }
+
+/* 提示条 */
+.inline-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.inline-banner.error { background: #fff0ed; border: 1px solid #f5c7ba; color: #8c2f1b; }
+.inline-banner.info { background: #fff8e4; border: 1px solid #f1dfb0; color: #755817; }
+.inline-banner.success { background: #eef5e7; border: 1px solid #cfe0bf; color: var(--green-ink); }
+.inline-banner .grow { flex: 1; min-width: 0; }
+.banner-close {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #ffffff80;
+  color: inherit;
+  font-size: 13px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* 做饭步骤与完成卡片 */
+.cook-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  padding: 10px 14px 8px;
+}
+.cook-back {
+  min-height: 32px;
+  padding: 0 11px;
+  border-radius: 16px;
+  background: #f4eee5;
+  color: #5f5147;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.cook-title {
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 750;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cook-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px 22px 20px;
+  display: flex;
+  flex-direction: column;
+  scrollbar-width: none;
+}
+.cook-body::-webkit-scrollbar { display: none; }
+.cook-progress-head { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; color: var(--muted); }
+.progress-line { height: 7px; margin: 8px 0 22px; border-radius: 999px; background: #f1e8dc; overflow: hidden; }
+.progress-fill { height: 100%; border-radius: inherit; background: var(--primary); transition: width .2s; }
+.step-kicker { margin-bottom: 8px; font-size: 11px; font-weight: 750; letter-spacing: 1px; color: var(--primary-ink); }
+.cook-step-text { flex: 1; min-height: 120px; font-size: 19px; line-height: 1.7; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+.step-dots { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; margin-top: 20px; }
+.step-dot { width: 7px; height: 7px; border-radius: 50%; background: #e6dacd; }
+.step-dot.done { background: #f5a58f; }
+.step-dot.current { width: 18px; border-radius: 999px; background: var(--primary); }
+.cook-nav {
+  flex-shrink: 0;
+  display: flex;
+  gap: 10px;
+  padding: 10px 18px calc(14px + env(safe-area-inset-bottom, 0px));
+  background: var(--bg);
+}
+.ghost-btn {
+  flex: 1;
+  min-height: 44px;
+  border-radius: 15px;
+  background: #ffffff;
+  border: 1px solid #e7d9c6;
+  color: #5f5147;
+  font-size: 14px;
+  font-weight: 700;
+}
+.cook-nav .ghost-btn, .cook-nav .primary-btn { height: 46px; border-radius: 16px; }
+.cook-nav .primary-btn { flex: 1.4; font-size: 14px; font-weight: 750; }
+
+.complete-wrap {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 6px 18px 22px;
+  scrollbar-width: none;
+}
+.complete-wrap::-webkit-scrollbar { display: none; }
+.complete-card {
+  background: var(--card);
+  border: 1px solid #efe5d6;
+  border-radius: 24px;
+  overflow: hidden;
+  box-shadow: 0 5px 18px #6933000c;
+}
+.complete-card .hero-media { height: 176px; }
+.complete-body { padding: 15px 16px 17px; }
+.complete-head { display: flex; align-items: center; gap: 10px; }
+.complete-icon { font-size: 27px; line-height: 1; }
+.complete-title { font-size: 19px; font-weight: 800; letter-spacing: -.2px; line-height: 1.3; }
+.complete-kicker { margin-top: 1px; font-size: 11.5px; color: var(--muted); }
+.complete-desc { margin: 10px 0 12px; color: #706052; font-size: 12.5px; line-height: 1.65; }
+.complete-actions { display: flex; gap: 10px; margin-top: 14px; }
+.complete-actions .ghost-btn, .complete-actions .primary-btn { flex: 1; height: 44px; min-height: 44px; border-radius: 15px; }
+
+/* 底部弹层与确认框 */
+.sheet-mask {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  background: #30231e66;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.sheet-mask.center { align-items: center; padding: 18px; }
+.picker-sheet {
+  width: 100%;
+  max-height: 88%;
+  overflow-y: auto;
+  background: var(--bg);
+  border-radius: 24px 24px 0 0;
+  padding: 8px 16px calc(14px + env(safe-area-inset-bottom, 0px));
+  box-shadow: 0 -10px 30px #30231e26;
+}
+.sheet-handle { width: 36px; height: 4px; margin: 0 auto 10px; border-radius: 999px; background: #d9cfc3; }
+.sheet-title { font-size: 17px; font-weight: 750; line-height: 1.35; }
+.sheet-sub { margin-top: 3px; font-size: 11.5px; color: var(--muted); line-height: 1.45; }
+.picker-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0 10px;
+}
+.picker-item {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1.05;
+  padding: 0;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #ffffff;
+  border: 2px solid transparent;
+}
+.picker-item.selected { border-color: var(--primary); }
+.picker-item img { width: 100%; height: 100%; object-fit: cover; }
+.picker-item span {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: #ffffffd9;
+  color: #604c3f;
+  font-size: 10px;
+  font-weight: 650;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.sheet-error {
+  margin: 4px 0 10px;
+  padding: 9px 10px;
+  border-radius: 12px;
+  background: #fff0ed;
+  border: 1px solid #f5c7ba;
+  color: #8c2f1b;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.retry-row { display: flex; gap: 8px; margin-top: 8px; }
+.retry-row .btn-primary { min-height: 34px; padding: 0 12px; border-radius: 10px; font-size: 12px; font-weight: 750; }
+.saving-line { margin-top: 2px; text-align: center; font-size: 12px; color: var(--muted); }
+.sheet-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.sheet-actions button {
+  flex: 1;
+  min-width: 108px;
+  min-height: 40px;
+  padding: 0 8px;
+  border-radius: 14px;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.btn-primary { background: var(--primary); color: #ffffff; }
+.btn-ghost { background: #ffffff; border: 1px solid #e7d9c6; color: #5f5147; }
+.btn-danger { background: var(--danger); color: #ffffff; }
+
+.modal-card {
+  width: 100%;
+  max-width: 300px;
+  padding: 18px 16px 14px;
+  border-radius: 22px;
+  background: #ffffff;
+  box-shadow: 0 18px 50px #30231e33;
+}
+.modal-title { font-size: 18px; font-weight: 800; line-height: 1.4; }
+.modal-desc { margin: 8px 0 14px; color: #706052; font-size: 13px; line-height: 1.65; overflow-wrap: anywhere; }
+.modal-actions { display: flex; gap: 9px; }
+.modal-actions button { flex: 1; min-height: 42px; border-radius: 14px; font-size: 13.5px; font-weight: 750; }
+.modal-note { margin-top: 9px; font-size: 11px; color: var(--soft); line-height: 1.45; }
+
+/* 底部轻提示 */
+.phone-toast {
+  position: absolute;
+  left: 50%;
+  bottom: 92px;
+  transform: translateX(-50%);
+  z-index: 30;
+  max-width: calc(100% - 36px);
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: #30231eee;
+  color: #ffffff;
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: center;
+  box-shadow: 0 6px 18px #30231e33;
+  animation: toastIn .18s ease;
+}
+@keyframes toastIn {
+  from { opacity: 0; transform: translate(-50%, 6px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+@media (max-width: 900px) {
+  body { flex-direction: column; justify-content: flex-start; align-items: center; gap: 14px; padding: 12px; }
+  .demo-panel { width: min(100%, 390px); max-height: none; align-self: auto; }
+  .phone { width: min(390px, 100%); height: min(844px, 86dvh); min-height: 620px; }
+}
+@media (max-width: 360px) {
+  body { padding: 8px; }
+  .phone { width: calc(100vw - 16px); height: min(820px, 88dvh); border-radius: 26px; }
+  .page-scroll { padding-left: 14px; padding-right: 14px; }
+  .detail-footer { padding-left: 14px; padding-right: 14px; }
+  .photo-strip { padding-left: 11px; padding-right: 11px; }
+  .complete-wrap { padding-left: 14px; padding-right: 14px; }
+  .cook-body { padding-left: 16px; padding-right: 16px; }
+  .food-title { font-size: 21px; }
+  .picker-sheet { padding-left: 13px; padding-right: 13px; }
+}
+</style>
+</head>
+<body>
+<aside class="demo-panel">
+  <h2>我的成品照</h2>
+  <p>本地个人成品展示：每道菜只留一张照片；没上传时显示分类插画，上传后替换为用户自己的成品照。</p>
+  <div class="panel-label">场景</div>
+  <div class="scenario-buttons" id="scenarioButtons">
+    <button type="button" data-scenario="reset">1. 重置 · 默认占位（紫菜蛋花汤）</button>
+    <button type="button" data-scenario="with-photo">2. 直接演示 · 已上传成品照</button>
+    <button type="button" data-scenario="finish">3. 做饭完成 · 未上传，显示上传入口</button>
+    <button type="button" data-scenario="finish-photo">4. 做饭完成 · 已有成品照</button>
+    <button type="button" data-scenario="toggle-recipe">5. 切换菜谱 · 独立照片（清蒸鲈鱼）</button>
+    <button type="button" data-scenario="save-fail">6. 保存失败 · 保留原状态并可重试</button>
+    <button type="button" data-scenario="permission-denied">7. 相册权限被拒绝 · 保留当前显示</button>
+    <button type="button" data-scenario="missing-file">8. 照片文件丢失 · 回退默认插画</button>
+  </div>
+  <label class="fail-toggle">
+    <input type="checkbox" id="failToggle">
+    <span><strong>模拟保存失败</strong><br>开启后，在手机里选图并保存会失败，当前照片保持不变；关闭后可重试成功。</span>
+  </label>
+  <div class="panel-label">当前状态</div>
+  <div id="stateLog" class="state-log" aria-live="polite"></div>
+  <div class="tip">原型仅使用合成 SVG 示例图；状态保存在当前页面内存中，刷新即重置。没有真实相册访问、文件上传或本地存储写入。</div>
+</aside>
+
+<main class="phone" id="phone" aria-label="原型手机视口"></main>
+
+<script>
+(function () {
+    'use strict';
+
+    const SOUP = 'soup/紫菜蛋花汤';
+    const FISH = 'aquatic/清蒸鲈鱼/清蒸鲈鱼';
+
+    const RECIPES = {
+        [SOUP]: {
+            id: SOUP,
+            name: '紫菜蛋花汤',
+            art: '🥣',
+            tags: ['汤与粥', '家常菜'],
+            timeText: '20 分钟',
+            servingsText: '1 人份',
+            note: '紫菜蛋花汤是一道清淡鲜美的家常汤品，属于中式简易汤菜。做法简单，对新手友好，从准备到出锅约需 20 分钟。',
+            ingredients: [
+                { name: '干紫菜', amount: '10 g' },
+                { name: '鸡蛋', amount: '2 个' },
+                { name: '盐', amount: '2 克' }
+            ],
+            steps: [
+                '干紫菜用清水泡 15 分钟，捞起沥干水分备用。',
+                '热锅，倒入 1.5 升清水、5ml 油、2g 盐。待水开后放入紫菜。',
+                '紫菜烧开后 3 分钟，将打好的蛋液徐徐倒入锅内，30 秒即可起锅。',
+                '撒上葱花，转小火 20 秒。',
+                '关火，出锅前放入几滴香油，也有的会放入一点虾皮，味道也不错。'
+            ]
+        },
+        [FISH]: {
+            id: FISH,
+            name: '清蒸鲈鱼',
+            art: '🦐',
+            tags: ['水产', '粤菜'],
+            timeText: '30 分钟',
+            servingsText: '2 人份',
+            note: '清蒸鲈鱼是一道经典粤式家常菜，突出鱼肉本身的鲜嫩，准备和蒸制都较简单。',
+            ingredients: [
+                { name: '鲈鱼', amount: '1 条' },
+                { name: '香葱', amount: '2 根' },
+                { name: '姜', amount: '1 块' },
+                { name: '蒸鱼豉油', amount: '15 ml' }
+            ],
+            steps: [
+                '鲈鱼处理干净，两面划刀，抹少许盐。',
+                '盘底铺姜片和葱段，放上鲈鱼。',
+                '水开后上锅大火蒸 8–10 分钟。',
+                '倒掉盘中汁水，铺上葱丝，淋蒸鱼豉油，再浇热油。'
+            ]
+        }
+    };
+
+    function makePhotoSvg(kind) {
+        const c = {
+            a: { bg1: '#e7c9a5', bg2: '#b8875f', table: '#c89c74', bowl: '#fffaf1', shade: '#e9dccb', soup: '#e6b55e', soup2: '#d79a3e', accent: '#3e6b45', accent2: '#f7e8b8' },
+            b: { bg1: '#566562', bg2: '#2e3938', table: '#3f4a47', bowl: '#f2efe7', shade: '#d5cdbf', soup: '#d8a347', soup2: '#b9822e', accent: '#234936', accent2: '#f4e0a5' },
+            c: { bg1: '#f1e4cf', bg2: '#d8c2a5', table: '#d9b58c', bowl: '#ffffff', shade: '#e8ded0', soup: '#edc26c', soup2: '#db9f42', accent: '#35623d', accent2: '#fbf0c8' }
+        }[kind];
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 540">
+          <defs>
+            <radialGradient id="bg" cx="45%" cy="35%" r="85%">
+              <stop offset="0" stop-color="${c.bg1}"/><stop offset="1" stop-color="${c.bg2}"/>
+            </radialGradient>
+            <linearGradient id="table" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="${c.table}" stop-opacity=".62"/>
+              <stop offset="1" stop-color="${c.table}" stop-opacity=".26"/>
+            </linearGradient>
+            <radialGradient id="soup" cx="42%" cy="38%" r="70%">
+              <stop offset="0" stop-color="${c.soup}"/><stop offset="1" stop-color="${c.soup2}"/>
+            </radialGradient>
+            <filter id="blur"><feGaussianBlur stdDeviation="15"/></filter>
+          </defs>
+          <rect width="720" height="540" fill="url(#bg)"/>
+          <rect y="300" width="720" height="240" fill="url(#table)"/>
+          <g stroke="#ffffff" stroke-opacity=".10" stroke-width="3">
+            <path d="M0 356 H720"/><path d="M0 424 H720"/><path d="M0 492 H720"/>
+          </g>
+          <ellipse cx="360" cy="422" rx="232" ry="54" fill="#000000" opacity=".20" filter="url(#blur)"/>
+          <g fill="none" stroke="#ffffff" stroke-linecap="round" opacity=".26">
+            <path d="M300 188 C280 150 320 130 300 94" stroke-width="10"/>
+            <path d="M370 168 C350 124 392 104 372 64" stroke-width="12"/>
+            <path d="M432 194 C414 158 448 140 430 108" stroke-width="9"/>
+          </g>
+          <path d="M154 318 C164 420 252 464 360 464 C468 464 556 420 566 318 Z" fill="${c.bowl}"/>
+          <ellipse cx="360" cy="318" rx="206" ry="110" fill="${c.bowl}"/>
+          <ellipse cx="360" cy="322" rx="175" ry="87" fill="${c.shade}"/>
+          <ellipse cx="360" cy="328" rx="165" ry="77" fill="url(#soup)"/>
+          <path d="M230 330 C270 286 340 280 380 305 C420 328 470 322 500 300" fill="none" stroke="${c.accent2}" stroke-width="15" stroke-linecap="round" opacity=".88"/>
+          <path d="M245 318 C292 352 365 365 430 345 C462 335 488 338 510 352" fill="none" stroke="${c.accent2}" stroke-width="9" stroke-linecap="round" opacity=".68"/>
+          <path d="M270 300 C295 272 330 278 340 302 C345 322 316 337 290 326 Z" fill="${c.accent}" opacity=".9"/>
+          <path d="M405 342 C430 316 470 320 480 345 C486 366 455 380 428 369 Z" fill="${c.accent}" opacity=".82"/>
+          <path d="M300 345 C330 328 350 350 382 334 C410 320 430 342 458 328" fill="none" stroke="#fff5d7" stroke-width="10" stroke-linecap="round"/>
+          <path d="M300 322 C326 305 358 326 384 312 C410 298 438 318 464 306" fill="none" stroke="#ffefc2" stroke-width="7" stroke-linecap="round" opacity=".9"/>
+          <g fill="#5b8b4d">
+            <circle cx="305" cy="305" r="5"/><circle cx="330" cy="360" r="4"/><circle cx="395" cy="320" r="5"/>
+            <circle cx="425" cy="368" r="4"/><circle cx="470" cy="335" r="4"/><circle cx="350" cy="296" r="3.5"/>
+            <circle cx="286" cy="345" r="3.5"/>
+          </g>
+          <g transform="rotate(-18 590 360)" fill="none" stroke="#6b4630" stroke-width="9" stroke-linecap="round">
+            <path d="M556 278 L650 492"/><path d="M582 268 L676 482"/>
+          </g>
+        </svg>`;
+        return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
+
+    const PHOTOS = [
+        { key: 'a', label: '暖光餐桌', src: makePhotoSvg('a') },
+        { key: 'b', label: '深色台面', src: makePhotoSvg('b') },
+        { key: 'c', label: '窗边午餐', src: makePhotoSvg('c') }
+    ];
+
+    function photoByKey(key) {
+        const found = PHOTOS.find(item => item.key === key);
+        return found ? { ...found } : null;
+    }
+
+    const store = {
+        photos: {},
+        currentRecipeId: SOUP,
+        page: 'detail',
+        cookingIndex: 0,
+        savedIndex: 0
+    };
+
+    const ui = {
+        sheet: null,
+        pendingPhoto: null,
+        pendingReplace: false,
+        saving: false,
+        saveError: '',
+        banner: null,
+        toast: null,
+        fav: false,
+        simulateSaveFail: false,
+        detailScrollTop: 0,
+        lastLog: ''
+    };
+
+    const phone = document.getElementById('phone');
+    const stateLog = document.getElementById('stateLog');
+    const failToggle = document.getElementById('failToggle');
+    let toastTimer = null;
+    let saveTimer = null;
+    let saveSeq = 0;
+    let lastRenderedPage = null;
+    let lastRenderedRecipeId = null;
+
+    function esc(value) {
+        return String(value == null ? '' : value)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function currentRecipe() {
+        return RECIPES[store.currentRecipeId];
+    }
+
+    function currentPhoto() {
+        return store.photos[store.currentRecipeId] || null;
+    }
+
+    function setLog(message) {
+        ui.lastLog = message;
+        renderPanel();
+    }
+
+    function clearToast() {
+        if (toastTimer) {
+            clearTimeout(toastTimer);
+            toastTimer = null;
+        }
+        ui.toast = null;
+    }
+
+    function clearSaveTimer() {
+        if (saveTimer) {
+            clearTimeout(saveTimer);
+            saveTimer = null;
+        }
+        saveSeq += 1;
+    }
+
+    function showToast(text) {
+        clearToast();
+        ui.toast = text;
+        renderPhone();
+        toastTimer = setTimeout(() => {
+            toastTimer = null;
+            ui.toast = null;
+            renderPhone();
+        }, 2400);
+    }
+
+    function prepScenario() {
+        clearSaveTimer();
+        clearToast();
+        ui.sheet = null;
+        ui.pendingPhoto = null;
+        ui.pendingReplace = false;
+        ui.saving = false;
+        ui.saveError = '';
+        ui.banner = null;
+        ui.fav = false;
+        lastRenderedPage = null;
+        lastRenderedRecipeId = null;
+        ui.detailScrollTop = 0;
+    }
+
+    function renderPanel() {
+        const recipe = currentRecipe();
+        const photo = currentPhoto();
+        const pageText = store.page === 'detail'
+            ? '菜谱详情'
+            : (store.page === 'cooking' ? `做饭步骤 ${store.cookingIndex + 1}/${recipe.steps.length}` : '做法看完（完成卡片）');
+        const photoText = photo ? `已上传「${photo.label}」（仅本机）` : `未上传 · 默认插画 ${recipe.art}`;
+        stateLog.innerHTML = `
+            <div class="state-row"><span>菜谱</span><strong>${esc(recipe.name)}</strong></div>
+            <div class="state-row"><span>页面</span><strong>${esc(pageText)}</strong></div>
+            <div class="state-row"><span>成品照</span><strong>${esc(photoText)}</strong></div>
+            <div class="state-row"><span>模拟保存失败</span><strong>${ui.simulateSaveFail ? '开' : '关'}</strong></div>
+            <div class="state-last">${esc(ui.lastLog)}</div>`;
+    }
+
+    function mediaHtml(photo) {
+        if (photo) {
+            return `<div class="hero-media">
+                <img src="${photo.src}" alt="${esc(photo.label)}成品照示例">
+                <span class="media-badge mine"><span class="badge-dot"></span>我的成品</span>
+            </div>`;
+        }
+        const recipe = currentRecipe();
+        return `<div class="hero-media">
+            <div class="hero-emoji" aria-hidden="true">${recipe.art}</div>
+            <span class="media-badge default">默认插画</span>
+        </div>`;
+    }
+
+    function photoStripHtml(extraClass) {
+        const photo = currentPhoto();
+        const cls = 'photo-strip' + (photo ? ' has-photo' : '') + (extraClass ? ' ' + extraClass : '');
+        if (photo) {
+            return `<div class="${cls}">
+                <div class="photo-info">
+                    <div class="photo-title">我的成品照</div>
+                    <div class="photo-desc">仅保存在本机 · 更换会替换当前照片</div>
+                </div>
+                <div class="photo-actions">
+                    <button type="button" class="mini-btn ghost" data-action="pick-replace">更换</button>
+                    <button type="button" class="mini-btn text-danger" data-action="ask-delete">删除</button>
+                </div>
+            </div>`;
+        }
+        return `<div class="${cls}">
+            <div class="photo-info">
+                <div class="photo-title">还没上传成品照</div>
+                <div class="photo-desc">做完后拍一张，只保存在本机</div>
+            </div>
+            <div class="photo-actions">
+                <button type="button" class="mini-btn primary" data-action="pick">上传成品照</button>
+            </div>
+        </div>`;
+    }
+
+    function bannerHtml(banner) {
+        return `<div class="inline-banner ${banner.type}" role="${banner.type === 'error' ? 'alert' : 'status'}">
+            <span class="grow">${esc(banner.text)}</span>
+            <button type="button" class="banner-close" data-action="dismiss-banner" aria-label="关闭提示">×</button>
+        </div>`;
+    }
+
+    function renderDetailPage() {
+        const recipe = currentRecipe();
+        const photo = currentPhoto();
+        const banner = ui.banner ? bannerHtml(ui.banner) : '';
+        const steps = recipe.steps.map((text, index) => `<div class="step-item">
+            <span class="step-num">${index + 1}</span>
+            <span class="step-text">${esc(text)}</span>
+        </div>`).join('');
+        const ingredients = recipe.ingredients.map(item => `<div class="ing-row have">
+            <span class="mark-box">✓</span>
+            <span class="ing-name">${esc(item.name)}</span>
+            <span class="ing-amount">用量 ${esc(item.amount)}</span>
+        </div>`).join('');
+        const tags = recipe.tags.map(tag => `<span class="ui-tag">${esc(tag)}</span>`).join('');
+        const favIcon = ui.fav
+            ? '../../../assets/home/liked.png'
+            : '../../../assets/home/heart.png';
+        return `<div class="page-shell">
+            <header class="wechat-nav">
+                <button type="button" class="nav-back" data-action="nav-back" aria-label="返回上一页">‹</button>
+                <div class="nav-title">${esc(recipe.name)}</div>
+                <div class="nav-capsule" aria-hidden="true"><span>•••</span><span>◉</span></div>
+            </header>
+            <div class="page-scroll" id="detailScroll">
+                ${banner}
+                <div class="detail-top">
+                    <div class="title-block">
+                        <div class="title-line"><span class="food-title">${esc(recipe.name)}</span></div>
+                        <div class="tags">${tags}</div>
+                    </div>
+                    <button type="button" class="fav-btn ${ui.fav ? 'active' : ''}" data-action="toggle-fav" aria-label="${ui.fav ? '取消收藏' : '收藏'}">
+                        <img class="fav-icon" src="${favIcon}" alt="">
+                    </button>
+                </div>
+                <section class="hero-card">
+                    ${mediaHtml(photo)}
+                    ${photoStripHtml('')}
+                    <div class="card-pad">
+                        <div class="meta-line">${esc(recipe.timeText)} · ${esc(recipe.servingsText)}</div>
+                        <div class="hero-note">${esc(recipe.note)}</div>
+                    </div>
+                </section>
+                <section class="section">
+                    <div class="section-head">
+                        <span class="section-title">食材清单</span>
+                        <span class="section-meta">已有 ${recipe.ingredients.length} · 还缺 0 · 需确认 0</span>
+                    </div>
+                    <div class="ing-list">${ingredients}</div>
+                </section>
+                <section class="section">
+                    <div class="section-head">
+                        <span class="section-title">做法</span>
+                        <button type="button" class="inline-link" data-action="start-cook">分步看做法 ›</button>
+                    </div>
+                    <div class="step-list">${steps}</div>
+                </section>
+            </div>
+            <footer class="detail-footer">
+                <button type="button" class="primary-btn block-btn" data-action="start-cook">开始做</button>
+                <div class="footer-note">食材种类齐备，用量仍需核对</div>
+            </footer>
+        </div>`;
+    }
+
+    function renderCookingPage() {
+        const recipe = currentRecipe();
+        const steps = recipe.steps;
+        const index = Math.max(0, Math.min(store.cookingIndex, steps.length - 1));
+        const dots = steps.map((_, i) => `<span class="step-dot ${i < index ? 'done' : ''} ${i === index ? 'current' : ''}"></span>`).join('');
+        const isLast = index === steps.length - 1;
+        const width = Math.round(((index + 1) / steps.length) * 100);
+        return `<div class="cook-shell">
+            <div class="cook-top">
+                <button type="button" class="cook-back" data-action="exit-cook">‹ 退出并保留进度</button>
+                <div class="cook-title">${esc(recipe.name)}</div>
+            </div>
+            <div class="cook-body">
+                <div class="cook-progress-head"><span>步骤 ${index + 1} / ${steps.length}</span><span>${esc(recipe.timeText)}</span></div>
+                <div class="progress-line"><div class="progress-fill" style="width:${width}%"></div></div>
+                <div class="step-kicker">STEP ${index + 1}</div>
+                <div class="cook-step-text">${esc(steps[index])}</div>
+                <div class="step-dots">${dots}</div>
+            </div>
+            <div class="cook-nav">
+                <button type="button" class="ghost-btn" data-action="prev-step" ${index === 0 ? 'disabled' : ''}>上一步</button>
+                <button type="button" class="primary-btn" data-action="next-step">${isLast ? '完成这一餐' : '下一步'}</button>
+            </div>
+        </div>`;
+    }
+
+    function renderFinishedPage() {
+        const recipe = currentRecipe();
+        const photo = currentPhoto();
+        const banner = ui.banner ? bannerHtml(ui.banner) : '';
+        return `<div class="cook-shell">
+            <div class="cook-top">
+                <button type="button" class="cook-back" data-action="exit-cook">‹ 退出并保留进度</button>
+                <div class="cook-title">${esc(recipe.name)}</div>
+            </div>
+            <div class="complete-wrap">
+                ${banner}
+                <section class="complete-card">
+                    ${mediaHtml(photo)}
+                    <div class="complete-body">
+                        <div class="complete-head">
+                            <span class="complete-icon" aria-hidden="true">🎉</span>
+                            <div>
+                                <div class="complete-title">做法看完了</div>
+                                <div class="complete-kicker">${esc(recipe.name)} · ${esc(recipe.timeText)}</div>
+                            </div>
+                        </div>
+                        <p class="complete-desc">查看步骤不会自动记为做过，也不扣减库存。可以拍一张成品照，留作自己的成品展示；每道菜只保留一张，仅保存在本机。</p>
+                        ${photoStripHtml('finish-strip')}
+                        <div class="complete-actions">
+                            <button type="button" class="ghost-btn" data-action="restart-cook">再看一遍</button>
+                            <button type="button" class="primary-btn" data-action="back-detail">返回详情</button>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>`;
+    }
+
+    function renderOverlay() {
+        if (ui.sheet === 'picker') {
+            const replaceMode = Boolean(currentPhoto());
+            const pendingKey = ui.pendingPhoto ? ui.pendingPhoto.key : '';
+            const errorPanel = ui.saveError
+                ? `<div class="sheet-error" role="alert">
+                    <div>${esc(ui.saveError)}</div>
+                    <div class="retry-row">
+                        <button type="button" class="btn-primary" data-action="retry-save" ${ui.saving ? 'disabled' : ''}>${ui.saving ? '正在保存…' : '重试保存'}</button>
+                    </div>
+                </div>`
+                : '';
+            const items = PHOTOS.map(photo => `<button type="button" class="picker-item ${pendingKey === photo.key ? 'selected' : ''}" data-action="select-photo" data-key="${photo.key}" ${ui.saving ? 'disabled' : ''} aria-label="选择示例成品照：${esc(photo.label)}">
+                <img src="${photo.src}" alt="合成示例成品照：${esc(photo.label)}">
+                <span>${esc(photo.label)}</span>
+            </button>`).join('');
+            return `<div class="sheet-mask">
+                <section class="picker-sheet" role="dialog" aria-modal="true" aria-label="选择成品照">
+                    <div class="sheet-handle"></div>
+                    <div class="sheet-title">${replaceMode ? '更换成品照' : '上传成品照'}</div>
+                    <div class="sheet-sub">微信系统选图（原型模拟）· 合成示例图，每道菜只保留一张</div>
+                    ${errorPanel}
+                    <div class="picker-grid">${items}</div>
+                    ${ui.saving ? '<div class="saving-line">正在保存成品照…</div>' : ''}
+                    <div class="sheet-actions">
+                        <button type="button" class="btn-ghost" data-action="deny-permission" ${ui.saving ? 'disabled' : ''}>模拟拒绝相册权限</button>
+                        <button type="button" class="btn-ghost" data-action="cancel-sheet" ${ui.saving ? 'disabled' : ''}>取消</button>
+                    </div>
+                </section>
+            </div>`;
+        }
+        if (ui.sheet === 'replace') {
+            const photo = ui.pendingPhoto;
+            return `<div class="sheet-mask center">
+                <section class="modal-card" role="dialog" aria-modal="true" aria-label="更换成品照确认">
+                    <div class="modal-title">更换成品照？</div>
+                    <div class="modal-desc">将用「${esc(photo ? photo.label : '所选照片')}」替换当前成品照。旧照片会从本机移除，删除后无法恢复。</div>
+                    <div class="modal-actions">
+                        <button type="button" class="btn-ghost" data-action="cancel-sheet" ${ui.saving ? 'disabled' : ''}>取消</button>
+                        <button type="button" class="btn-primary" data-action="confirm-replace" ${ui.saving ? 'disabled' : ''}>${ui.saving ? '正在保存…' : '更换'}</button>
+                    </div>
+                    <div class="modal-note">每道菜只保留一张成品照，仅保存在当前设备。</div>
+                </section>
+            </div>`;
+        }
+        if (ui.sheet === 'delete') {
+            const recipe = currentRecipe();
+            return `<div class="sheet-mask center">
+                <section class="modal-card" role="dialog" aria-modal="true" aria-label="删除成品照确认">
+                    <div class="modal-title">删除成品照？</div>
+                    <div class="modal-desc">删除后「${esc(recipe.name)}」将恢复默认分类插画（${recipe.art}）。照片只保存在本机，删除后无法恢复。</div>
+                    <div class="modal-actions">
+                        <button type="button" class="btn-ghost" data-action="cancel-sheet">取消</button>
+                        <button type="button" class="btn-danger" data-action="confirm-delete">删除</button>
+                    </div>
+                </section>
+            </div>`;
+        }
+        return '';
+    }
+
+    function renderPhone() {
+        const canCapture = lastRenderedPage === 'detail'
+            && lastRenderedRecipeId === store.currentRecipeId
+            && store.page === 'detail';
+        if (canCapture) {
+            const oldScroll = phone.querySelector('#detailScroll');
+            if (oldScroll) ui.detailScrollTop = oldScroll.scrollTop;
+        }
+        let html;
+        if (store.page === 'detail') html = renderDetailPage();
+        else if (store.page === 'cooking') html = renderCookingPage();
+        else html = renderFinishedPage();
+        html += renderOverlay();
+        if (ui.toast) html += `<div class="phone-toast" role="status">${esc(ui.toast)}</div>`;
+        phone.innerHTML = html;
+        if (store.page === 'detail') {
+            const scroll = phone.querySelector('#detailScroll');
+            if (scroll) scroll.scrollTop = ui.detailScrollTop || 0;
+        }
+        lastRenderedPage = store.page;
+        lastRenderedRecipeId = store.currentRecipeId;
+    }
+
+    function resetAll(message) {
+        prepScenario();
+        store.photos = {};
+        store.currentRecipeId = SOUP;
+        store.page = 'detail';
+        store.cookingIndex = 0;
+        store.savedIndex = 0;
+        store.photos = {};
+        ui.simulateSaveFail = false;
+        failToggle.checked = false;
+        ui.fav = false;
+        setLog(message || '默认占位：紫菜蛋花汤未上传成品照，显示分类插画 🥣。');
+        renderPhone();
+    }
+
+    function startCooking() {
+        const recipe = currentRecipe();
+        ui.banner = null;
+        ui.sheet = null;
+        ui.pendingPhoto = null;
+        ui.saveError = '';
+        if (ui.saving) return;
+        store.page = 'cooking';
+        const saved = store.savedIndex;
+        store.cookingIndex = saved > 0 && saved < recipe.steps.length ? saved : 0;
+        setLog(`进入做饭步骤：${recipe.name} 第 ${store.cookingIndex + 1} / ${recipe.steps.length} 步（原型不保存真实进度）。`);
+        renderPhone();
+    }
+
+    function exitCooking() {
+        if (store.page === 'cooking') {
+            store.savedIndex = store.cookingIndex > 0 ? store.cookingIndex : 0;
+        } else {
+            store.savedIndex = 0;
+        }
+        ui.banner = null;
+        ui.sheet = null;
+        ui.pendingPhoto = null;
+        ui.saveError = '';
+        store.page = 'detail';
+        ui.detailScrollTop = 0;
+        setLog(store.savedIndex > 0
+            ? `已退出并保留进度（原型第 ${store.savedIndex + 1} 步），返回详情仍显示当前成品照状态。`
+            : '已退出做饭步骤，返回详情。');
+        renderPhone();
+    }
+
+    function openPicker(options) {
+        const replace = Boolean(options && options.replace);
+        if (ui.saving) return;
+        ui.sheet = 'picker';
+        ui.pendingPhoto = null;
+        ui.pendingReplace = replace;
+        ui.saveError = '';
+        ui.banner = null;
+        setLog(replace ? '打开选图：选择新照片后将确认是否更换当前成品照。' : '打开选图：选择一张成品照，保存后替换默认占位。');
+        renderPhone();
+    }
+
+    function beginSave() {
+        if (!ui.pendingPhoto || ui.saving) return;
+        const photo = ui.pendingPhoto;
+        const willReplace = Boolean(currentPhoto());
+        clearSaveTimer();
+        const seq = saveSeq;
+        ui.saving = true;
+        ui.saveError = '';
+        setLog(willReplace ? '正在保存并替换成品照…' : '正在保存成品照…');
+        renderPhone();
+        saveTimer = setTimeout(() => {
+            saveTimer = null;
+            if (seq !== saveSeq) return;
+            ui.saving = false;
+            if (ui.simulateSaveFail) {
+                ui.saveError = '保存失败：本次未写入新照片，当前展示保持不变。请检查本地空间后重试。';
+                ui.sheet = 'picker';
+                setLog('保存失败：原成品照或默认占位保持不变，可点击「重试保存」。');
+                renderPhone();
+                return;
+            }
+            const id = store.currentRecipeId;
+            store.photos[id] = { key: photo.key, label: photo.label, src: photo.src };
+            ui.sheet = null;
+            ui.pendingPhoto = null;
+            ui.pendingReplace = false;
+            ui.saveError = '';
+            ui.banner = null;
+            setLog(willReplace
+                ? `已更换成品照：${currentRecipe().name} 展示示例图「${photo.label}」，旧照片从本机移除。`
+                : `已上传成品照：${currentRecipe().name} 展示示例图「${photo.label}」，仅保存在本机。`);
+            showToast(willReplace ? '成品照已更换，仅保存在本机' : '成品照已保存，仅保存在本机');
+        }, 360);
+    }
+
+    function selectPhoto(key) {
+        if (ui.saving) return;
+        const photo = photoByKey(key);
+        if (!photo) return;
+        ui.pendingPhoto = photo;
+        ui.saveError = '';
+        if (currentPhoto()) {
+            ui.sheet = 'replace';
+            setLog(`已选中示例图「${photo.label}」，等待确认是否替换当前成品照。`);
+            renderPhone();
+            return;
+        }
+        setLog(`已选中示例图「${photo.label}」，正在保存…`);
+        beginSave();
+    }
+
+    function cancelSheet() {
+        if (ui.saving) return;
+        const hadSheet = Boolean(ui.sheet);
+        ui.sheet = null;
+        ui.pendingPhoto = null;
+        ui.pendingReplace = false;
+        ui.saveError = '';
+        if (hadSheet) setLog('已取消操作，当前成品照或默认占位保持不变。');
+        renderPhone();
+    }
+
+    function denyPermission() {
+        if (ui.saving) return;
+        ui.sheet = null;
+        ui.pendingPhoto = null;
+        ui.pendingReplace = false;
+        ui.saveError = '';
+        ui.banner = {
+            type: 'error',
+            text: '未获得相册权限，无法选择成品照；当前显示保持不变。请在系统设置中允许相册/相机权限后重试。'
+        };
+        setLog('相册权限被拒绝：不写入照片，保留当前成品照或默认插画。');
+        renderPhone();
+    }
+
+    function openDeleteConfirm() {
+        if (ui.saving || !currentPhoto()) return;
+        ui.sheet = 'delete';
+        ui.pendingPhoto = null;
+        ui.saveError = '';
+        setLog('打开删除确认：说明删除后恢复默认插画，且无法恢复。');
+        renderPhone();
+    }
+
+    function confirmDelete() {
+        if (ui.saving) return;
+        const recipe = currentRecipe();
+        delete store.photos[store.currentRecipeId];
+        ui.sheet = null;
+        ui.pendingPhoto = null;
+        ui.saveError = '';
+        ui.banner = null;
+        setLog(`已删除成品照：${recipe.name} 恢复默认分类插画 ${recipe.art}。`);
+        showToast('已删除成品照，恢复默认插画');
+    }
+
+    function dismissBanner() {
+        ui.banner = null;
+        setLog('已关闭提示，当前成品照状态保持不变。');
+        renderPhone();
+    }
+
+    function handlePhoneClick(event) {
+        if (event.target.classList && event.target.classList.contains('sheet-mask')) {
+            cancelSheet();
+            return;
+        }
+        const trigger = event.target.closest('[data-action]');
+        if (!trigger) return;
+        const action = trigger.dataset.action;
+        if (action === 'nav-back') {
+            setLog('点击返回：原型演示停留在当前详情页。');
+            showToast('返回上一页（原型演示）');
+            return;
+        }
+        if (action === 'toggle-fav') {
+            ui.fav = !ui.fav;
+            setLog(ui.fav ? '已收藏（仅原型视觉状态）。' : '已取消收藏（仅原型视觉状态）。');
+            renderPhone();
+            return;
+        }
+        if (action === 'pick') { openPicker({ replace: false }); return; }
+        if (action === 'pick-replace') { openPicker({ replace: true }); return; }
+        if (action === 'select-photo') { selectPhoto(trigger.dataset.key); return; }
+        if (action === 'retry-save') {
+            if (!ui.pendingPhoto) return;
+            beginSave();
+            return;
+        }
+        if (action === 'deny-permission') { denyPermission(); return; }
+        if (action === 'cancel-sheet') { cancelSheet(); return; }
+        if (action === 'confirm-replace') { beginSave(); return; }
+        if (action === 'ask-delete') { openDeleteConfirm(); return; }
+        if (action === 'confirm-delete') { confirmDelete(); return; }
+        if (action === 'start-cook') { startCooking(); return; }
+        if (action === 'exit-cook') { exitCooking(); return; }
+        if (action === 'prev-step') {
+            if (store.cookingIndex <= 0) return;
+            store.cookingIndex -= 1;
+            setLog(`回到上一步：${currentRecipe().name} 第 ${store.cookingIndex + 1} 步。`);
+            renderPhone();
+            return;
+        }
+        if (action === 'next-step') {
+            const total = currentRecipe().steps.length;
+            if (store.cookingIndex + 1 < total) {
+                store.cookingIndex += 1;
+                setLog(`下一步：${currentRecipe().name} 第 ${store.cookingIndex + 1} / ${total} 步。`);
+                renderPhone();
+            } else {
+                store.cookingIndex = 0;
+                store.savedIndex = 0;
+                store.page = 'finished';
+                ui.banner = null;
+                setLog(`${currentRecipe().name} 做法看完：完成卡片显示「上传成品照」入口；不自动记为做过、不扣库存。`);
+                renderPhone();
+            }
+            return;
+        }
+        if (action === 'restart-cook') {
+            store.savedIndex = 0;
+            store.page = 'cooking';
+            store.cookingIndex = 0;
+            ui.banner = null;
+            setLog(`再看一遍：回到 ${currentRecipe().name} 第 1 步。`);
+            renderPhone();
+            return;
+        }
+        if (action === 'back-detail') {
+            store.savedIndex = 0;
+            store.page = 'detail';
+            ui.banner = null;
+            ui.detailScrollTop = 0;
+            setLog(`返回详情：${currentRecipe().name} 顶部展示当前成品照（${currentPhoto() ? '用户示例图' : '默认分类插画'}）。`);
+            renderPhone();
+            return;
+        }
+        if (action === 'dismiss-banner') { dismissBanner(); return; }
+    }
+
+    function runScenario(name) {
+        if (name === 'reset') {
+            resetAll('默认占位：紫菜蛋花汤未上传成品照，显示分类插画 🥣。');
+            return;
+        }
+        if (name === 'with-photo') {
+            prepScenario();
+            store.currentRecipeId = SOUP;
+            store.page = 'detail';
+            store.photos[SOUP] = photoByKey('a');
+            ui.simulateSaveFail = false;
+            failToggle.checked = false;
+            setLog('已上传：紫菜蛋花汤在本机保留一张成品照「暖光餐桌」，详情顶部替换默认插画。');
+            renderPhone();
+            return;
+        }
+        if (name === 'finish') {
+            prepScenario();
+            store.currentRecipeId = SOUP;
+            delete store.photos[SOUP];
+            store.page = 'finished';
+            ui.simulateSaveFail = false;
+            failToggle.checked = false;
+            setLog('做饭完成：步骤已看完，完成卡片提供「上传成品照」入口；未上传时显示默认插画。');
+            renderPhone();
+            return;
+        }
+        if (name === 'finish-photo') {
+            prepScenario();
+            store.currentRecipeId = SOUP;
+            store.photos[SOUP] = photoByKey('b');
+            store.page = 'finished';
+            ui.simulateSaveFail = false;
+            failToggle.checked = false;
+            setLog('做饭完成且已有成品照：完成卡片直接展示已保存的「深色台面」示例图。');
+            renderPhone();
+            return;
+        }
+        if (name === 'toggle-recipe') {
+            prepScenario();
+            store.currentRecipeId = store.currentRecipeId === SOUP ? FISH : SOUP;
+            store.page = 'detail';
+            const recipe = currentRecipe();
+            const photo = currentPhoto();
+            setLog(photo
+                ? `切换至${recipe.name}：展示它自己的成品照「${photo.label}」。`
+                : `切换至${recipe.name}：未上传成品照，显示对应分类插画 ${recipe.art}；与另一道菜互不影响。`);
+            renderPhone();
+            return;
+        }
+        if (name === 'save-fail') {
+            prepScenario();
+            store.currentRecipeId = SOUP;
+            delete store.photos[SOUP];
+            store.page = 'detail';
+            ui.simulateSaveFail = true;
+            failToggle.checked = true;
+            ui.sheet = 'picker';
+            ui.pendingPhoto = photoByKey('a');
+            ui.saveError = '';
+            setLog('模拟保存失败：正在尝试保存示例图，完成后保留默认占位。');
+            renderPhone();
+            beginSave();
+            return;
+        }
+        if (name === 'permission-denied') {
+            prepScenario();
+            store.currentRecipeId = SOUP;
+            store.photos[SOUP] = photoByKey('a');
+            store.page = 'detail';
+            ui.simulateSaveFail = false;
+            failToggle.checked = false;
+            ui.banner = {
+                type: 'error',
+                text: '未获得相册权限，无法选择新的成品照；当前成品照保持不变。请在系统设置中允许相册/相机权限后重试。'
+            };
+            setLog('相册权限被拒绝：保留原有成品照展示，不进入选图、不改变照片。');
+            renderPhone();
+            return;
+        }
+        if (name === 'missing-file') {
+            prepScenario();
+            store.currentRecipeId = SOUP;
+            delete store.photos[SOUP];
+            store.page = 'detail';
+            ui.simulateSaveFail = false;
+            failToggle.checked = false;
+            ui.banner = {
+                type: 'info',
+                text: '成品照文件已不存在（可能被系统清理）；已清理无效索引并回退为默认分类插画 🥣。'
+            };
+            setLog('照片文件丢失：清理无效索引，回退默认插画。');
+            renderPhone();
+        }
+    }
+
+    phone.addEventListener('click', handlePhoneClick);
+    document.getElementById('scenarioButtons').addEventListener('click', event => {
+        const button = event.target.closest('[data-scenario]');
+        if (!button) return;
+        runScenario(button.dataset.scenario);
+    });
+    failToggle.addEventListener('change', () => {
+        ui.simulateSaveFail = failToggle.checked;
+        setLog(ui.simulateSaveFail
+            ? '已开启「模拟保存失败」：下一次保存会失败并保留原状态。'
+            : '已关闭「模拟保存失败」：下一次保存会正常成功。');
+    });
+
+    resetAll();
+})();
+</script>
+</body>
+</html>

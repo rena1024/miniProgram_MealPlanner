@@ -5,6 +5,13 @@ const resolver = require('./recipe-resolver');
 const api = require('./api');
 const inventoryService = require('./inventory');
 
+// 首页筛选分组对齐当前菜谱结构化字段：cuisineGroup、category 与可组合的偏好规则。
+const FILTER_OPTIONS = {
+    cuisines: ['全部', '中餐', '西餐', '日韩', '东南亚', '其他'],
+    categories: ['全部', '荤菜', '素菜', '水产', '主食', '汤与粥', '早餐', '甜品', '饮品', '调料', '半成品加工'],
+    preferences: ['清库存', '快手', '速食', '家常', '减脂', '快乐餐', '辣', '面']
+};
+
 class RecipeService {
     constructor() {
         this.local = null;
@@ -18,19 +25,37 @@ class RecipeService {
 
         // Handle Local Recipe Format
         if (meal.name && Array.isArray(meal.ingredients) && Array.isArray(meal.steps)) {
-            // Map difficulty number to string if needed, or keep as number
-            // Local format: difficulty is 1, 2, 3
+            const ingredientItems = recipeContent.ingredientItemsFor(meal);
+            const tags = [meal.category, meal.cuisine]
+                .filter((tag, index, list) => tag && list.indexOf(tag) === index);
             return {
                 id: meal.id || Math.random().toString(36).substr(2, 9),
                 name: meal.name,
-                title: meal.name,
-                image: meal.image || '', // Local recipes might not have images yet
-                ingredients: meal.ingredients, // Already an array of strings
-                steps: meal.steps.map((step, index) => ({ text: step, index: index + 1 })),
+                title: meal.title || meal.name,
+                image: meal.image || '',
+                // 匹配、搜索与清单展示使用食材名称；结构化用量保留在 ingredientItems 中。
+                ingredients: ingredientItems.map(item => item.name),
+                ingredientItems,
+                steps: meal.steps.map((step, index) => {
+                    if (typeof step === 'string') return { text: step, index: index + 1 };
+                    return {
+                        text: step && step.text ? String(step.text) : '',
+                        index: step && Number.isInteger(step.index) ? step.index : index + 1
+                    };
+                }).filter(step => step.text),
                 difficulty: meal.difficulty || 1,
-                tags: [meal.category, meal.healthy ? '健康' : ''].filter(Boolean),
+                tags,
                 time: meal.time,
+                timeEstimated: !!meal.timeEstimated,
+                timeSource: meal.timeSource || null,
                 calories: meal.calories,
+                servings: meal.servings,
+                contentType: meal.contentType || 'normal',
+                cuisineGroup: meal.cuisineGroup || '',
+                cuisine: meal.cuisine || '',
+                cuisineConfidence: meal.cuisineConfidence || '',
+                tips: meal.tips || '',
+                note: meal.note || '',
                 raw: meal
             };
         }
@@ -137,29 +162,39 @@ class RecipeService {
         return result.status === 'found' ? result.recipe : null;
     }
 
-    matches(recipe, { tags = [], cuisine = 'all', query = '', ingredient }) {
+    matches(recipe, { tags = [], cuisine = 'all', category = 'all', query = '', ingredient } = {}) {
         const { title, ingredients, raw } = recipe;
-        const category = raw.category || '';
-        const text = [title, category, ...recipe.tags].join(' ');
+        const categoryName = raw.category || recipe.category || '';
+        const cuisineGroup = recipe.cuisineGroup || raw.cuisineGroup || '';
+        const cuisineName = recipe.cuisine || raw.cuisine || '';
+        const contentType = recipe.contentType || raw.contentType || 'normal';
+        const text = [title, categoryName, ...(recipe.tags || [])].join(' ');
         const all = [text, ...ingredients].join(' ');
-        const type = ['美式', '法式', '意式', '葡式'].includes(raw.cuisineType) ? '西餐' : raw.cuisineType;
-        if (cuisine !== 'all' && (type ? type !== cuisine : !text.includes(cuisine))) return false;
+        if (category && category !== 'all' && categoryName !== category) return false;
+        if (cuisine && cuisine !== 'all' && cuisineGroup !== cuisine && cuisineName !== cuisine) return false;
         if (ingredient && !ingredients.some(i => normalize(i) === normalize(ingredient))) return false;
         if (query && ![title, ...ingredients].some(i => normalize(i).includes(normalize(query)))) return false;
-        return tags.every(tag => {
+        if (!tags.length) return true;
+        return tags.some(tag => {
             switch (tag) {
                 case '清库存': return recipe.score > 0;
                 case '快乐餐': return recipe.calories > 400 || /面|汉堡|炸鸡|披萨/.test(text);
-                case '家常': return /家常|川菜|湘菜/.test(text);
-                case '减脂': return recipe.calories < 400 || raw.healthy || text.includes(tag);
+                case '家常': return cuisineName === '家常菜';
+                case '减脂': return typeof recipe.calories === 'number' && recipe.calories < 400;
                 case '快手': return recipe.time > 0 && recipe.time <= 15;
-                case '速食': return text.includes('速食');
+                case '速食': return contentType === 'instant';
                 case '辣': return /辣|泡椒|剁椒|花椒|川菜|湘菜/.test(all);
-                case '素': return !/肉|鸡|鸭|鱼|虾|蟹|猪|牛|羊|排骨|火腿|香肠|培根|海鲜|花蛤|海参|鳝|蚝油/.test(all.replace(/鸡蛋|牛奶|奶牛|牛油果|鸡毛菜|鸡腿菇|鱼香/g, ''));
-                case '甜点': return /甜品|甜点|烘焙|饮品/.test(text);
-                case '早餐': return /早餐|粥|吐司|三明治|煎饼|燕麦|豆浆|包子|馒头|蛋饼/.test(text);
+                case '素': {
+                    if (categoryName === '荤菜' || categoryName === '水产') return false;
+                    const meatText = all.replace(/鸡蛋|牛奶|奶牛|牛油果|鸡毛菜|鸡腿菇|鸡精|鱼香|蚝油/g, '');
+                    return !/肉|鸡|鸭|鱼|虾|蟹|猪|牛|羊|排骨|火腿|香肠|培根|海鲜|花蛤|海参|鳝|蚝|贝|蛤|蚝|螺|肠/.test(meatText);
+                }
+                case '甜点': return categoryName === '甜品' || categoryName === '饮品' || /甜品|甜点|烘焙|饮品/.test(text);
+                case '早餐': return categoryName === '早餐' || /早餐|粥|吐司|三明治|煎饼|燕麦|豆浆|包子|馒头|蛋饼/.test(text);
                 case '面': return /面(?!粉|包|糊|团)/.test(title) || /面条|意面|挂面|拉面/.test(text);
-                case '汤': return (/汤|羹/.test(title)) && !/面|粉|米线|粉丝|拉面|汤圆|汤达人/.test(title);
+                case '汤': return categoryName === '汤与粥' || (/[汤羹]/.test(title)
+                    && !['饮品', '甜品', '调料', '半成品加工'].includes(categoryName)
+                    && !/面|粉|米线|粉丝|拉面|汤圆|汤达人/.test(title));
                 default: return text.includes(tag);
             }
         });
@@ -196,8 +231,8 @@ class RecipeService {
         return pool[Math.floor(Math.random() * count)] || null;
     }
 
-    async recommend(tags = [], cuisineType = 'all', previous = '') {
-        const options = { tags, cuisine: cuisineType };
+    async recommend(tags = [], cuisineType = 'all', previous = '', category = 'all') {
+        const options = { tags, cuisine: cuisineType, category };
         const list = await this.supplement(this.localCandidates(options), options);
         return this.pick(list, previous, tags.includes('清库存'));
     }
@@ -238,4 +273,6 @@ class RecipeService {
     }
 }
 
-module.exports = new RecipeService();
+const recipes = new RecipeService();
+recipes.filterOptions = FILTER_OPTIONS;
+module.exports = recipes;

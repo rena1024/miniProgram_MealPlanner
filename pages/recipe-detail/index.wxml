@@ -1,27 +1,77 @@
 <!--pages/recipe-detail/index.wxml-->
 <view class="ui-page detail-page">
   <block wx:if="{{cookingActive}}">
-    <view class="cook-top">
-      <button class="cook-back" bindtap="exitCooking">‹ 退出并保留进度</button>
-      <text class="cook-title">{{recipeText.title}}</text>
-    </view>
-
-    <view wx:if="{{cookingFinished}}" class="complete-card">
-      <text class="complete-icon">🎉</text>
-      <text class="complete-title">做法看完了</text>
-      <text class="complete-desc">查看步骤不会自动记为做过，也不扣减库存；实际用餐记录与库存确认在第 5 轮设计。</text>
-      <view class="complete-actions">
-        <button class="ui-btn ui-btn-ghost" bindtap="restartCooking">再看一遍</button>
-        <button class="ui-btn ui-btn-primary" bindtap="exitCooking">返回详情</button>
+    <view wx:if="{{cookingFinished}}" class="complete-wrap">
+      <view wx:if="{{photoBanner}}" class="photo-banner photo-banner-{{photoBanner.type}}">
+        <view class="photo-banner-body">
+          <text class="photo-banner-text">{{photoBanner.text}}</text>
+          <view wx:if="{{photoBanner.retry}}" class="photo-banner-actions">
+            <button class="photo-banner-retry" bindtap="onRetryPhotoSave" disabled="{{photoSaving}}">{{photoSaving ? '正在保存…' : '重试保存'}}</button>
+          </view>
+        </view>
+        <button class="photo-banner-close" bindtap="dismissPhotoBanner" aria-label="关闭提示">×</button>
+      </view>
+      <view class="complete-card ui-card">
+        <view class="hero-media complete-media">
+          <image wx:if="{{photo}}" class="hero-photo" src="{{photo.path}}" mode="aspectFill"/>
+          <view wx:else class="dish-art">{{recipeText.art}}</view>
+          <view class="media-badge {{photo ? 'mine' : 'default'}}">
+            <view wx:if="{{photo}}" class="badge-dot"></view>
+            <text>{{photo ? '我的成品' : '默认插画'}}</text>
+          </view>
+        </view>
+        <view class="complete-body">
+          <view class="complete-head">
+            <text class="complete-icon">🎉</text>
+            <view class="complete-head-text">
+              <view class="complete-title">做法看完了</view>
+              <view class="complete-kicker">
+                <text>{{recipeText.title}}</text>
+                <text wx:if="{{recipeText.time}}"> · {{recipeText.time}}</text>
+              </view>
+              <view wx:if="{{cookingVersionTitle}}" class="complete-kicker">版本：{{cookingVersionTitle}} · 步骤 {{cookingTotal}} 步</view>
+            </view>
+          </view>
+          <view class="complete-desc">查看步骤不会自动记为做过，也不扣减库存。可以拍一张成品照，留作自己的成品展示；每道菜只保留一张，仅保存在本机。</view>
+          <view class="photo-strip finish-strip {{photo ? 'has-photo' : ''}}">
+            <block wx:if="{{photo}}">
+              <view class="photo-info">
+                <view class="photo-title">我的成品照</view>
+                <view class="photo-desc">仅保存在本机 · 更换会替换当前照片</view>
+              </view>
+              <view class="photo-actions">
+                <button class="mini-btn ghost" bindtap="onChoosePhoto" disabled="{{photoSaving}}">更换</button>
+                <button class="mini-btn text-danger" bindtap="onDeletePhoto" disabled="{{photoSaving}}">删除</button>
+              </view>
+            </block>
+            <block wx:else>
+              <view class="photo-info">
+                <view class="photo-title">还没上传成品照</view>
+                <view class="photo-desc">做完后拍一张，只保存在本机</view>
+              </view>
+              <view class="photo-actions">
+                <button class="mini-btn primary" bindtap="onChoosePhoto" disabled="{{photoSaving}}">上传成品照</button>
+              </view>
+            </block>
+          </view>
+          <view class="complete-actions">
+            <button class="ui-btn ui-btn-ghost" bindtap="restartCooking">再看一遍</button>
+            <button class="ui-btn ui-btn-primary" bindtap="exitCooking">返回详情</button>
+          </view>
+        </view>
       </view>
     </view>
 
     <block wx:else>
       <view class="cook-body">
+        <view wx:if="{{cookingVersionTitle}}" class="cook-version-row">
+          <text class="cook-version-tag">当前版本：{{cookingVersionTitle}}</text>
+        </view>
         <text class="ui-muted">步骤 {{cookingStepNumber}} / {{cookingTotal}}</text>
         <view class="progress-line">
           <view class="progress-fill" style="width: {{cookingTotal ? cookingStepNumber / cookingTotal * 100 : 0}}%"></view>
         </view>
+        <text wx:if="{{cookingStageTitle}}" class="cook-stage-title">{{cookingStageTitle}}</text>
         <text class="step-kicker">STEP {{cookingStepNumber}}</text>
         <view class="step-text">{{cookingStep}}</view>
         <view class="step-dots">
@@ -41,6 +91,15 @@
 
     <block wx:else>
       <view class="detail-scroll">
+        <view wx:if="{{photoBanner}}" class="photo-banner photo-banner-{{photoBanner.type}}">
+          <view class="photo-banner-body">
+            <text class="photo-banner-text">{{photoBanner.text}}</text>
+            <view wx:if="{{photoBanner.retry}}" class="photo-banner-actions">
+              <button class="photo-banner-retry" bindtap="onRetryPhotoSave" disabled="{{photoSaving}}">{{photoSaving ? '正在保存…' : '重试保存'}}</button>
+            </view>
+          </view>
+          <button class="photo-banner-close" bindtap="dismissPhotoBanner" aria-label="关闭提示">×</button>
+        </view>
         <view class="detail-top">
           <view class="title-block">
             <view class="title-line">
@@ -56,7 +115,35 @@
         </view>
 
         <view class="hero ui-card">
-          <view class="dish-art">{{recipeText.art}}</view>
+          <view class="hero-media">
+            <image wx:if="{{photo}}" class="hero-photo" src="{{photo.path}}" mode="aspectFill"/>
+            <view wx:else class="dish-art">{{recipeText.art}}</view>
+            <view class="media-badge {{photo ? 'mine' : 'default'}}">
+              <view wx:if="{{photo}}" class="badge-dot"></view>
+              <text>{{photo ? '我的成品' : '默认插画'}}</text>
+            </view>
+          </view>
+          <view class="photo-strip {{photo ? 'has-photo' : ''}}">
+            <block wx:if="{{photo}}">
+              <view class="photo-info">
+                <view class="photo-title">我的成品照</view>
+                <view class="photo-desc">仅保存在本机 · 更换会替换当前照片</view>
+              </view>
+              <view class="photo-actions">
+                <button class="mini-btn ghost" bindtap="onChoosePhoto" disabled="{{photoSaving}}">更换</button>
+                <button class="mini-btn text-danger" bindtap="onDeletePhoto" disabled="{{photoSaving}}">删除</button>
+              </view>
+            </block>
+            <block wx:else>
+              <view class="photo-info">
+                <view class="photo-title">还没上传成品照</view>
+                <view class="photo-desc">做完后拍一张，只保存在本机</view>
+              </view>
+              <view class="photo-actions">
+                <button class="mini-btn primary" bindtap="onChoosePhoto" disabled="{{photoSaving}}">上传成品照</button>
+              </view>
+            </block>
+          </view>
           <view class="card-pad">
             <view class="meta-line">
               <text wx:if="{{recipeText.time}}">{{recipeText.time}}</text>
@@ -160,13 +247,52 @@
             <text wx:if="{{!hasSteps}}" class="ui-muted">待补充</text>
             <button wx:else class="inline-link" bindtap="startCooking">分步看做法 ›</button>
           </view>
-          <view wx:if="{{hasSteps}}" class="step-list">
-            <view class="step-item" wx:for="{{steps}}" wx:key="id">
-              <view class="step-num">{{item.index}}</view>
-              <text class="step-text-list">{{item.text}}</text>
+          <view wx:if="{{stepVersions.length}}" class="version-picker">
+            <view class="version-picker-head">
+              <text class="version-picker-title">选择做法版本</text>
+              <text class="version-picker-meta">共 {{stepVersions.length}} 个版本 · 已选 1 个</text>
+            </view>
+            <view class="version-list" role="radiogroup" aria-label="做法版本">
+              <button wx:for="{{stepVersions}}" wx:key="id"
+                class="version-card {{item.id === currentVersionId ? 'selected' : ''}}"
+                data-version-id="{{item.id}}" bindtap="onSelectVersion"
+                aria-label="{{item.title}}，{{item.stepCount}} 步，{{item.id === currentVersionId ? '当前选择' : '点击选择'}}">
+                <view class="version-radio">{{item.id === currentVersionId ? '✓' : ''}}</view>
+                <view class="version-info">
+                  <text class="version-name">{{item.title}}</text>
+                  <text class="version-meta">{{item.hint ? item.hint + ' · ' : ''}}{{item.stepCount}} 步</text>
+                  <view wx:if="{{item.savedStep > 0}}" class="version-badges">
+                    <text class="version-badge saved">已做至第 {{item.savedStep + 1}} 步</text>
+                  </view>
+                </view>
+              </button>
             </view>
           </view>
+          <view wx:if="{{hasSteps}}" class="step-list">
+            <block wx:for="{{steps}}" wx:key="id">
+              <view wx:if="{{item.stageTitle}}" class="stage-heading">{{item.stageTitle}}</view>
+              <view class="step-item">
+                <view class="step-num">{{item.index}}</view>
+                <text class="step-text-list">{{item.text}}</text>
+              </view>
+            </block>
+          </view>
           <view wx:else class="note-card warn">暂无烹饪步骤，资料待补充；这里不会出现无效的“开始做”按钮。</view>
+          <view wx:if="{{optionalStepGroups.length}}" class="optional-groups">
+            <view class="optional-group" wx:for="{{optionalStepGroups}}" wx:key="id">
+              <view class="optional-group-head">
+                <text class="optional-group-title">{{item.title}}</text>
+                <text class="ui-tag ui-tag-warn">可选搭配</text>
+              </view>
+              <text class="optional-group-note">这是可选搭配做法，不属于主步骤，也不会出现在「分步看做法」里。</text>
+              <view class="optional-step-list">
+                <view class="step-item" wx:for="{{item.steps}}" wx:for-item="step" wx:key="id">
+                  <view class="step-num optional">{{step.index}}</view>
+                  <text class="step-text-list">{{step.text}}</text>
+                </view>
+              </view>
+            </view>
+          </view>
         </view>
 
       </view>
