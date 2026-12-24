@@ -1,5 +1,8 @@
 <!--pages/settings/index.wxml-->
-<view class="container">
+<view class="ui-page settings-page">
+  <view class="page-head">
+    <text class="ui-page-title">设置</text>
+  </view>
   <view class="section">
     <view class="section-title">猫爪指针</view>
     <view class="section-desc">选择转盘顶部猫爪指针样式，可单只居中或五只一起。</view>
@@ -98,6 +101,6 @@
   </view>
 
   <view class="footer">
-    <button class="btn-save" bindtap="goBack">完成</button>
+    <button class="ui-btn ui-btn-primary" bindtap="goBack">完成</button>
   </view>
 </view>

@@ -470,3 +470,19 @@ test('首页有成品照时优先展示：揭晓主图、最近推荐与搜索�
     dishPhotos.photos = {};
     page.onUnload();
 });
+
+test('首页引入统一主题修复冲突标签样式，全局底色与页面底色一致', () => {
+    const homeWxss = fs.readFileSync(path.join(__dirname, '../pages/index/index.wxss'), 'utf8');
+    const themeWxss = fs.readFileSync(path.join(__dirname, '../styles/theme.wxss'), 'utf8');
+    const appWxss = fs.readFileSync(path.join(__dirname, '../app.wxss'), 'utf8');
+    const appJson = JSON.parse(fs.readFileSync(path.join(__dirname, '../app.json'), 'utf8'));
+    assert.ok(homeWxss.includes('@import "../../styles/theme.wxss";'));
+    assert.ok(themeWxss.includes('.ui-tag-green'));
+    assert.ok(themeWxss.includes('.ui-tag-orange'));
+    assert.match(appWxss, /page\s*\{[^}]*background-color:\s*#fffcf6/i);
+    assert.equal(appJson.window.backgroundColor.toUpperCase(), '#FFFCF6');
+    assert.equal(appJson.window.navigationBarBackgroundColor.toUpperCase(), '#FFFCF6');
+    // 偏好管理入口与跳过按钮保留视觉尺寸同时扩大命中区
+    assert.ok(homeWxss.includes('.pref-manage::before'));
+    assert.ok(homeWxss.includes('.list-skip::before'));
+});

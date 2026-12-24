@@ -180,7 +180,7 @@
 
 ### 第 6 轮 · P2 我的、偏好与下一餐
 
-**第 6 轮状态（2026-12-22）**　轻量偏好部分实现并待原生验收。按确认的 [preferences-v1 原型](prototypes/preferences-v1/index.html)实现一般菜系/口味偏好、「今天不想吃」（次日自动失效并清理）与「不喜欢」（可恢复）及推荐联动（`services/preferences.js`、`tests/preferences.test.js` 11 项，全量回归 113 项通过）；按用户确认，偏好入口为「我的 → 我的偏好」独立页面 `pages/preferences/index`，**不放入设置页**。用餐记录、常备食材与「最近吃过降权」等依赖第 5 轮餐次数据或持续记账的部分仍随第 5 轮暂缓；原生页面、窄屏与截图验收待执行。
+**第 6 轮状态（2026-12-22）**　轻量偏好部分实现并待原生验收。按确认的 [preferences-v1 原型](prototypes/preferences-v1/index.html)实现一般菜系/口味偏好、「今天不想吃」（次日自动失效并清理）与「不喜欢」（可恢复）及推荐联动（`services/preferences.js`、`tests/preferences.test.js` 11 项，全量回归 116 项通过）；按用户确认，偏好入口为「我的 → 我的偏好」独立页面 `pages/preferences/index`，**不放入设置页**。用餐记录、常备食材与「最近吃过降权」等依赖第 5 轮餐次数据或持续记账的部分仍随第 5 轮暂缓；原生页面、窄屏与截图验收待执行。
 
 **涉及**　[我的](../pages/my/)、[我的偏好](../pages/preferences/)、[收藏](../pages/favorites/)、[做过](../pages/cooked/)、[推荐服务](../services/recipes.js)、[首页](../pages/index/index.js)。已新增 `services/preferences.js`、`pages/preferences/index.{js,wxml,wxss,json}`、`tests/preferences.test.js`；未改 `pages/settings/`。
 
@@ -232,7 +232,7 @@
 - [ ] 使用微信工具编译并检查对应页面；浏览器模拟可用于布局对照，不能代替原生交互或设备验收。
 - [ ] 使用同一套样例记录前后差异和待确认项。回写[产品总纲](product-analysis-and-roadmap.md)与本文。提交、推送、部署和发布各自按实际授权执行。
 
-2026-12-24 复跑 `node --test tests/*.test.js` 113 项通过（home 15、p0-trust 6、recipe-flow 15、inventory-flow 14、nearby-flow 23、purchase 12、recipe-import 8、dish-photo 6、preferences 11、recent-choices 3；含库存同日同名合并 1 项），本地菜谱为 HowToCook 374 条结构化数据（`validate.mjs` 0 提示）；2026-12-15 第 4 轮实施后复跑基线为 57 项。建议将模拟用例与接入真实服务的验收分开记录。
+2026-12-24 复跑 `node --test tests/*.test.js` 116 项通过（home 16、p0-trust 6、recipe-flow 15、inventory-flow 15、nearby-flow 23、purchase 13、recipe-import 8、dish-photo 6、preferences 11、recent-choices 3；含库存同日同名合并 1 项），本地菜谱为 HowToCook 374 条结构化数据（`validate.mjs` 0 提示）；2026-12-15 第 4 轮实施后复跑基线为 57 项。建议将模拟用例与接入真实服务的验收分开记录。
 
 ### 跨版本验收样例
 
@@ -270,3 +270,5 @@
 ## 8. 建议第一次启动的工作包
 
 先执行 **第 0 轮和第 1 轮的视觉探索**。准备空库存、番茄临期缺鸡蛋、完整备料、已购待入库、真实门店查询失败五组样例。产出首页验收问题表，以及「菜谱详情 → 勾选缺料 → 购物清单 → 返回详情」可点击原型。原型同时展示缺料和齐备两种状态，评审重点是用户能否自然找到下一步。确认后再确定该轮具体文件改动和开发顺序。
+
+2026-12-24 按确认的 [user-recipes-v1 原型](prototypes/user-recipes-v1/index.html)新增「我的专属菜单」（本地自建菜谱，入口在「我的 → 我的菜谱」，仅保存在本机、不上传不同步、不改官方 374 条菜谱），新增 `services/user-recipes.js`、`pages/my-recipes/index`、`pages/recipe-edit/index` 与 `tests/user-recipes.test.js` 3 项；`node --test tests/*.test.js` 119 项通过、`node tools/recipe-import/validate.mjs` 374 条 0 提示，原生页面与截图待验收。

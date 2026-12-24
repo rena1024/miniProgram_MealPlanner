@@ -57,6 +57,7 @@ Page({
     data: {
         loading: true,
         recipe: null,
+        isUserRecipe: false,
         recipeText: { title: '', time: '', servings: '', note: '', tags: [], art: '🍲' },
         isFavorite: false,
         banner: null,
@@ -112,9 +113,12 @@ Page({
         const result = recipeService.resolveRecipe(this.query);
         if (result.status !== 'found') {
             this.setData({ loading: false });
+            const deletedUserRecipe = result.status === 'notFound' && this.query.id.startsWith('user/');
             wx.showModal({
                 title: '🐱',
-                content: result.status === 'ambiguous' ? '存在多道同名菜谱，无法唯一匹配，请返回重新选择。' : '喵呜～这道菜本喵还不会做呢～',
+                content: deletedUserRecipe
+                    ? '这道本地菜谱已删除，无法再打开做法。'
+                    : (result.status === 'ambiguous' ? '存在多道同名菜谱，无法唯一匹配，请返回重新选择。' : '喵呜～这道菜本喵还不会做呢～'),
                 showCancel: false,
                 confirmText: '好的',
                 success: () => wx.navigateBack()
@@ -134,6 +138,8 @@ Page({
         }));
         this.setData({
             loading: false,
+            isUserRecipe: !!(this.recipe.raw && this.recipe.raw.source && this.recipe.raw.source.origin === 'user')
+                || (typeof this.recipe.id === 'string' && this.recipe.id.startsWith('user/')),
             recipeText: {
                 title: this.recipe.title,
                 time: recipeContent.formatTime(this.recipe),

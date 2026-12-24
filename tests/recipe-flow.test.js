@@ -735,7 +735,25 @@ test('二级页面统一使用原生导航返回键，导航栏不显示页面�
         const config = JSON.parse(fs.readFileSync(path.join(__dirname, '../pages', relative + '.json'), 'utf8'));
         assert.equal(config.navigationStyle, undefined, relative);
         assert.equal(config.navigationBarTitleText, '', relative);
+        assert.equal(config.navigationBarBackgroundColor, '#FFFCF6', relative);
+        assert.equal(config.navigationBarTextStyle, 'black', relative);
+        assert.equal(config.backgroundColor, '#FFFCF6', relative);
     });
+
+    // 添加食材与确认入库不再运行时改写原生标题，避免与“隐藏导航标题 + 页内标题”口径冲突
+    ['add-item/index.js', 'purchase-review/index.js'].forEach(relative => {
+        const source = fs.readFileSync(path.join(__dirname, '../pages', relative), 'utf8');
+        assert.equal(source.includes('setNavigationBarTitle'), false, relative);
+    });
+
+    // 设置页补齐页内标题并引入主题
+    const settingsWxml = fs.readFileSync(path.join(__dirname, '../pages/settings/index.wxml'), 'utf8');
+    const settingsWxss = fs.readFileSync(path.join(__dirname, '../pages/settings/index.wxss'), 'utf8');
+    assert.ok(settingsWxml.includes('ui-page-title'));
+    assert.ok(settingsWxml.includes('设置'));
+    assert.ok(settingsWxss.includes('@import "../../styles/theme.wxss";'));
+    assert.ok(settingsWxml.includes('ui-btn ui-btn-primary'));
+    assert.equal(settingsWxml.includes('btn-save'), false);
 });
 
 test('详情页菜谱未写明确用量的食材归还缺并只提示按需，库存只记有无归需确认且编辑返回后刷新', t => {
@@ -829,7 +847,6 @@ test('详情页菜谱未写明确用量的食材归还缺并只提示按需，�
     // 在编辑食材页保存明确数量后，返回详情 onShow 刷新应移出需确认。
     const editPage = createPage(addConfig);
     editPage.onLoad({ id: 'inv_ginger' });
-    editPage.onShow();
     assert.equal(editPage.data.mode, 'manual');
     assert.equal(editPage.data.editId, 'inv_ginger');
     assert.equal(editPage.data.name, '姜');

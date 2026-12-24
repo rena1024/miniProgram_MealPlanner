@@ -5,6 +5,8 @@
 .top-space { flex-shrink: 0; }
 .inventory-page.has-cook-footer { padding-bottom: calc(180rpx + env(safe-area-inset-bottom)); }
 .inventory-page.has-selection-bar { padding-bottom: calc(210rpx + env(safe-area-inset-bottom)); }
+/* 管理态右下角 FAB 固定在安全区上方，为列表末尾留出避让空间，避免遮挡行内“删除”。 */
+.inventory-page.has-fab { padding-bottom: calc(150rpx + env(safe-area-inset-bottom)); }
 .add-top-btn { min-height: 64rpx; padding: 0 22rpx; border-radius: 32rpx; background: #eb502c; color: #fff; font-size: 24rpx; font-weight: 700; }
 .add-top-btn::after { border: none; }
 
@@ -113,6 +115,7 @@ button.primary-action[disabled] {
   .inventory-page { padding-left: 24rpx; padding-right: 24rpx; padding-bottom: calc(24rpx + env(safe-area-inset-bottom)); }
   .inventory-page.has-cook-footer { padding-bottom: calc(180rpx + env(safe-area-inset-bottom)); }
   .inventory-page.has-selection-bar { padding-bottom: calc(210rpx + env(safe-area-inset-bottom)); }
+  .inventory-page.has-fab { padding-bottom: calc(150rpx + env(safe-area-inset-bottom)); }
   .cook-footer, .bottom-bar { padding-left: 24rpx; padding-right: 24rpx; }
   .results-head, .results-scroll { padding-left: 24rpx; padding-right: 24rpx; }
 }

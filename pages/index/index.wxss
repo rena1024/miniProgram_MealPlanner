@@ -1,3 +1,5 @@
+@import "../../styles/theme.wxss";
+
 page {
   background: #fffcf6;
   color: #30231e;
@@ -157,6 +159,7 @@ button[disabled] { color: inherit; background: transparent; }
 .pref-summary { font-size: 24rpx; color: #6b5c50; line-height: 1.45; overflow-wrap: anywhere; }
 .pref-excl { font-size: 22rpx; color: #b5391c; line-height: 1.45; overflow-wrap: anywhere; }
 .pref-manage {
+  position: relative;
   flex-shrink: 0;
   height: 60rpx;
   padding: 0 8rpx;
@@ -164,6 +167,8 @@ button[disabled] { color: inherit; background: transparent; }
   font-weight: 650;
   color: #b5391c;
 }
+/* 扩大易点区域但不改变视觉尺寸。 */
+.pref-manage::before { content: ''; position: absolute; top: -14rpx; right: -12rpx; bottom: -14rpx; left: -12rpx; }
 .reason.pref-reason { color: #b5391c; font-weight: 600; }
 .pref-reason + .reason { margin-top: 6rpx; }
 .feedback-btn {
@@ -320,6 +325,7 @@ button[disabled] { color: inherit; background: transparent; }
   border-bottom: none;
 }
 .list-skip {
+  position: relative;
   flex-shrink: 0;
   display: flex;
   align-items: center;
@@ -334,6 +340,7 @@ button[disabled] { color: inherit; background: transparent; }
   font-weight: 650;
   line-height: 1.3;
 }
+.list-skip::before { content: ''; position: absolute; top: -14rpx; right: -8rpx; bottom: -14rpx; left: -8rpx; }
 .pref-badge {
   display: inline-block;
   margin-top: 6rpx;

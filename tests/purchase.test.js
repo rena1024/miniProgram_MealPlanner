@@ -1,5 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 
 const store = {};
 const toasts = [];
@@ -802,4 +804,20 @@ test('预览校验、损坏存储与写入失败不崩溃、不误报成功、�
     assert.equal(store.inventory_data.length, 3);
     assert.equal(shoppingList.getItems()[0].status, 'purchased');
     assert.equal(stockOperation.getRecoverableOperation().status, 'partial_failed');
+});
+
+test('核对食材与确认入库页分段控件、选项 chip 档位统一', () => {
+    ['pages/ocr-review/index.wxss', 'pages/purchase-review/index.wxss'].forEach(relative => {
+        const css = fs.readFileSync(path.join(__dirname, '..', relative), 'utf8');
+        assert.match(css, /\.mode-toggle\s*\{[^}]*gap:\s*6rpx;[^}]*padding:\s*6rpx;[^}]*border-radius:\s*20rpx;[^}]*background-color:\s*#f1ede6/, relative);
+        assert.match(css, /\.mode-toggle button\s*\{[^}]*min-height:\s*64rpx;[^}]*border:\s*none;[^}]*background-color:\s*transparent/, relative);
+        assert.match(css, /\.mode-toggle button\.active\s*\{[^}]*background-color:\s*#eb502c;[^}]*color:\s*#ffffff/, relative);
+        assert.match(css, /\.mode-toggle button\.active\.presence\s*\{[^}]*background-color:\s*#327450;[^}]*color:\s*#ffffff/, relative);
+        assert.match(css, /\.option-chip\s*\{[^}]*min-height:\s*56rpx;[^}]*padding:\s*0 18rpx;[^}]*border-radius:\s*16rpx;[^}]*font-size:\s*23rpx;[^}]*font-weight:\s*550/, relative);
+    });
+    const addCss = fs.readFileSync(path.join(__dirname, '../pages/add-item/index.wxss'), 'utf8');
+    assert.match(addCss, /\.option-chip\s*\{[^}]*min-height:\s*56rpx;[^}]*padding:\s*0 18rpx;[^}]*border-radius:\s*16rpx;[^}]*font-size:\s*23rpx;[^}]*font-weight:\s*550/);
+    assert.match(addCss, /\.option-chip\.active\s*\{[^}]*font-weight:\s*650/);
+    const shoppingCss = fs.readFileSync(path.join(__dirname, '../pages/shopping/shopping.wxss'), 'utf8');
+    assert.match(shoppingCss, /\.unit-chip\s*\{[^}]*min-height:\s*56rpx;[^}]*padding:\s*0 18rpx;[^}]*border-radius:\s*16rpx;[^}]*font-size:\s*23rpx;[^}]*font-weight:\s*550/);
 });

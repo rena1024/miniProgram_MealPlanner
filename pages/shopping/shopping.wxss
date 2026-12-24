@@ -37,6 +37,7 @@
 .group-hint { text-align: right; }
 .group-head-actions { display: flex; align-items: baseline; justify-content: flex-end; gap: 12rpx; flex-shrink: 0; }
 .select-all-btn {
+  position: relative;
   margin: 0;
   padding: 0 18rpx;
   height: 56rpx;
@@ -48,6 +49,7 @@
   font-weight: 650;
   flex-shrink: 0;
 }
+.select-all-btn::before { content: ''; position: absolute; top: -16rpx; right: -10rpx; bottom: -16rpx; left: -10rpx; }
 .select-all-btn::after { border: none; }
 
 .shopping-row {
@@ -70,14 +72,22 @@
   margin: 2rpx 0 0;
   box-sizing: border-box;
 }
+/* 88rpx 命中区（44px），透明边框 22rpx + 负外边距保持 44rpx 布局占位与 44rpx 圆形视觉不变。 */
 .shopping-check {
-  border: 3rpx solid #cfc2b3;
+  width: 88rpx;
+  height: 88rpx;
+  margin: -20rpx -22rpx -22rpx;
+  padding: 0;
+  border: 22rpx solid transparent;
+  border-radius: 50%;
   background-color: #ffffff;
+  background-clip: padding-box;
+  box-shadow: inset 0 0 0 3rpx #cfc2b3;
   color: #ffffff;
   font-size: 24rpx;
 }
 .shopping-check::after { border: none; }
-.shopping-check.checked { background-color: #327450; border-color: #327450; }
+.shopping-check.checked { background-color: #327450; box-shadow: none; }
 .shopping-check-static { background-color: #b9b0a5; color: #ffffff; font-size: 22rpx; }
 .shopping-check-static.done { background-color: #327450; }
 
@@ -91,6 +101,7 @@
 .shopping-amount { font-size: 24rpx; color: #786e64; }
 
 .remove-btn {
+  position: relative;
   width: 52rpx;
   height: 52rpx;
   border-radius: 50%;
@@ -105,6 +116,7 @@
   padding: 0 0 4rpx;
   margin: 0;
 }
+.remove-btn::before { content: ''; position: absolute; top: -18rpx; right: -16rpx; bottom: -18rpx; left: -16rpx; }
 .remove-btn::after { border: none; }
 
 .add-free-btn {
@@ -163,16 +175,17 @@
 .flex1 { flex: 1; min-width: 0; }
 .sheet-unit-label { margin-top: 18rpx; color: #786e64; font-size: 23rpx; }
 .sheet-units { display: flex; flex-wrap: wrap; gap: 10rpx; margin-top: 10rpx; }
-/* 与复核页 option-chip 同档，避免同类单位选择控件跨页尺寸漂移。 */
+/* 与添加页/复核页/采购页 option-chip 同档：56rpx / 0 18rpx / 23rpx / 圆角 16rpx。 */
 .unit-chip {
-  min-height: 54rpx;
+  min-height: 56rpx;
   margin: 0;
-  padding: 0 16rpx;
-  border-radius: 14rpx;
+  padding: 0 18rpx;
+  border-radius: 16rpx;
   border: 1rpx solid #e9e2d8;
   background-color: #ffffff;
-  color: #786e64;
-  font-size: 22rpx;
+  color: #6d5c4d;
+  font-size: 23rpx;
+  font-weight: 550;
   line-height: 1.2;
   display: flex;
   align-items: center;

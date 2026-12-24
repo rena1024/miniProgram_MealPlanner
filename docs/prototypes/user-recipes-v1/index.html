@@ -1,0 +1,1093 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>iChi 饭搭子 · 我的菜谱（我的专属菜单）原型</title>
+<style>
+* { box-sizing: border-box; }
+:root {
+  --bg: #fffcf6;
+  --card: #ffffff;
+  --ink: #30231e;
+  --muted: #786e64;
+  --soft: #9a8d81;
+  --line: #eee5d8;
+  --line-soft: #f4ece1;
+  --primary: #eb4d27;
+  --primary-ink: #b5391c;
+  --select-bg: #fff0e8;
+  --select-line: #ffb197;
+  --green-bg: #f1f4e6;
+  --green-ink: #395334;
+  --confirm-green: #327450;
+  --danger: #eb502c;
+  --danger-bg: #fff3ee;
+}
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: #eeeae3;
+  color: var(--ink);
+  font: 14px/1.5 -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  padding: 16px;
+}
+button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; padding: 0; }
+button:disabled { cursor: not-allowed; opacity: .48; }
+input, textarea, select { font: inherit; color: inherit; }
+
+/* 左侧演示控制栏 */
+.demo-panel {
+  width: 264px;
+  flex-shrink: 0;
+  align-self: center;
+  max-height: min(92vh, 880px);
+  overflow: auto;
+  background: #fffdf9;
+  border: 1px solid #e7dfd3;
+  border-radius: 20px;
+  padding: 16px;
+  box-shadow: 0 10px 30px #57382112;
+}
+.demo-panel h2 { margin: 0 0 4px; font-size: 16px; letter-spacing: -.2px; }
+.demo-panel p { margin: 0 0 12px; color: var(--muted); font-size: 12px; line-height: 1.55; }
+.panel-label { margin: 12px 0 6px; font-size: 11px; font-weight: 750; color: var(--soft); letter-spacing: .4px; }
+.scenario-buttons button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 8px 10px;
+  margin-bottom: 6px;
+  border-radius: 11px;
+  background: #f7f2ea;
+  color: #3d2e25;
+  font-size: 12px;
+  line-height: 1.35;
+  transition: background .15s;
+}
+.scenario-buttons button:hover { background: var(--select-bg); color: var(--primary-ink); }
+.fail-toggle {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 12px 0 2px;
+  padding-top: 11px;
+  border-top: 1px dashed #e7dfd3;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+.fail-toggle input { margin-top: 2px; accent-color: var(--primary); flex-shrink: 0; }
+.fail-toggle strong { color: #3d2e25; font-weight: 700; }
+.tip { margin-top: 12px !important; font-size: 11px !important; color: var(--soft) !important; line-height: 1.5 !important; }
+
+/* 手机视口 */
+.phone {
+  position: relative;
+  width: min(390px, calc(100vw - 24px));
+  height: min(844px, 92dvh);
+  min-height: 560px;
+  background: var(--bg);
+  border-radius: 34px;
+  box-shadow: 0 24px 60px #3b2a1c33, 0 2px 0 #fff inset;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #e4d9cb;
+}
+.nav {
+  flex-shrink: 0;
+  padding: 14px 18px 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line-soft);
+}
+.nav-back {
+  width: 32px; height: 32px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: #fff; border: 1px solid var(--line);
+  font-size: 18px; line-height: 1; color: var(--ink);
+  flex-shrink: 0;
+}
+.nav-title { font-size: 18px; font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nav-sub { font-size: 11px; color: var(--muted); margin-top: 1px; }
+.nav-main { min-width: 0; flex: 1; }
+.screen { flex: 1; overflow-y: auto; padding: 14px 18px 96px; background: var(--bg); }
+.screen.no-cta { padding-bottom: 20px; }
+
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 14px; }
+.section-title { font-size: 13px; font-weight: 750; color: var(--ink); margin: 0 0 8px; }
+.muted { color: var(--muted); }
+.small { font-size: 12px; }
+
+/* 专属菜单徽标与本地提示 */
+.egg-badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 8px; border-radius: 999px;
+  background: var(--select-bg); color: var(--primary-ink);
+  border: 1px solid var(--select-line);
+  font-size: 11px; font-weight: 700; white-space: nowrap;
+}
+.local-banner {
+  display: flex; gap: 10px; align-items: flex-start;
+  padding: 11px 12px; border-radius: 14px;
+  background: var(--green-bg); color: var(--green-ink);
+  font-size: 12px; line-height: 1.5;
+}
+.local-banner strong { display: block; font-size: 12.5px; }
+.local-banner.orange { background: var(--select-bg); color: var(--primary-ink); border: 1px solid var(--select-line); }
+
+/* 我的页入口模拟 */
+.profile {
+  display: flex; align-items: center; gap: 12px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 14px;
+}
+.avatar {
+  width: 46px; height: 46px; border-radius: 50%;
+  background: var(--select-bg); display: grid; place-items: center; font-size: 24px;
+  border: 1px solid var(--select-line);
+}
+.profile-name { font-weight: 700; font-size: 15px; }
+.stats-row { display: flex; gap: 8px; margin: 12px 0; }
+.stat {
+  flex: 1; background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+  padding: 10px 6px; text-align: center;
+}
+.stat b { display: block; font-size: 18px; }
+.stat span { font-size: 11px; color: var(--muted); }
+.menu-card { overflow: hidden; padding: 0; }
+.menu-row {
+  width: 100%; display: flex; align-items: center; gap: 12px;
+  padding: 13px 14px; text-align: left; border-bottom: 1px solid var(--line-soft);
+}
+.menu-row:last-child { border-bottom: 0; }
+.menu-row:hover { background: #fffaf3; }
+.menu-icon { width: 34px; height: 34px; border-radius: 11px; background: #f7f2ea; display: grid; place-items: center; font-size: 18px; flex-shrink: 0; }
+.menu-icon.egg { background: var(--select-bg); border: 1px solid var(--select-line); }
+.menu-text { flex: 1; min-width: 0; }
+.menu-title { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 650; }
+.menu-desc { font-size: 11.5px; color: var(--muted); margin-top: 1px; }
+.menu-arrow { color: #c5b8aa; font-size: 18px; }
+
+/* 菜谱列表 */
+.recipe-card {
+  background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+  padding: 13px 14px; margin-bottom: 10px;
+}
+.recipe-card:hover { border-color: #e3d5c3; }
+.recipe-top { display: flex; align-items: flex-start; gap: 8px; }
+.recipe-name { font-size: 15px; font-weight: 700; min-width: 0; flex: 1; overflow-wrap: anywhere; }
+.recipe-meta { font-size: 12px; color: var(--muted); margin-top: 5px; display: flex; flex-wrap: wrap; gap: 4px 8px; }
+.recipe-desc { font-size: 12px; color: var(--muted); margin-top: 6px; overflow-wrap: anywhere; }
+.recipe-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; }
+.text-btn {
+  padding: 5px 10px; border-radius: 10px; font-size: 12px; font-weight: 650;
+  background: #f7f2ea; color: #4a392f;
+}
+.text-btn.primary { background: var(--select-bg); color: var(--primary-ink); border: 1px solid var(--select-line); }
+.text-btn.danger { background: var(--danger-bg); color: #b5391c; }
+
+/* 空状态 */
+.empty {
+  text-align: center; padding: 34px 18px 22px;
+}
+.empty-cat { font-size: 44px; line-height: 1; margin-bottom: 10px; }
+.empty-title { font-size: 16px; font-weight: 700; margin-bottom: 6px; }
+.empty-text { font-size: 13px; color: var(--muted); line-height: 1.6; }
+
+/* 表单 */
+.field { margin-bottom: 13px; }
+.field-label { display: flex; align-items: baseline; gap: 6px; font-size: 12.5px; font-weight: 650; margin-bottom: 5px; }
+.field-label .req { color: var(--primary); }
+.field-label .hint { font-weight: 400; color: var(--soft); font-size: 11px; }
+.input, .textarea, .select {
+  width: 100%; border: 1px solid var(--line); border-radius: 12px;
+  background: #fff; padding: 9px 11px; font-size: 14px; outline: none;
+}
+.input:focus, .textarea:focus, .select:focus { border-color: var(--select-line); box-shadow: 0 0 0 2px var(--select-bg); }
+.textarea { resize: vertical; min-height: 64px; line-height: 1.5; }
+.field.has-error .input, .field.has-error .textarea, .field.has-error .select { border-color: #e2573a; background: #fffaf8; }
+.field-error { color: #b5391c; font-size: 11.5px; margin-top: 4px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line);
+  background: #fff; font-size: 12px; color: #5a4a40;
+}
+.chip.active { background: var(--select-bg); border-color: var(--select-line); color: var(--primary-ink); font-weight: 700; }
+.row-2 { display: flex; gap: 8px; }
+.row-2 > * { flex: 1; min-width: 0; }
+.inline-check { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--muted); margin-top: 6px; }
+.inline-check input { accent-color: var(--primary); }
+
+.ing-row { display: flex; gap: 6px; align-items: flex-start; margin-bottom: 7px; }
+.ing-name { flex: 1.3; }
+.ing-amount { flex: .8; }
+.ing-unit { flex: .8; }
+.ing-row .input { padding: 8px 9px; font-size: 13px; }
+.ing-del, .step-del {
+  width: 32px; height: 34px; flex-shrink: 0; border-radius: 10px;
+  background: #f7f2ea; color: var(--muted); font-size: 16px; line-height: 1;
+  display: grid; place-items: center;
+}
+.unknown-toggle {
+  flex-shrink: 0; height: 34px; padding: 0 9px; border-radius: 10px;
+  border: 1px solid var(--line); background: #fff; font-size: 12px; color: var(--muted);
+  white-space: nowrap;
+}
+.unknown-toggle.on { background: var(--select-bg); border-color: var(--select-line); color: var(--primary-ink); font-weight: 700; }
+.ing-unknown { flex: 1; display: flex; align-items: center; font-size: 12.5px; color: var(--muted); padding: 8px 10px; border-radius: 12px; background: #f7f2ea; }
+.add-row-btn {
+  width: 100%; padding: 8px; border-radius: 12px; border: 1px dashed #d9cbb9;
+  color: var(--muted); font-size: 12.5px; margin-top: 2px;
+}
+.add-row-btn:hover { background: #fffaf3; color: var(--primary-ink); border-color: var(--select-line); }
+.step-row { display: flex; gap: 6px; align-items: flex-start; margin-bottom: 7px; }
+.step-num {
+  width: 24px; height: 24px; border-radius: 50%; background: var(--select-bg); color: var(--primary-ink);
+  font-size: 12px; font-weight: 700; display: grid; place-items: center; flex-shrink: 0; margin-top: 4px;
+}
+.step-row .textarea { min-height: 40px; }
+.form-error {
+  margin-bottom: 10px; padding: 9px 11px; border-radius: 12px;
+  background: var(--danger-bg); color: #9f2f16; font-size: 12px; line-height: 1.5;
+  border: 1px solid #ffd3c4;
+}
+
+/* 底部操作栏 */
+.cta-bar {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  padding: 10px 18px calc(12px + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(#fffcf600, #fffcf6 30%);
+  display: flex; gap: 8px;
+}
+.btn {
+  flex: 1; height: 44px; border-radius: 22px; font-size: 14px; font-weight: 700;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+}
+.btn.primary { background: var(--primary); color: #fff; }
+.btn.ghost { background: #fff; border: 1px solid var(--line); color: var(--ink); }
+.btn.danger { background: #d9482b; color: #fff; }
+.btn.slim { flex: 0 0 auto; padding: 0 16px; }
+
+/* 详情联动 */
+.detail-hero { text-align: center; padding: 6px 0 12px; }
+.detail-emoji { font-size: 42px; }
+.detail-name { font-size: 20px; font-weight: 750; margin-top: 4px; overflow-wrap: anywhere; }
+.detail-badges { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 8px; }
+.pill {
+  padding: 4px 10px; border-radius: 999px; background: #fff; border: 1px solid var(--line);
+  font-size: 12px; color: #5a4a40;
+}
+.ing-list, .step-list { margin: 0; padding: 0; list-style: none; }
+.ing-item {
+  display: flex; justify-content: space-between; gap: 10px;
+  padding: 8px 0; border-bottom: 1px solid var(--line-soft); font-size: 13px;
+}
+.ing-item:last-child { border-bottom: 0; }
+.ing-amt { color: var(--muted); flex-shrink: 0; }
+.ing-amt.unknown { color: var(--primary-ink); }
+.step-item { display: flex; gap: 10px; padding: 8px 0; font-size: 13.5px; line-height: 1.55; }
+.step-item .n {
+  width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0;
+  background: var(--select-bg); color: var(--primary-ink); font-size: 12px; font-weight: 700;
+  display: grid; place-items: center; margin-top: 1px;
+}
+
+/* 删除确认弹层 */
+.modal-mask {
+  position: absolute; inset: 0; background: #30231e66; display: flex; align-items: flex-end; z-index: 10;
+}
+.modal-sheet {
+  width: 100%; background: var(--bg); border-radius: 24px 24px 0 0; padding: 18px 18px calc(14px + env(safe-area-inset-bottom, 0px));
+  box-shadow: 0 -8px 30px #30231e26;
+}
+.modal-title { font-size: 17px; font-weight: 750; margin-bottom: 6px; }
+.modal-text { font-size: 13px; color: var(--muted); line-height: 1.6; margin-bottom: 14px; }
+.modal-actions { display: flex; gap: 8px; }
+
+/* 降级提示 */
+.deleted-item { opacity: .72; border-style: dashed; }
+.deleted-name { font-size: 14px; font-weight: 650; color: var(--muted); text-decoration: line-through; }
+.deleted-note { font-size: 12px; color: var(--primary-ink); margin-top: 5px; }
+
+.phone-toast {
+  position: absolute; left: 50%; bottom: 82px; transform: translateX(-50%);
+  max-width: calc(100% - 36px);
+  background: #30231ee6; color: #fff; font-size: 12.5px; padding: 8px 14px; border-radius: 999px;
+  z-index: 20; text-align: center; line-height: 1.4;
+}
+
+/* 窄屏：控制栏折叠到上方 */
+@media (max-width: 760px) {
+  body { flex-direction: column; align-items: center; }
+  .demo-panel { width: min(390px, 100vw - 24px); max-height: none; }
+  .scenario-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .scenario-buttons button { margin: 0; }
+  .phone { height: min(760px, 78dvh); }
+}
+</style>
+</head>
+<body>
+<aside class="demo-panel">
+  <h2>我的菜谱 · 我的专属菜单</h2>
+  <p>合成示例菜谱，所有数据仅保存在原型内存中，刷新即重置。不调用真实存储，不上传不同步。</p>
+  <div class="panel-label">场景</div>
+  <div class="scenario-buttons" id="scenarioButtons">
+    <button type="button" data-scenario="my">1. 我的页入口</button>
+    <button type="button" data-scenario="list">2. 我的菜谱列表</button>
+    <button type="button" data-scenario="empty">3. 空列表</button>
+    <button type="button" data-scenario="add">4. 新增表单</button>
+    <button type="button" data-scenario="invalid">5. 校验失败</button>
+    <button type="button" data-scenario="save">6. 保存成功 · 详情联动</button>
+    <button type="button" data-scenario="edit">7. 编辑已有菜谱</button>
+    <button type="button" data-scenario="delete">8. 删除确认</button>
+    <button type="button" data-scenario="fail">9. 保存失败 · 保留输入</button>
+    <button type="button" data-scenario="orphan">10. 删除后的收藏/做过降级</button>
+  </div>
+  <label class="fail-toggle">
+    <input type="checkbox" id="failSave">
+    <span>模拟保存失败（<strong>保留已填内容</strong>，可重试）</span>
+  </label>
+  <p class="tip">入口放在「我的 → 我的菜谱」，文案明确写“仅本机 · 我的专属菜单”。用户菜谱与 374 条官方菜谱隔离，删除不影响官方菜谱。</p>
+</aside>
+
+<main class="phone" id="phone" aria-label="原型手机视口"></main>
+
+<script>
+(function () {
+  var CATEGORIES = ['荤菜', '素菜', '水产', '主食', '汤与粥', '早餐', '甜品', '饮品', '调料', '半成品加工'];
+  var CATEGORY_ART = {
+    '荤菜': '🍖', '素菜': '🥬', '水产': '🦐', '主食': '🍚', '汤与粥': '🥣',
+    '早餐': '🥚', '甜品': '🍰', '饮品': '🥤', '调料': '🧂', '半成品加工': '🍜'
+  };
+  var CUISINES = [
+    { group: '中餐', list: ['家常菜', '川菜', '粤菜', '湘菜', '鲁菜', '苏浙菜', '东北菜', '西北菜', '其他中餐'] },
+    { group: '西餐', list: ['意式', '法式', '美式', '其他西式'] },
+    { group: '日韩', list: ['日式', '韩式'] },
+    { group: '东南亚', list: ['东南亚'] },
+    { group: '其他', list: ['印度', '其他'] }
+  ];
+  var CUISINE_GROUP = {};
+  CUISINES.forEach(function (g) { g.list.forEach(function (c) { CUISINE_GROUP[c] = g.group; }); });
+
+  var seedRecipes = [
+    {
+      id: 'user/1',
+      name: '外婆的葱油拌面',
+      category: '主食',
+      cuisine: '家常菜',
+      time: 15,
+      timeEstimated: false,
+      servings: 2,
+      difficulty: 2,
+      calories: 480,
+      note: '拌面的时候记得趁热，葱油要小火慢慢炸。',
+      ingredients: [
+        { name: '细面条', amount: '200', unit: '克', unknown: false },
+        { name: '小葱', amount: '6', unit: '根', unknown: false },
+        { name: '生抽', amount: '', unit: '', unknown: true },
+        { name: '白糖', amount: '', unit: '', unknown: true }
+      ],
+      steps: [
+        '小葱洗净沥干，切成约 5 厘米的段，葱白和葱绿分开放。',
+        '冷锅倒油，先下葱白小火慢炸 3 分钟，再下葱绿炸到焦黄。',
+        '关火趁热加生抽和白糖搅匀，做成葱油汁。',
+        '面条煮熟后捞出，趁热淋上葱油汁拌匀。'
+      ]
+    },
+    {
+      id: 'user/2',
+      name: '周末番茄牛腩煲',
+      category: '荤菜',
+      cuisine: '家常菜',
+      time: 90,
+      timeEstimated: false,
+      servings: 3,
+      difficulty: 3,
+      calories: 620,
+      note: '周末炖一锅，配米饭和第二天带饭都合适。',
+      ingredients: [
+        { name: '牛腩', amount: '500', unit: '克', unknown: false },
+        { name: '番茄', amount: '3', unit: '个', unknown: false },
+        { name: '洋葱', amount: '半个', unit: '', unknown: false },
+        { name: '姜', amount: '3', unit: '片', unknown: false },
+        { name: '盐', amount: '', unit: '', unknown: true }
+      ],
+      steps: [
+        '牛腩切块冷水下锅焯水，撇去浮沫后捞出冲洗干净。',
+        '番茄切块，洋葱切丝，姜切片。',
+        '锅里少油炒香姜片和洋葱，下牛腩翻炒上色。',
+        '加入番茄炒出汁，加没过食材的热水，小火炖 70 分钟。',
+        '出锅前按口味加盐调味。'
+      ]
+    }
+  ];
+
+  function clone(value) { return JSON.parse(JSON.stringify(value)); }
+
+  var state = {
+    screen: 'my',
+    recipes: clone(seedRecipes),
+    form: emptyForm(),
+    editingId: null,
+    errors: [],
+    summaryError: '',
+    toast: '',
+    pendingDelete: null,
+    saveAttempt: 0,
+    orphanRefs: true
+  };
+
+  function emptyForm() {
+    return {
+      name: '',
+      category: '',
+      cuisine: '',
+      time: '',
+      estimated: false,
+      servings: '',
+      difficulty: '',
+      calories: '',
+      note: '',
+      ingredients: [{ name: '', amount: '', unit: '', unknown: false }],
+      steps: ['']
+    };
+  }
+
+  function formFromRecipe(recipe) {
+    return {
+      name: recipe.name,
+      category: recipe.category,
+      cuisine: recipe.cuisine,
+      time: recipe.time ? String(recipe.time) : '',
+      estimated: !!recipe.timeEstimated,
+      servings: recipe.servings ? String(recipe.servings) : '',
+      difficulty: recipe.difficulty ? String(recipe.difficulty) : '',
+      calories: recipe.calories ? String(recipe.calories) : '',
+      note: recipe.note || '',
+      ingredients: recipe.ingredients.map(function (item) {
+        return { name: item.name, amount: item.amount, unit: item.unit, unknown: item.unknown };
+      }),
+      steps: recipe.steps.slice()
+    };
+  }
+
+  function esc(text) {
+    return String(text == null ? '' : text)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function cuisinesOptions(selected) {
+    var html = '<option value="">不选（可稍后补）</option>';
+    CUISINES.forEach(function (g) {
+      html += '<optgroup label="' + esc(g.group) + '">';
+      g.list.forEach(function (c) {
+        html += '<option value="' + esc(c) + '"' + (selected === c ? ' selected' : '') + '>' + esc(c) + '</option>';
+      });
+      html += '</optgroup>';
+    });
+    return html;
+  }
+
+  function localBanner(extra) {
+    return '<div class="local-banner"><span aria-hidden="true">🥚</span><div><strong>只保存在这台手机</strong>' +
+      '这是只属于你的专属菜单，只保存在这台手机，不会上传、不同步；换设备或清除小程序数据后会消失。' +
+      (extra ? '<br>' + esc(extra) : '') + '</div></div>';
+  }
+
+  function nav(title, sub, showBack, ctaTitle) {
+    return '<div class="nav">' +
+      (showBack ? '<button class="nav-back" type="button" data-action="back" aria-label="返回">‹</button>' : '') +
+      '<div class="nav-main"><div class="nav-title">' + esc(title) + '</div>' +
+      (sub ? '<div class="nav-sub">' + esc(sub) + '</div>' : '') + '</div>' +
+      (ctaTitle ? '' : '') +
+      '</div>';
+  }
+
+  function renderMy() {
+    var count = state.recipes.length;
+    var rows = [
+      { icon: '❤️', title: '我的收藏', desc: '查看收藏的菜谱' },
+      { icon: '🏪', title: '我收藏的店', desc: '查看收藏的门店' },
+      { icon: '🍳', title: '做过的菜', desc: '查看烹饪历史' },
+      { icon: '🛒', title: '购物清单', desc: '待购 2 样' },
+      { icon: '🍽️', title: '我的偏好', desc: '口味偏好、今天不想吃与不喜欢' },
+      { icon: '🥚', title: '我的菜谱', desc: count ? '我的专属菜单 · 已建 ' + count + ' 道' : '我的专属菜单 · 写下私家菜', type: 'myRecipes', badge: '仅本机' },
+      { icon: '⚙️', title: '设置', desc: '应用设置' }
+    ];
+    var menu = rows.map(function (r) {
+      var isEgg = r.type === 'myRecipes';
+      return '<button class="menu-row" type="button" data-action="' + (isEgg ? 'go-list' : 'noop') + '"' +
+        (isEgg ? ' aria-label="进入我的菜谱"' : '') + '>' +
+        '<span class="menu-icon' + (isEgg ? ' egg' : '') + '">' + r.icon + '</span>' +
+        '<span class="menu-text"><span class="menu-title">' + esc(r.title) +
+        (r.badge ? ' <span class="egg-badge">' + esc(r.badge) + '</span>' : '') + '</span>' +
+        '<span class="menu-desc">' + esc(r.desc) + '</span></span>' +
+        '<span class="menu-arrow">›</span></button>';
+    }).join('');
+    return {
+      nav: nav('我的', '', false),
+      body: '<div class="profile"><div class="avatar">🐱</div><div><div class="profile-name">饭搭子</div><div class="muted small">享受每一餐的美好</div></div></div>' +
+        '<div class="stats-row"><div class="stat"><b>3</b><span>收藏</span></div><div class="stat"><b>5</b><span>做过</span></div><div class="stat"><b>2</b><span>待购</span></div></div>' +
+        '<div class="section-title">常用入口</div><div class="card menu-card">' + menu + '</div>' +
+        '<div style="margin-top:12px">' + localBanner('点「我的菜谱」写下自己的拿手菜，它会像官方菜谱一样出现在详情、收藏和购物清单里。') + '</div>',
+      cta: ''
+    };
+  }
+
+  function recipeMeta(recipe) {
+    var parts = [];
+    if (recipe.cuisine) parts.push(recipe.cuisine);
+    if (recipe.time) parts.push((recipe.timeEstimated ? '约 ' : '') + recipe.time + ' 分钟' + (recipe.timeEstimated ? '（预估）' : ''));
+    if (recipe.servings) parts.push(recipe.servings + ' 人份');
+    if (recipe.difficulty) parts.push('难度 ' + recipe.difficulty + '★');
+    if (recipe.calories) parts.push(recipe.calories + ' 大卡');
+    return parts.join(' · ');
+  }
+
+  function renderList() {
+    var count = state.recipes.length;
+    var body = localBanner();
+    if (!count) {
+      body += '<div class="empty"><div class="empty-cat">🥚</div>' +
+        '<div class="empty-title">还没有属于你的私房菜</div>' +
+        '<div class="empty-text">写下做法，它就收进只属于你的专属菜单。<br>仅保存在本机，不占用官方菜谱，也不会被别人看到。</div>' +
+        '<div style="margin-top:16px"><button class="btn primary" type="button" data-action="go-add" style="display:inline-flex;padding:0 22px">＋ 写下第一道菜</button></div></div>';
+    } else {
+      body += '<div class="section-title" style="margin-top:14px">我的私房菜 · ' + count + ' 道</div>';
+      body += state.recipes.map(function (r) {
+        return '<div class="recipe-card"><div class="recipe-top"><div class="recipe-name">' + esc(CATEGORY_ART[r.category] || '🍽️') + ' ' + esc(r.name) + '</div>' +
+          '<span class="egg-badge">仅本机</span></div>' +
+          '<div class="recipe-meta">' + esc(recipeMeta(r)) + '</div>' +
+          (r.note ? '<div class="recipe-desc">' + esc(r.note) + '</div>' : '') +
+          '<div class="recipe-actions">' +
+          '<button class="text-btn" type="button" data-action="view" data-id="' + esc(r.id) + '">看详情</button>' +
+          '<button class="text-btn primary" type="button" data-action="edit" data-id="' + esc(r.id) + '">编辑</button>' +
+          '<button class="text-btn danger" type="button" data-action="ask-delete" data-id="' + esc(r.id) + '">删除</button>' +
+          '</div></div>';
+      }).join('');
+    }
+    return {
+      nav: nav('我的菜谱', '我的专属菜单', true),
+      body: body,
+      cta: count ? '<div class="cta-bar"><button class="btn primary" type="button" data-action="go-add">＋ 新增菜谱</button></div>' : ''
+    };
+  }
+
+  function renderForm() {
+    var f = state.form;
+    var editing = !!state.editingId;
+    var err = function (key) {
+      var e = state.errors.filter(function (x) { return x.key === key; })[0];
+      return e ? '<div class="field-error">' + esc(e.message) + '</div>' : '';
+    };
+    var hasErr = function (key) { return state.errors.some(function (x) { return x.key === key; }) ? ' has-error' : ''; };
+
+    var chips = CATEGORIES.map(function (c) {
+      return '<button type="button" class="chip' + (f.category === c ? ' active' : '') + '" data-action="pick-category" data-value="' + esc(c) + '">' + esc(c) + '</button>';
+    }).join('');
+
+    var ingRows = f.ingredients.map(function (item, i) {
+      var key = 'ing-' + i;
+      return '<div class="ing-row">' +
+        '<div class="ing-name"><input class="input" placeholder="食材名，如 番茄" value="' + esc(item.name) + '" data-field="ing-name" data-index="' + i + '" aria-label="第 ' + (i + 1) + ' 项食材名"></div>' +
+        (item.unknown
+          ? '<div class="ing-unknown">用量按口味 / 适量</div>'
+          : '<div class="ing-amount"><input class="input" placeholder="用量" value="' + esc(item.amount) + '" data-field="ing-amount" data-index="' + i + '" aria-label="第 ' + (i + 1) + ' 项用量"></div>' +
+            '<div class="ing-unit"><input class="input" placeholder="单位" value="' + esc(item.unit) + '" data-field="ing-unit" data-index="' + i + '" aria-label="第 ' + (i + 1) + ' 项单位"></div>') +
+        '<button type="button" class="unknown-toggle' + (item.unknown ? ' on' : '') + '" data-action="toggle-unknown" data-index="' + i + '" aria-pressed="' + item.unknown + '">' + (item.unknown ? '适量' : '适量?') + '</button>' +
+        '<button type="button" class="ing-del" data-action="del-ing" data-index="' + i + '" aria-label="删除第 ' + (i + 1) + ' 项食材">×</button>' +
+        '</div>' + (err(key) ? err(key) : '');
+    }).join('');
+
+    var stepRows = f.steps.map(function (text, i) {
+      var key = 'step-' + i;
+      return '<div class="step-row"><span class="step-num">' + (i + 1) + '</span>' +
+        '<textarea class="textarea" rows="2" placeholder="第 ' + (i + 1) + ' 步做什么" data-field="step" data-index="' + i + '" aria-label="第 ' + (i + 1) + ' 步">' + esc(text) + '</textarea>' +
+        (f.steps.length > 1 ? '<button type="button" class="step-del" data-action="del-step" data-index="' + i + '" aria-label="删除第 ' + (i + 1) + ' 步">×</button>' : '') +
+        '</div>' + (err(key) ? err(key) : '');
+    }).join('');
+
+    var body = '<div class="local-banner orange" style="margin-bottom:12px"><span aria-hidden="true">🥚</span><div><strong>写上你的私房菜，只保存在本机</strong>保存后像官方菜谱一样可查详情、加入购物清单和收藏；不会上传或同步。</div></div>';
+    if (state.summaryError) body += '<div class="form-error" role="alert">' + esc(state.summaryError) + '</div>';
+
+    body += '<div class="field' + hasErr('name') + '"><div class="field-label">菜名 <span class="req">*</span><span class="hint">最多 30 字，不能和已有菜重名</span></div>' +
+      '<input class="input" placeholder="例如：外婆的葱油拌面" value="' + esc(f.name) + '" data-field="name" maxlength="40">' + err('name') + '</div>';
+
+    body += '<div class="field' + hasErr('category') + '"><div class="field-label">分类 <span class="req">*</span></div>' +
+      '<div class="chips">' + chips + '</div>' + err('category') + '</div>';
+
+    body += '<div class="field"><div class="field-label">菜系 <span class="hint">选填，用于「中餐/西餐/家常」筛选</span></div>' +
+      '<select class="select" data-field="cuisine">' + cuisinesOptions(f.cuisine) + '</select></div>';
+
+    body += '<div class="field' + hasErr('time') + '"><div class="field-label">耗时（分钟）<span class="hint">选填，1～240</span></div>' +
+      '<input class="input" type="number" inputmode="numeric" placeholder="例如 30" value="' + esc(f.time) + '" data-field="time">' +
+      '<label class="inline-check"><input type="checkbox" data-field="estimated"' + (f.estimated ? ' checked' : '') + '> 这是预估时间（按 5 分钟取整，页面标注「预估」）</label>' +
+      err('time') + '</div>';
+
+    body += '<div class="row-2">' +
+      '<div class="field' + hasErr('servings') + '"><div class="field-label">份数（人份）</div>' +
+      '<input class="input" type="number" inputmode="numeric" placeholder="选填，如 2" value="' + esc(f.servings) + '" data-field="servings">' + err('servings') + '</div>' +
+      '<div class="field' + hasErr('calories') + '"><div class="field-label">热量（大卡）</div>' +
+      '<input class="input" type="number" inputmode="numeric" placeholder="选填" value="' + esc(f.calories) + '" data-field="calories">' + err('calories') + '</div>' +
+      '</div>';
+
+    body += '<div class="field"><div class="field-label">难度</div><div class="chips">' +
+      [1, 2, 3, 4, 5].map(function (n) {
+        return '<button type="button" class="chip' + (String(f.difficulty) === String(n) ? ' active' : '') + '" data-action="pick-difficulty" data-value="' + n + '">' + n + ' ★</button>';
+      }).join('') + '</div></div>';
+
+    body += '<div class="field' + hasErr('note') + '"><div class="field-label">一句话简介 <span class="hint">选填</span></div>' +
+      '<textarea class="textarea" rows="2" placeholder="这道菜的小故事或吃法" data-field="note">' + esc(f.note) + '</textarea>' + err('note') + '</div>';
+
+    body += '<div class="field"><div class="field-label">食材 <span class="req">*</span><span class="hint">至少 1 项；拿不准用量可点「适量」</span></div>' +
+      ingRows + (state.errors.some(function (x) { return x.key === 'ingredients'; }) ? '<div class="field-error">' + esc(state.errors.filter(function (x) { return x.key === 'ingredients'; })[0].message) + '</div>' : '') +
+      '<button type="button" class="add-row-btn" data-action="add-ing">＋ 添加食材</button></div>';
+
+    body += '<div class="field"><div class="field-label">步骤 <span class="req">*</span><span class="hint">至少 1 步</span></div>' +
+      stepRows + (state.errors.some(function (x) { return x.key === 'steps'; }) ? '<div class="field-error">' + esc(state.errors.filter(function (x) { return x.key === 'steps'; })[0].message) + '</div>' : '') +
+      '<button type="button" class="add-row-btn" data-action="add-step">＋ 添加步骤</button></div>';
+
+    return {
+      nav: nav(editing ? '编辑菜谱' : '新增菜谱', editing ? '修改后仍只保存在本机' : '我的专属菜单', true),
+      body: body,
+      cta: '<div class="cta-bar"><button class="btn ghost slim" type="button" data-action="back">取消</button>' +
+        '<button class="btn primary" type="button" data-action="save">' + (editing ? '保存修改' : '保存到本机') + '</button></div>'
+    };
+  }
+
+  function renderDetail(id) {
+    var r = state.recipes.filter(function (x) { return x.id === id; })[0];
+    if (!r) {
+      return {
+        nav: nav('菜谱详情', '', true),
+        body: '<div class="empty"><div class="empty-cat">🥚</div><div class="empty-title">这道本地菜谱已删除</div>' +
+          '<div class="empty-text">它只保存在本机，删除后无法找回。<br>官方菜谱不受影响。</div>' +
+          '<div style="margin-top:14px"><button class="btn primary" type="button" data-action="go-list" style="display:inline-flex;padding:0 20px">回到我的菜谱</button></div></div>',
+        cta: ''
+      };
+    }
+    var ings = r.ingredients.map(function (item) {
+      var amount = item.unknown ? '用量待确认' : [item.amount, item.unit].filter(Boolean).join(' ');
+      return '<li class="ing-item"><span>' + esc(item.name) + '</span><span class="ing-amt' + (item.unknown ? ' unknown' : '') + '">' + esc(amount) + '</span></li>';
+    }).join('');
+    var steps = r.steps.map(function (text, i) {
+      return '<li class="step-item"><span class="n">' + (i + 1) + '</span><span>' + esc(text) + '</span></li>';
+    }).join('');
+    var badges = [
+      '<span class="pill">' + esc(CATEGORY_ART[r.category] || '🍽️') + ' ' + esc(r.category) + '</span>',
+      r.cuisine ? '<span class="pill">' + esc(r.cuisine) + '</span>' : '',
+      r.time ? '<span class="pill">' + (r.timeEstimated ? '约 ' : '') + r.time + ' 分钟' + (r.timeEstimated ? '（预估）' : '') + '</span>' : '',
+      r.servings ? '<span class="pill">' + r.servings + ' 人份</span>' : '',
+      r.calories ? '<span class="pill">' + r.calories + ' 大卡</span>' : ''
+    ].join('');
+    var body = '<div class="detail-hero"><div class="detail-emoji">' + (CATEGORY_ART[r.category] || '🍽️') + '</div>' +
+      '<div class="detail-name">' + esc(r.name) + '</div>' +
+      '<div class="detail-badges"><span class="egg-badge">🥚 我的专属菜单</span>' + badges + '</div></div>' +
+      '<div style="margin-bottom:12px">' + localBanner('它和官方菜谱走同一套详情、清单和收藏流程，但只存在于这台手机。') + '</div>' +
+      (r.note ? '<div class="card" style="margin-bottom:10px"><div class="section-title">我的备注</div><div class="small muted">' + esc(r.note) + '</div></div>' : '') +
+      '<div class="card" style="margin-bottom:10px"><div class="section-title">需要的食材 · ' + r.ingredients.length + ' 样</div><ul class="ing-list">' + ings + '</ul></div>' +
+      '<div class="card" style="margin-bottom:10px"><div class="section-title">做法 · ' + r.steps.length + ' 步</div><ul class="step-list">' + steps + '</ul></div>';
+    return {
+      nav: nav(r.name, '我的专属菜单', true),
+      body: body,
+      cta: '<div class="cta-bar"><button class="btn primary" type="button" data-action="noop">加入购物清单</button></div>'
+    };
+  }
+
+  function renderOrphan() {
+    var body = '<div class="local-banner" style="margin-bottom:12px"><span aria-hidden="true">🥚</span><div><strong>删除只影响本机这一道</strong>收藏或做过里如果还留着记录，会明确提示“本地菜谱已删除”，不会冒充官方菜谱，也不会报错。</div></div>' +
+      '<div class="card deleted-item" style="margin-bottom:10px"><div class="deleted-name">外婆的葱油拌面</div>' +
+      '<div class="deleted-meta small muted">已删除的本地菜谱 · 收藏</div>' +
+      '<div class="deleted-note">这道本地菜谱已删除，无法再打开做法。</div>' +
+      '<div class="recipe-actions"><button class="text-btn" type="button" data-action="noop">从收藏移除</button></div></div>' +
+      '<div class="card deleted-item" style="margin-bottom:10px"><div class="deleted-name">周末番茄牛腩煲</div>' +
+      '<div class="deleted-meta small muted">已删除的本地菜谱 · 做过</div>' +
+      '<div class="deleted-note">记录保留，但菜谱内容已不在本机。</div>' +
+      '<div class="recipe-actions"><button class="text-btn" type="button" data-action="noop">删除这条记录</button></div></div>' +
+      '<div class="section-title">官方菜谱不受影响</div>' +
+      '<div class="small muted">374 条官方菜谱照常可查、可收藏、可加入购物清单。</div>';
+    return { nav: nav('我的收藏', '降级展示（示意）', true), body: body, cta: '' };
+  }
+
+  function render() {
+    var view;
+    if (state.screen === 'my') view = renderMy();
+    else if (state.screen === 'list') view = renderList();
+    else if (state.screen === 'form') view = renderForm();
+    else if (state.screen === 'detail') view = renderDetail(state.editingId);
+    else view = renderOrphan();
+    var html = view.nav + '<div class="screen' + (view.cta ? '' : ' no-cta') + '">' + view.body + '</div>' + view.cta;
+    if (state.pendingDelete) {
+      var target = state.recipes.filter(function (r) { return r.id === state.pendingDelete; })[0];
+      html += '<div class="modal-mask" data-action="mask"><div class="modal-sheet" role="dialog" aria-label="删除确认">' +
+        '<div class="modal-title">删除「' + esc(target ? target.name : '') + '」？</div>' +
+        '<div class="modal-text">只会从这台手机移除，删除后无法找回；它在收藏或做过里的记录会显示为“本地菜谱已删除”。官方菜谱与库存、购物清单不受影响。</div>' +
+        '<div class="modal-actions"><button class="btn ghost" type="button" data-action="cancel-delete">取消</button>' +
+        '<button class="btn danger" type="button" data-action="confirm-delete">删除</button></div></div></div>';
+    }
+    if (state.toast) html += '<div class="phone-toast" role="status">' + esc(state.toast) + '</div>';
+    document.getElementById('phone').innerHTML = html;
+  }
+
+  var toastTimer = null;
+  function showToast(text) {
+    state.toast = text;
+    render();
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { state.toast = ''; render(); }, 1800);
+  }
+
+  function validateForm() {
+    var f = state.form;
+    var errors = [];
+    var name = f.name.trim();
+    if (!name) errors.push({ key: 'name', message: '请填写菜名' });
+    else if (name.length > 30) errors.push({ key: 'name', message: '菜名最多 30 个字' });
+    else if (state.recipes.some(function (r) { return r.name === name && r.id !== state.editingId; })) {
+      errors.push({ key: 'name', message: '已有同名菜谱，换个名字区分一下' });
+    }
+    if (!f.category) errors.push({ key: 'category', message: '请选择一个分类' });
+    if (f.time !== '') {
+      var t = Number(f.time);
+      if (!/^\d+$/.test(String(f.time)) || t < 1 || t > 240) errors.push({ key: 'time', message: '耗时应为 1～240 的整数分钟' });
+      else if (f.estimated && (t < 5 || t % 5 !== 0)) errors.push({ key: 'time', message: '预估时间应按 5 分钟取整（5～240）' });
+    }
+    if (f.estimated && f.time === '') errors.push({ key: 'time', message: '勾选了预估时间，请填写分钟数' });
+    if (f.servings !== '' && (!/^\d+$/.test(String(f.servings)) || Number(f.servings) < 1)) {
+      errors.push({ key: 'servings', message: '份数应为正整数' });
+    }
+    if (f.calories !== '' && (!/^\d+$/.test(String(f.calories)) || Number(f.calories) < 1)) {
+      errors.push({ key: 'calories', message: '热量应为正整数（大卡）' });
+    }
+    if (f.note.trim().length > 120) errors.push({ key: 'note', message: '简介最多 120 个字' });
+
+    var filledIngs = 0;
+    f.ingredients.forEach(function (item, i) {
+      if (!item.name.trim() && !item.amount.trim() && !item.unit.trim() && !item.unknown) return;
+      filledIngs += 1;
+      if (!item.name.trim()) errors.push({ key: 'ing-' + i, message: '请填写食材名称' });
+      if (!item.unknown && !item.amount.trim()) errors.push({ key: 'ing-' + i, message: '请填写用量，或点「适量」' });
+      else if (!item.unknown && !/^\d/.test(item.amount.trim())) errors.push({ key: 'ing-' + i, message: '用量请以数字开头，如 2、0.5、半个' });
+    });
+    if (!filledIngs) errors.push({ key: 'ingredients', message: '至少填写 1 项食材' });
+
+    var filledSteps = 0;
+    f.steps.forEach(function (text, i) {
+      if (!text.trim()) return;
+      filledSteps += 1;
+      if (text.trim().length > 200) errors.push({ key: 'step-' + i, message: '单步最多 200 个字' });
+    });
+    if (!filledSteps) errors.push({ key: 'steps', message: '至少填写 1 个步骤' });
+    return errors;
+  }
+
+  function saveForm() {
+    state.errors = validateForm();
+    state.summaryError = '';
+    if (state.errors.length) {
+      state.summaryError = '还有 ' + state.errors.length + ' 处需要补充，修改后再保存。';
+      render();
+      return;
+    }
+    if (document.getElementById('failSave').checked) {
+      state.summaryError = '保存失败：本机存储暂时不可用。已填写的内容都还在，可以重试。';
+      render();
+      return;
+    }
+    var f = state.form;
+    var record = {
+      id: state.editingId || ('user/' + Date.now()),
+      name: f.name.trim(),
+      category: f.category,
+      cuisine: f.cuisine,
+      time: f.time ? Number(f.time) : 0,
+      timeEstimated: !!f.time && f.estimated,
+      servings: f.servings ? Number(f.servings) : 0,
+      difficulty: f.difficulty ? Number(f.difficulty) : 1,
+      calories: f.calories ? Number(f.calories) : 0,
+      note: f.note.trim(),
+      ingredients: f.ingredients.filter(function (item) { return item.name.trim(); }).map(function (item) {
+        return {
+          name: item.name.trim(),
+          amount: item.unknown ? '' : item.amount.trim(),
+          unit: item.unknown ? '' : item.unit.trim(),
+          unknown: !!item.unknown
+        };
+      }),
+      steps: f.steps.map(function (s) { return s.trim(); }).filter(Boolean)
+    };
+    var exists = state.recipes.some(function (r) { return r.id === record.id; });
+    var editing = exists;
+    if (editing) {
+      state.recipes = state.recipes.map(function (r) { return r.id === record.id ? record : r; });
+    } else {
+      state.recipes.unshift(record);
+    }
+    state.editingId = record.id;
+    state.screen = 'detail';
+    state.form = emptyForm();
+    state.errors = [];
+    state.summaryError = '';
+    showToast(editing ? '已更新，仍只保存在本机' : '已存进这台手机');
+  }
+
+  function resetScenario(name) {
+    state.errors = [];
+    state.summaryError = '';
+    state.pendingDelete = null;
+    state.toast = '';
+    if (name === 'my') {
+      state.screen = 'my';
+    } else if (name === 'list') {
+      state.recipes = clone(seedRecipes);
+      state.screen = 'list';
+    } else if (name === 'empty') {
+      state.recipes = [];
+      state.screen = 'list';
+    } else if (name === 'add') {
+      state.recipes = clone(seedRecipes);
+      state.editingId = null;
+      state.form = emptyForm();
+      state.screen = 'form';
+    } else if (name === 'invalid') {
+      state.recipes = clone(seedRecipes);
+      state.editingId = null;
+      state.form = emptyForm();
+      state.form.name = '外婆的葱油拌面';
+      state.form.ingredients = [{ name: '面条', amount: '', unit: '克', unknown: false }];
+      state.form.steps = [''];
+      state.screen = 'form';
+      state.errors = validateForm();
+      state.summaryError = '还有 ' + state.errors.length + ' 处需要补充，修改后再保存。';
+    } else if (name === 'save') {
+      state.recipes = clone(seedRecipes);
+      state.editingId = null;
+      state.form = {
+        name: '深夜酸汤水饺',
+        category: '主食',
+        cuisine: '其他中餐',
+        time: '10',
+        estimated: false,
+        servings: '1',
+        difficulty: '1',
+        calories: '',
+        note: '加班回家十分钟就能吃上。',
+        ingredients: [
+          { name: '速冻水饺', amount: '12', unit: '个', unknown: false },
+          { name: '香醋', amount: '2', unit: '勺', unknown: false },
+          { name: '辣椒油', amount: '', unit: '', unknown: true },
+          { name: '香菜', amount: '', unit: '', unknown: true }
+        ],
+        steps: ['锅里烧开水，下水饺煮到浮起。', '碗里放香醋、辣椒油和香菜，冲入一勺饺子汤。', '捞出水饺放进碗里拌匀。']
+      };
+      state.screen = 'form';
+      document.getElementById('failSave').checked = false;
+      document.querySelectorAll('.scenario-buttons button').forEach(function (b) { b.classList.remove('active'); });
+      var btn = document.querySelector('[data-scenario="save"]');
+      if (btn) btn.classList.add('active');
+      saveForm();
+    } else if (name === 'edit') {
+      state.recipes = clone(seedRecipes);
+      state.editingId = state.recipes[0].id;
+      state.form = formFromRecipe(state.recipes[0]);
+      state.screen = 'form';
+      document.getElementById('failSave').checked = false;
+    } else if (name === 'delete') {
+      state.recipes = clone(seedRecipes);
+      state.screen = 'list';
+      state.pendingDelete = state.recipes[0].id;
+    } else if (name === 'fail') {
+      state.recipes = clone(seedRecipes);
+      state.editingId = null;
+      state.form = emptyForm();
+      state.form.name = '番茄鸡蛋面';
+      state.form.category = '主食';
+      state.form.ingredients = [{ name: '面条', amount: '1', unit: '把', unknown: false }, { name: '鸡蛋', amount: '2', unit: '个', unknown: false }];
+      state.form.steps = ['番茄切块炒出汁，加水煮开。'];
+      state.screen = 'form';
+      document.getElementById('failSave').checked = true;
+      saveForm();
+    } else if (name === 'orphan') {
+      state.screen = 'orphan';
+    }
+    render();
+  }
+
+  var phone = document.getElementById('phone');
+
+  phone.addEventListener('click', function (event) {
+    var target = event.target.closest('[data-action]');
+    if (!target) return;
+    var action = target.getAttribute('data-action');
+    if (action === 'noop' || action === 'mask') return;
+
+    if (action === 'go-list') { state.screen = 'list'; render(); return; }
+    if (action === 'go-add') {
+      state.editingId = null;
+      state.form = emptyForm();
+      state.errors = [];
+      state.summaryError = '';
+      state.screen = 'form';
+      render();
+      return;
+    }
+    if (action === 'back') {
+      if (state.screen === 'form') {
+        var dirty = JSON.stringify(state.form) !== JSON.stringify(emptyForm());
+        if (state.editingId) dirty = true;
+        if (dirty) {
+          state.screen = state.editingId ? 'detail' : 'list';
+          if (state.editingId && !state.recipes.some(function (r) { return r.id === state.editingId; })) state.screen = 'list';
+          state.errors = [];
+          state.summaryError = '';
+          showToast('已取消，未保存');
+          return;
+        }
+      }
+      if (state.screen === 'detail') { state.screen = 'list'; render(); return; }
+      if (state.screen === 'list') { state.screen = 'my'; render(); return; }
+      if (state.screen === 'orphan') { state.screen = 'my'; render(); return; }
+      return;
+    }
+    if (action === 'view') {
+      state.editingId = target.getAttribute('data-id');
+      state.screen = 'detail';
+      render();
+      return;
+    }
+    if (action === 'edit') {
+      var rid = target.getAttribute('data-id');
+      var recipe = state.recipes.filter(function (r) { return r.id === rid; })[0];
+      if (!recipe) return;
+      state.editingId = rid;
+      state.form = formFromRecipe(recipe);
+      state.errors = [];
+      state.summaryError = '';
+      state.screen = 'form';
+      render();
+      return;
+    }
+    if (action === 'ask-delete') {
+      state.pendingDelete = target.getAttribute('data-id');
+      render();
+      return;
+    }
+    if (action === 'cancel-delete') {
+      state.pendingDelete = null;
+      render();
+      return;
+    }
+    if (action === 'confirm-delete') {
+      var delId = state.pendingDelete;
+      state.recipes = state.recipes.filter(function (r) { return r.id !== delId; });
+      state.pendingDelete = null;
+      showToast('已从本机删除');
+      return;
+    }
+    if (action === 'pick-category') {
+      state.form.category = target.getAttribute('data-value');
+      state.errors = state.errors.filter(function (e) { return e.key !== 'category'; });
+      render();
+      return;
+    }
+    if (action === 'pick-difficulty') {
+      var val = target.getAttribute('data-value');
+      state.form.difficulty = String(state.form.difficulty) === String(val) ? '' : val;
+      render();
+      return;
+    }
+    if (action === 'toggle-unknown') {
+      var idx = Number(target.getAttribute('data-index'));
+      var item = state.form.ingredients[idx];
+      if (!item) return;
+      item.unknown = !item.unknown;
+      if (item.unknown) { item.amount = ''; item.unit = ''; }
+      state.errors = state.errors.filter(function (e) { return e.key !== 'ing-' + idx; });
+      render();
+      return;
+    }
+    if (action === 'del-ing') {
+      var di = Number(target.getAttribute('data-index'));
+      if (state.form.ingredients.length <= 1) {
+        state.form.ingredients = [{ name: '', amount: '', unit: '', unknown: false }];
+      } else {
+        state.form.ingredients.splice(di, 1);
+      }
+      state.errors = [];
+      render();
+      return;
+    }
+    if (action === 'add-ing') {
+      state.form.ingredients.push({ name: '', amount: '', unit: '', unknown: false });
+      render();
+      var inputs = phone.querySelectorAll('[data-field="ing-name"]');
+      if (inputs.length) inputs[inputs.length - 1].focus();
+      return;
+    }
+    if (action === 'del-step') {
+      var ds = Number(target.getAttribute('data-index'));
+      if (state.form.steps.length > 1) state.form.steps.splice(ds, 1);
+      state.errors = [];
+      render();
+      return;
+    }
+    if (action === 'add-step') {
+      state.form.steps.push('');
+      render();
+      var areas = phone.querySelectorAll('[data-field="step"]');
+      if (areas.length) areas[areas.length - 1].focus();
+      return;
+    }
+    if (action === 'save') {
+      saveForm();
+    }
+  });
+
+  phone.addEventListener('input', function (event) {
+    var el = event.target;
+    var field = el.getAttribute('data-field');
+    if (!field) return;
+    if (field === 'ing-name' || field === 'ing-amount' || field === 'ing-unit') {
+      var i = Number(el.getAttribute('data-index'));
+      var key = field === 'ing-name' ? 'name' : (field === 'ing-amount' ? 'amount' : 'unit');
+      if (state.form.ingredients[i]) state.form.ingredients[i][key] = el.value;
+    } else if (field === 'step') {
+      var si = Number(el.getAttribute('data-index'));
+      state.form.steps[si] = el.value;
+    } else if (field === 'estimated') {
+      state.form.estimated = !!el.checked;
+    } else if (field === 'cuisine') {
+      state.form.cuisine = el.value;
+    } else {
+      state.form[field] = el.value;
+    }
+  });
+
+  phone.addEventListener('change', function (event) {
+    var el = event.target;
+    var field = el.getAttribute('data-field');
+    if (field === 'estimated') state.form.estimated = !!el.checked;
+    if (field === 'cuisine') state.form.cuisine = el.value;
+  });
+
+  document.getElementById('scenarioButtons').addEventListener('click', function (event) {
+    var el = event.target.closest('[data-scenario]');
+    if (!el) return;
+    document.querySelectorAll('.scenario-buttons button').forEach(function (b) { b.classList.remove('active'); });
+    el.classList.add('active');
+    resetScenario(el.getAttribute('data-scenario'));
+  });
+
+  resetScenario('my');
+})();
+</script>
+</body>
+</html>

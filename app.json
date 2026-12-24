@@ -7,6 +7,8 @@
     "pages/recipe-detail/index",
     "pages/favorites/favorites",
     "pages/store-favorites/index",
+    "pages/my-recipes/index",
+    "pages/recipe-edit/index",
     "pages/cooked/cooked",
     "pages/shopping/shopping",
     "pages/purchase-review/index",
@@ -18,7 +20,8 @@
   ],
   "window": {
     "backgroundTextStyle": "light",
-    "navigationBarBackgroundColor": "#fff",
+    "backgroundColor": "#FFFCF6",
+    "navigationBarBackgroundColor": "#FFFCF6",
     "navigationBarTitleText": "iChi饭搭子",
     "navigationBarTextStyle": "black"
   },

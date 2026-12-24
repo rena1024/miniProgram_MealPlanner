@@ -1,7 +1,9 @@
 @import "../../styles/theme.wxss";
 
 /* pages/add-item/index.wxss */
-.add-page { min-height: 100vh; padding: 28rpx 38rpx 60rpx; box-sizing: border-box; }
+.add-page { min-height: 100vh; padding: 28rpx 38rpx calc(60rpx + env(safe-area-inset-bottom)); box-sizing: border-box; }
+.mode-head { display: flex; flex-direction: column; gap: 8rpx; margin-bottom: 24rpx; }
+.add-page .ui-btn { width: 100%; margin-left: 0; margin-right: 0; }
 .entry-head { display: flex; flex-direction: column; gap: 8rpx; margin-bottom: 24rpx; }
 .method-list { display: flex; flex-direction: column; gap: 16rpx; }
 .method-card { display: flex; align-items: center; gap: 18rpx; width: 100%; padding: 26rpx 22rpx; border-radius: 28rpx; border: 1rpx solid #efe5d6; background: #fff; text-align: left; box-sizing: border-box; }
@@ -13,13 +15,13 @@
 .method-arrow { font-size: 36rpx; color: #b5a99c; flex-shrink: 0; }
 .sub-head { display: flex; align-items: center; justify-content: space-between; gap: 12rpx; margin-bottom: 16rpx; }
 .recent-row { display: flex; align-items: center; gap: 14rpx; border-bottom: 1rpx solid #eee7dd; }
-.recent-check { width: 44rpx; height: 44rpx; margin: 0; padding: 0; border-radius: 12rpx; border: 3rpx solid #cfc2b3; background: #fff; color: #fff; font-size: 24rpx; line-height: 1; display: flex; align-items: center; justify-content: center; flex-shrink: 0; box-sizing: border-box; }
+/* 88rpx 命中区（44px），透明边框 22rpx + 负外边距保持 44rpx 布局占位与 44rpx 方形视觉不变。 */
+.recent-check { width: 88rpx; height: 88rpx; margin: -22rpx; padding: 0; border-radius: 34rpx; border: 22rpx solid transparent; background-color: #ffffff; background-clip: padding-box; box-shadow: inset 0 0 0 3rpx #cfc2b3; color: #ffffff; font-size: 24rpx; line-height: 1; display: flex; align-items: center; justify-content: center; flex-shrink: 0; box-sizing: border-box; }
 .recent-check::after { border: none; }
-.recent-check.checked { background: #eb502c; border-color: #eb502c; }
+.recent-check.checked { background-color: #eb502c; box-shadow: none; }
 .recent-item { flex: 1; min-width: 0; width: auto; margin: 0; display: flex; align-items: center; gap: 16rpx; padding: 22rpx 4rpx; text-align: left; background: transparent; }
 .recent-item::after { border: none; }
 .recent-batch-btn { margin-top: 24rpx; }
-.recent-batch-btn[disabled] { opacity: .5; }
 .recent-icon { width: 56rpx; height: 56rpx; border-radius: 18rpx; background: #fff1d8; display: flex; align-items: center; justify-content: center; font-size: 30rpx; flex-shrink: 0; }
 .recent-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4rpx; }
 .recent-name { font-size: 28rpx; font-weight: 650; }
@@ -60,7 +62,7 @@
   justify-content: center;
 }
 .option-chip::after { border: none; }
-.option-chip.active { background-color: #fff0e8; border-color: #ffb197; color: #b5391c; font-weight: 700; }
+.option-chip.active { background-color: #fff0e8; border-color: #ffb197; color: #b5391c; font-weight: 650; }
 .location-grid { flex-wrap: nowrap; }
 .location-chip { flex: 1; min-width: 0; padding: 0 8rpx; }
 .estimate-tag { font-size: 20rpx; color: #b26a00; line-height: 1.4; }
@@ -127,9 +129,6 @@
 .mode-toggle button::after { border: none; }
 .mode-toggle button.active { background: #eb502c; color: #ffffff; }
 .mode-toggle button[data-mode="presence"].active { background: #327450; color: #ffffff; }
-/* 与设置页 btn-save、theme 主按钮同档：92/28/31。 */
-.btn-save { background-color: #eb502c; color: #fff; border-radius: 28rpx; width: 100%; min-height: 92rpx; font-size: 31rpx; font-weight: 700; padding: 0; display: flex; align-items: center; justify-content: center; }
-.btn-save::after { border: none; }
 
 .multi-wrap { display: flex; flex-direction: column; gap: 20rpx; }
 .multi-textarea { width: 100%; min-height: 420rpx; background: #fff; border: 1rpx solid #e9e2d8; border-radius: 24rpx; padding: 22rpx; box-sizing: border-box; font-size: 27rpx; line-height: 1.7; }

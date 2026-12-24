@@ -4,6 +4,7 @@ const cookedService = require('../../services/cooked');
 const shoppingListService = require('../../services/shopping-list');
 const preferencesService = require('../../services/preferences');
 const storeFavorites = require('../../services/store-favorites');
+const userRecipesService = require('../../services/user-recipes');
 
 const DEFAULT_AVATAR = '/assets/home/logo.png';
 const DEFAULT_PREF_DESC = '口味偏好、今天不想吃与不喜欢';
@@ -65,7 +66,7 @@ function removeAvatarFile(filePath) {
     }
 }
 
-function buildMenuItems(shoppingCount, purchasedCount, prefDesc, storeFavoriteCount) {
+function buildMenuItems(shoppingCount, purchasedCount, prefDesc, storeFavoriteCount, userRecipeCount = 0) {
     const shoppingDesc = purchasedCount
         ? `待购 ${shoppingCount} 样 · 已购待处理 ${purchasedCount} 项`
         : `待购 ${shoppingCount} 样`;
@@ -99,6 +100,12 @@ function buildMenuItems(shoppingCount, purchasedCount, prefDesc, storeFavoriteCo
             title: '我的偏好',
             desc: prefDesc || DEFAULT_PREF_DESC,
             type: 'preferences'
+        },
+        {
+            icon: '🥚',
+            title: '我的菜谱',
+            desc: userRecipeCount ? `我的专属菜单 · 已建 ${userRecipeCount} 道` : '我的专属菜单 · 仅本机',
+            type: 'myRecipes'
         },
         {
             icon: '⚙️',
@@ -239,12 +246,18 @@ Page({
             }
             storeFavorites.loadFromStorage();
             const storeFavoriteCount = storeFavorites.getCount();
+            let userRecipeCount = 0;
+            try {
+                userRecipeCount = userRecipesService.getCount();
+            } catch (err) {
+                userRecipeCount = 0;
+            }
 
             this.setData({
                 favoriteCount,
                 cookedCount,
                 shoppingCount,
-                menuItems: buildMenuItems(shoppingCount, purchasedCount, describePreferences(), storeFavoriteCount)
+                menuItems: buildMenuItems(shoppingCount, purchasedCount, describePreferences(), storeFavoriteCount, userRecipeCount)
             });
         } catch (e) {
             console.warn('我的页面数据读取失败', e && (e.message || e.errMsg));
@@ -275,6 +288,9 @@ Page({
                 break;
             case 'preferences':
                 this.goToPreferences();
+                break;
+            case 'myRecipes':
+                this.goToMyRecipes();
                 break;
             case 'settings':
                 this.goToSettings();
@@ -309,6 +325,12 @@ Page({
     goToPreferences() {
         wx.navigateTo({
             url: '/pages/preferences/index'
+        });
+    },
+
+    goToMyRecipes() {
+        wx.navigateTo({
+            url: '/pages/my-recipes/index'
         });
     },
 

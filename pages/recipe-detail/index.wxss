@@ -252,7 +252,7 @@ button.mini-btn.text-danger[disabled] { background-color: transparent; color: #b
 .ing-row.confirm { background-color: #fffaf3; border-color: #f1dfc6; }
 
 .ing-line { display: flex; align-items: center; gap: 16rpx; width: 100%; flex-wrap: nowrap; }
-.mark-btn { display: inline-flex; flex-shrink: 0; padding: 0; margin: 0; background: transparent; line-height: 1; }
+.mark-btn { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 88rpx; height: 88rpx; margin: -24rpx; padding: 0; background: transparent; line-height: 1; }
 .mark-btn::after { border: none; }
 .mark-box {
   width: 40rpx;

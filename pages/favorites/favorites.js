@@ -48,7 +48,9 @@ Page({
                     identifier: item.id || rawName,
                     rawItem: item,
                     invalid: true,
-                    invalidReason: resolved.status === 'ambiguous' ? '旧收藏同名菜谱无法唯一匹配' : '旧收藏未找到对应菜谱',
+                    invalidReason: resolved.status === 'ambiguous'
+                        ? '旧收藏同名菜谱无法唯一匹配'
+                        : (typeof item.id === 'string' && item.id.startsWith('user/') ? '本地菜谱已删除' : '旧收藏未找到对应菜谱'),
                     timeText: '',
                     tags: [],
                     tagsText: '',
@@ -113,9 +115,12 @@ Page({
     onRecipeTap(e) {
         const { id, name, invalid } = e.currentTarget.dataset;
         if (invalid === '1' || invalid === true) {
+            const localDeleted = typeof id === 'string' && id.startsWith('user/');
             wx.showModal({
-                title: '旧收藏无法唯一匹配',
-                content: '旧记录已保留原文，不强行关联到某一道菜；可以重新选择菜谱或移除这条记录。',
+                title: localDeleted ? '本地菜谱已删除' : '旧收藏无法唯一匹配',
+                content: localDeleted
+                    ? '这道菜只保存在本机，删除后无法再打开做法；可以从收藏移除这条记录。'
+                    : '旧记录已保留原文，不强行关联到某一道菜；可以重新选择菜谱或移除这条记录。',
                 showCancel: false,
                 confirmText: '知道了'
             });

@@ -28,7 +28,7 @@
     <view class="item-wrapper" wx:for="{{cooked}}" wx:key="name">
       <scroll-view class="item-scroll" scroll-x="true" enable-flex="true">
         <view class="item-container">
-          <view class="recipe-card" bindtap="onRecipeTap" data-name="{{item.name}}">
+          <view class="recipe-card" bindtap="onRecipeTap" data-id="{{item.id}}" data-name="{{item.name}}">
             <view class="recipe-info">
               <text class="recipe-name">{{item.title || item.name}}</text>
               <view class="recipe-meta">

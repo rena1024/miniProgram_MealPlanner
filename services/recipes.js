@@ -1,5 +1,6 @@
 const { analyzeStock, matchIngredients, normalize } = require('./ingredient-match');
 const localRecipes = require('./local_recipes');
+const userRecipes = require('./user-recipes');
 const recipeContent = require('./recipe-content');
 const resolver = require('./recipe-resolver');
 const api = require('./api');
@@ -208,12 +209,19 @@ class RecipeService {
         return { ...recipe, score, missingCount, firstMissing, urgent, coverage };
     }
 
-    localCandidates(options = {}) {
-        const { stock, issues } = analyzeStock(inventoryService.getItems());
+    // 官方菜谱转换结果可缓存；用户自建菜谱每次读取最新本机存储，避免新增/删除后列表不更新。
+    localWithUser() {
         if (!this.local) {
             this.local = localRecipes.map(r => this._transformMeal(r));
         }
-        const list = this.local.map(r => this.describe(r, stock, issues)).filter(r => this.matches(r, options));
+        return this.local.concat(userRecipes.list().map(r => this._transformMeal(r)));
+    }
+
+    localCandidates(options = {}) {
+        const { stock, issues } = analyzeStock(inventoryService.getItems());
+        const list = this.localWithUser()
+            .map(r => this.describe(r, stock, issues))
+            .filter(r => this.matches(r, options));
         if (stock.size) {
             list.sort((a, b) => (options.tags && options.tags.includes('清库存') ? b.score - a.score : 0)
                 || b.coverage - a.coverage || b.score - a.score || a.missingCount - b.missingCount);
@@ -349,15 +357,12 @@ class RecipeService {
      * Returns allHits (no missing ingredients) and partialHits with used/missing lists.
      */
     findByIngredients(selectedNames = []) {
-        if (!this.local) {
-            this.local = localRecipes.map(recipe => this._transformMeal(recipe));
-        }
         const selected = new Set((Array.isArray(selectedNames) ? selectedNames : [])
             .map(item => normalize(typeof item === 'string' ? item : (item && item.name)))
             .filter(Boolean));
         const allHits = [];
         const partialHits = [];
-        this.local.forEach(recipe => {
+        this.localWithUser().forEach(recipe => {
             const items = recipeContent.ingredientItemsFor(recipe);
             const names = items.map(item => item.name);
             if (!names.length || !selected.size) return;

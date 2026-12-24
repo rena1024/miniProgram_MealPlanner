@@ -57,6 +57,7 @@
 
 /* 与「我的收藏」的取消收藏按钮同档样式。 */
 .store-btn {
+  position: relative;
   flex-shrink: 0;
   min-height: 58rpx;
   margin: 0;
@@ -75,6 +76,7 @@
   justify-content: center;
 }
 .store-btn::after { border: none; }
+.store-btn::before { content: ''; position: absolute; top: -14rpx; right: -10rpx; bottom: -14rpx; left: -10rpx; }
 .page-note {
   margin-top: 24rpx;
   text-align: center;

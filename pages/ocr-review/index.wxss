@@ -9,8 +9,9 @@
 .draft-card.unselected { opacity: .58; background: #faf7f2; }
 .draft-card.has-error { border-color: #f0b6a3; }
 .draft-top { display: flex; align-items: center; flex-wrap: wrap; gap: 10rpx; margin-bottom: 10rpx; }
-.draft-checkbox { width: 44rpx; height: 44rpx; border-radius: 12rpx; border: 3rpx solid #cfc2b3; background: #fff; color: #fff; font-size: 24rpx; display: flex; align-items: center; justify-content: center; flex-shrink: 0; box-sizing: border-box; }
-.draft-checkbox.checked { background: #eb502c; border-color: #eb502c; }
+/* 88rpx 命中区（44px），透明边框 22rpx + 负外边距保持 44rpx 布局占位与 44rpx 方形视觉不变。 */
+.draft-checkbox { width: 88rpx; height: 88rpx; margin: -22rpx; border-radius: 34rpx; border: 22rpx solid transparent; background-color: #ffffff; background-clip: padding-box; box-shadow: inset 0 0 0 3rpx #cfc2b3; color: #ffffff; font-size: 24rpx; display: flex; align-items: center; justify-content: center; flex-shrink: 0; box-sizing: border-box; }
+.draft-checkbox.checked { background-color: #eb502c; box-shadow: none; }
 .draft-checkbox::after { border: none; }
 .draft-raw { flex: 1; min-width: 0; font-size: 22rpx; color: #8a7d71; overflow-wrap: anywhere; }
 .draft-row { display: flex; align-items: center; gap: 12rpx; margin-top: 12rpx; }
@@ -20,26 +21,26 @@
 .draft-picker { min-height: 62rpx; display: flex; align-items: center; padding: 0 14rpx; border: 1rpx solid #e9e2d8; border-radius: 14rpx; background: #fff; font-size: 24rpx; }
 .draft-picker.flex1 { flex: 1; min-width: 0; }
 .picker-value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mode-toggle { flex: 1; display: flex; gap: 10rpx; }
-/* 与采购复核 mode-toggle 同档：theme 极小按钮 58rpx 档 + 居中。 */
-.mode-toggle button { flex: 1; min-height: 58rpx; margin: 0; padding: 0 8rpx; border-radius: 16rpx; border: 1rpx solid #e7d9c6; background: #fff; color: #7a6858; font-size: 23rpx; font-weight: 650; line-height: 1.2; display: flex; align-items: center; justify-content: center; }
+/* 与添加页同档的容器式分段控件：灰底 20rpx 圆角，激活态橙/绿填充。 */
+.mode-toggle { flex: 1; display: flex; gap: 6rpx; padding: 6rpx; border-radius: 20rpx; background-color: #f1ede6; box-sizing: border-box; }
+.mode-toggle button { flex: 1; min-width: 0; min-height: 64rpx; margin: 0; padding: 0 8rpx; border-radius: 16rpx; border: none; background-color: transparent; color: #766960; font-size: 24rpx; font-weight: 650; line-height: 1.2; display: flex; align-items: center; justify-content: center; text-align: center; }
 .mode-toggle button::after { border: none; }
-.mode-toggle button.active { background: #eb502c; border-color: #eb502c; color: #fff; }
-.mode-toggle button.active.presence { background: #327450; border-color: #327450; }
+.mode-toggle button.active { background-color: #eb502c; color: #ffffff; }
+.mode-toggle button.active.presence { background-color: #327450; color: #ffffff; }
 .presence-text { flex: 1; font-size: 23rpx; color: #395334; padding: 11rpx 14rpx; border-radius: 14rpx; background: #f1f4e6; }
 .unknown-text { flex: 1; font-size: 23rpx; color: #8a5a00; padding: 11rpx 14rpx; border-radius: 14rpx; background: #fff3d8; }
 .option-block { margin-top: 14rpx; }
 .option-label { display: block; margin-bottom: 8rpx; font-size: 23rpx; color: #786e64; }
 .option-grid { display: flex; flex-wrap: wrap; gap: 10rpx; }
 .option-chip {
-  min-height: 54rpx;
+  min-height: 56rpx;
   margin: 0;
-  padding: 0 16rpx;
-  border-radius: 14rpx;
+  padding: 0 18rpx;
+  border-radius: 16rpx;
   border: 1rpx solid #e9e2d8;
   background-color: #ffffff;
   color: #6d5c4d;
-  font-size: 22rpx;
+  font-size: 23rpx;
   font-weight: 550;
   line-height: 1.2;
   display: flex;

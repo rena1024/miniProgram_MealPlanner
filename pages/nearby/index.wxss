@@ -253,6 +253,7 @@ page { background: #fffcf6; }
 .fav-btn.saved { background: #fff0e8; border-color: #ffb197; color: #b5391c; }
 .fav-note { margin-top: 6rpx; font-size: 21rpx; }
 .fav-icon {
+  position: relative;
   width: 68rpx;
   height: 68rpx;
   min-width: 68rpx;
@@ -267,6 +268,7 @@ page { background: #fffcf6; }
   flex-shrink: 0;
   padding: 0;
 }
+.fav-icon::before { content: ''; position: absolute; top: -14rpx; right: -10rpx; bottom: -14rpx; left: -10rpx; }
 .fav-icon::after { border: none; }
 .fav-icon.saved { background: #fff0e8; border-color: #ffb197; color: #b5391c; }
 

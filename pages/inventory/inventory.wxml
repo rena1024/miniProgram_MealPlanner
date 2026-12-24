@@ -1,5 +1,5 @@
 <!--pages/inventory/inventory.wxml-->
-<view class="ui-page inventory-page {{mode === 'cook' ? 'has-cook-footer' : ''}} {{mode === 'manage' && isSelectionMode ? 'has-selection-bar' : ''}}">
+<view class="ui-page inventory-page {{mode === 'cook' ? 'has-cook-footer' : ''}} {{mode === 'manage' && isSelectionMode ? 'has-selection-bar' : ''}} {{mode === 'manage' && !isSelectionMode ? 'has-fab' : ''}}">
   <view class="top-space" style="padding-top:{{top}}px;height:{{barHeight}}px"></view>
 
   <view class="mode-switch">

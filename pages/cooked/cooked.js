@@ -44,9 +44,14 @@ Page({
     },
 
     onRecipeTap(e) {
-        const name = e.currentTarget.dataset.name;
+        const { id, name } = e.currentTarget.dataset;
+        const query = [
+            typeof id === 'string' && id ? 'id=' + encodeURIComponent(id) : '',
+            name ? 'name=' + encodeURIComponent(name) : ''
+        ].filter(Boolean).join('&');
+        if (!query) return;
         wx.navigateTo({
-            url: `/pages/recipe-detail/index?name=${encodeURIComponent(name)}`
+            url: `/pages/recipe-detail/index?${query}`
         });
     },
 

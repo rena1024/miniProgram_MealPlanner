@@ -1,7 +1,7 @@
 @import "../../styles/theme.wxss";
 
 /* pages/favorites/favorites.wxss */
-.favorites-page { padding: 0 38rpx 60rpx; }
+.favorites-page { padding: 0 38rpx calc(60rpx + env(safe-area-inset-bottom)); }
 
 .page-head {
   display: flex;
@@ -50,6 +50,7 @@
 
 /* 与 theme ui-btn-tiny（58/20/18/23）同档；补齐原生 button 的居中，避免文字偏位。 */
 .remove-btn {
+  position: relative;
   flex-shrink: 0;
   min-height: 58rpx;
   padding: 0 20rpx;
@@ -67,6 +68,7 @@
   justify-content: center;
 }
 .remove-btn::after { border: none; }
+.remove-btn::before { content: ''; position: absolute; top: -14rpx; right: -10rpx; bottom: -14rpx; left: -10rpx; }
 
 @media (max-width: 365px) {
   .favorites-page { padding-left: 24rpx; padding-right: 24rpx; }

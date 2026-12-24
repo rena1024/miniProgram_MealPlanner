@@ -1,0 +1,56 @@
+<!--pages/my-recipes/index.wxml-->
+<view class="ui-page my-recipes-page">
+  <view class="page-head">
+    <text class="ui-page-title">我的菜谱</text>
+    <text class="head-sub">我的专属菜单</text>
+  </view>
+
+  <view class="local-banner">
+    <text class="local-banner-title">🥚 只保存在这台手机</text>
+    <text class="local-banner-desc">这是只属于你的专属菜单，只保存在这台手机，不会上传、不同步；换设备或清除小程序数据后会消失。</text>
+  </view>
+
+  <view wx:if="{{readError}}" class="ui-banner ui-banner-error">专属菜单读取失败，已忽略无法读取的数据；可以稍后重试。</view>
+
+  <block wx:if="{{recipes.length}}">
+    <view class="list-head">
+      <text class="ui-section-title">我的私房菜 · {{recipes.length}} 道</text>
+    </view>
+    <view class="recipe-card ui-card" wx:for="{{recipes}}" wx:key="id">
+      <view class="recipe-top">
+        <text class="recipe-name">{{item.art}} {{item.name}}</text>
+        <text class="ui-tag ui-tag-orange card-badge">仅本机</text>
+      </view>
+      <text wx:if="{{item.metaText}}" class="recipe-meta">{{item.metaText}}</text>
+      <text wx:if="{{item.note}}" class="recipe-note">{{item.note}}</text>
+      <view class="recipe-actions">
+        <button class="row-btn" data-id="{{item.id}}" bindtap="onView">看详情</button>
+        <button class="row-btn primary" data-id="{{item.id}}" bindtap="onEdit">编辑</button>
+        <button class="row-btn danger" data-id="{{item.id}}" bindtap="onAskDelete">删除</button>
+      </view>
+    </view>
+    <view class="bottom-space"></view>
+    <view class="page-footer">
+      <button class="ui-btn ui-btn-primary footer-btn" bindtap="onAdd">＋ 新增菜谱</button>
+    </view>
+  </block>
+
+  <view wx:else class="ui-empty empty-wrap">
+    <text class="ui-empty-icon">🥚</text>
+    <text class="ui-empty-title">还没有属于你的私房菜</text>
+    <text class="ui-empty-hint">写下做法，它就收进只属于你的专属菜单。仅保存在本机，不占用官方菜谱，也不会被别人看到。</text>
+    <button class="ui-btn ui-btn-primary empty-btn" bindtap="onAdd">＋ 写下第一道菜</button>
+  </view>
+
+  <view wx:if="{{pending}}" class="ui-modal-mask" catchtouchmove="stop">
+    <view class="ui-modal-panel" role="dialog" aria-modal="true" aria-label="删除确认">
+      <text class="ui-modal-title">删除「{{pending.name}}」？</text>
+      <text class="ui-modal-text">只会从这台手机移除，删除后无法找回；它在收藏或做过里的记录会显示为“本地菜谱已删除”。官方菜谱与库存、购物清单不受影响。</text>
+      <view wx:if="{{deleteError}}" class="modal-error">{{deleteError}}</view>
+      <view class="modal-actions">
+        <button class="ui-btn ui-btn-ghost modal-btn" bindtap="onCancelDelete" disabled="{{pendingDeleting}}">取消</button>
+        <button class="ui-btn modal-btn modal-danger" bindtap="onConfirmDelete" disabled="{{pendingDeleting}}">{{deleteError ? '重试删除' : '删除'}}</button>
+      </view>
+    </view>
+  </view>
+</view>

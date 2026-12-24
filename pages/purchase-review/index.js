@@ -688,9 +688,6 @@ Page({
                 ? `继续处理剩余已购（${remainingPurchased}）`
                 : '返回购物清单'
         };
-        if (typeof wx.setNavigationBarTitle === 'function') {
-            wx.setNavigationBarTitle({ title: '入库结果' });
-        }
         this.setData({
             mode: 'result',
             drafts: [],

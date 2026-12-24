@@ -94,13 +94,11 @@ Page({
 
         if (options.mode === 'multi') {
             this.setData({ mode: 'multi', today, locationIndex, multiText: '' });
-            wx.setNavigationBarTitle({ title: '多行文本录入' });
             return;
         }
 
         if (!options.id && !options.recent && !options.name && !options.mode) {
             this.setData({ mode: 'entry', today, locationIndex });
-            wx.setNavigationBarTitle({ title: '添加食材' });
             return;
         }
 
@@ -126,7 +124,6 @@ Page({
                     today,
                     dateEstimated: false
                 });
-                wx.setNavigationBarTitle({ title: '编辑食材' });
                 return;
             }
         }
@@ -156,7 +153,6 @@ Page({
                     dateEstimated: false,
                     isRecent: true
                 });
-                wx.setNavigationBarTitle({ title: '最近添加' });
                 return;
             }
         }
@@ -165,36 +161,6 @@ Page({
         if (optionName) {
             this.autoSetExpireDate(optionName);
         }
-    },
-
-    onShow() {
-        // 部分基础库在 onLoad 同步设置标题可能被页面初始空标题覆盖，展示时再同步一次。
-        this.syncNavigationTitle();
-    },
-
-    onReady() {
-        this.syncNavigationTitle();
-    },
-
-    syncNavigationTitle() {
-        const mode = this.data.mode;
-        if (mode === 'entry') {
-            wx.setNavigationBarTitle({ title: '添加食材' });
-            return;
-        }
-        if (mode === 'multi') {
-            wx.setNavigationBarTitle({ title: '多行文本录入' });
-            return;
-        }
-        if (mode === 'recent') {
-            wx.setNavigationBarTitle({ title: '最近添加' });
-            return;
-        }
-        if (this.data.editId) {
-            wx.setNavigationBarTitle({ title: '编辑食材' });
-            return;
-        }
-        wx.setNavigationBarTitle({ title: this.data.isRecent ? '最近添加' : '手动录入' });
     },
 
     onSelectMethod(e) {
@@ -215,12 +181,10 @@ Page({
                 locationIndex: 0,
                 datePickerOpen: false
             });
-            wx.setNavigationBarTitle({ title: '手动录入' });
             return;
         }
         if (method === 'multi') {
             this.setData({ mode: 'multi', multiText: '', fromEntry: true });
-            wx.setNavigationBarTitle({ title: '多行文本录入' });
             return;
         }
         if (method === 'recent') {
@@ -244,7 +208,6 @@ Page({
                         : `${item.quantity !== undefined && item.quantity !== null ? item.quantity : '数量未知'}${item.unit ? ' ' + displayUnit(item.unit) : ''}`
                 }));
             this.setData({ mode: 'recent', recentItems, recentSelectedCount: 0, fromEntry: true });
-            wx.setNavigationBarTitle({ title: '最近添加' });
             return;
         }
         if (method === 'receipt') {
@@ -316,7 +279,6 @@ Page({
             dateEstimated: false,
             datePickerOpen: false
         });
-        wx.setNavigationBarTitle({ title: '最近添加' });
     },
 
     onBackToEntry() {
@@ -325,7 +287,6 @@ Page({
             return;
         }
         this.setData({ mode: 'entry', fromEntry: false, isRecent: false, editId: null, datePickerOpen: false });
-        wx.setNavigationBarTitle({ title: '添加食材' });
     },
 
     onNameInput(e) {

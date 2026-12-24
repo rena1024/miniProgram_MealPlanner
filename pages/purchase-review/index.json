@@ -1,3 +1,6 @@
 {
-    "navigationBarTitleText": ""
+    "navigationBarTitleText": "",
+    "navigationBarBackgroundColor": "#FFFCF6",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#FFFCF6"
 }

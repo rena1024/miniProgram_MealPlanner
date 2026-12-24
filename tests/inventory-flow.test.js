@@ -737,7 +737,7 @@ test('最近添加支持多选并进入批量复核，单项带入仍保留', t 
     assert.equal(singlePage.data.quantity, 2);
 });
 
-test('菜谱去库存确认带入中文名称不编码乱码，手动添加与编辑页标题正确', () => {
+test('菜谱去库存确认带入中文名称不编码乱码，添加与编辑页不再动态设置原生标题', () => {
     inventory.items = [
         stockItem('鸡蛋', 3, { id: 'inv_egg', quantityMode: 'presence', quantity: null, unit: '' })
     ];
@@ -745,12 +745,12 @@ test('菜谱去库存确认带入中文名称不编码乱码，手动添加与�
 
     const addPage = createPage(addConfig);
     addPage.onLoad({ name: encodeURIComponent('西红柿') });
-    addPage.onShow();
     assert.equal(addPage.data.mode, 'manual');
     assert.equal(addPage.data.editId, null);
     assert.equal(addPage.data.name, '西红柿');
     assert.equal(addPage.data.name.includes('%'), false);
-    assert.deepEqual(titles, ['手动录入']);
+    assert.equal(typeof addPage.onShow, 'undefined');
+    assert.deepEqual(titles, []);
 
     // 非法百分号编码不应抛出异常，保留原文继续表单流程。
     const badPage = createPage(addConfig);
@@ -760,11 +760,55 @@ test('菜谱去库存确认带入中文名称不编码乱码，手动添加与�
 
     const editPage = createPage(addConfig);
     editPage.onLoad({ id: 'inv_egg' });
-    editPage.onShow();
     assert.equal(editPage.data.mode, 'manual');
     assert.equal(editPage.data.editId, 'inv_egg');
     assert.equal(editPage.data.name, '鸡蛋');
     assert.equal(editPage.data.quantityMode, 'presence');
-    assert.ok(titles.includes('编辑食材'));
-    assert.equal(titles.includes('编辑物品'), false);
+    assert.deepEqual(titles, []);
+
+    // 添加页各模式标题改由页内 ui-page-title 承担，与二级页“隐藏原生标题”口径一致
+    const addWxml = fs.readFileSync(path.join(__dirname, '../pages/add-item/index.wxml'), 'utf8');
+    const addJs = fs.readFileSync(path.join(__dirname, '../pages/add-item/index.js'), 'utf8');
+    assert.equal(addJs.includes('setNavigationBarTitle'), false);
+    assert.ok(addWxml.includes('mode-head'));
+    assert.ok(addWxml.includes("editId ? '编辑食材' : isRecent ? '最近添加' : '手动录入'"));
+    assert.ok(addWxml.includes('最近添加'));
+    assert.ok(addWxml.includes('多行文本录入'));
+});
+
+test('库存管理页 FAB 预留底部空间，关键勾选与小按钮命中区扩大且视觉不变', () => {
+    const invWxml = fs.readFileSync(path.join(__dirname, '../pages/inventory/inventory.wxml'), 'utf8');
+    const invWxss = fs.readFileSync(path.join(__dirname, '../pages/inventory/inventory.wxss'), 'utf8');
+    assert.ok(invWxml.includes("mode === 'manage' && !isSelectionMode ? 'has-fab' : ''"));
+    assert.match(invWxss, /\.inventory-page\.has-fab\s*\{[^}]*padding-bottom:\s*calc\(150rpx \+ env\(safe-area-inset-bottom\)\)/);
+
+    const rules = [
+        ['pages/add-item/index.wxss', /\.recent-check\s*\{[^}]*width:\s*88rpx;[^}]*height:\s*88rpx;[^}]*border:\s*22rpx solid transparent/],
+        ['pages/ocr-review/index.wxss', /\.draft-checkbox\s*\{[^}]*width:\s*88rpx;[^}]*height:\s*88rpx;[^}]*border:\s*22rpx solid transparent/],
+        ['pages/purchase-review/index.wxss', /\.draft-check\s*\{[^}]*width:\s*88rpx;[^}]*height:\s*88rpx;[^}]*border:\s*22rpx solid transparent/],
+        ['pages/shopping/shopping.wxss', /\.shopping-check\s*\{[^}]*width:\s*88rpx;[^}]*height:\s*88rpx;[^}]*border:\s*22rpx solid transparent/],
+        ['pages/recipe-detail/index.wxss', /\.mark-btn\s*\{[^}]*width:\s*88rpx;[^}]*height:\s*88rpx/]
+    ];
+    rules.forEach(([relative, pattern]) => {
+        assert.match(fs.readFileSync(path.join(__dirname, '..', relative), 'utf8'), pattern, relative);
+    });
+    // 文本/图标类小按钮通过伪元素扩展命中区，不改变布局占位
+    const pseudoTargets = [
+        ['pages/shopping/shopping.wxss', '.select-all-btn::before'],
+        ['pages/shopping/shopping.wxss', '.remove-btn::before'],
+        ['pages/favorites/favorites.wxss', '.remove-btn::before'],
+        ['pages/store-favorites/index.wxss', '.store-btn::before'],
+        ['pages/nearby/index.wxss', '.fav-icon::before']
+    ];
+    pseudoTargets.forEach(([relative, selector]) => {
+        assert.ok(fs.readFileSync(path.join(__dirname, '..', relative), 'utf8').includes(selector), relative + ' ' + selector);
+    });
+
+    // 添加页与收藏页补齐底部安全区，保存按钮统一使用主题主按钮
+    const addWxss = fs.readFileSync(path.join(__dirname, '../pages/add-item/index.wxss'), 'utf8');
+    const addWxml = fs.readFileSync(path.join(__dirname, '../pages/add-item/index.wxml'), 'utf8');
+    assert.match(addWxss, /\.add-page\s*\{[^}]*calc\(60rpx \+ env\(safe-area-inset-bottom\)\)/);
+    assert.match(fs.readFileSync(path.join(__dirname, '../pages/favorites/favorites.wxss'), 'utf8'), /\.favorites-page\s*\{[^}]*calc\(60rpx \+ env\(safe-area-inset-bottom\)\)/);
+    assert.ok(addWxml.includes('ui-btn ui-btn-primary'));
+    assert.equal(addWxml.includes('btn-save'), false);
 });
