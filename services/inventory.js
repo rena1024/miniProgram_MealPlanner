@@ -1,7 +1,21 @@
 const { generateId } = require('../utils/util');
-const { getItemState } = require('./ingredient-match');
+const { getItemState, normalize, parseDate } = require('./ingredient-match');
 
 const STORAGE_KEY = 'inventory_data';
+
+function dayKey(value) {
+    const date = parseDate(value);
+    if (!date) return '';
+    return `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
+}
+
+function normalizedUnit(unit) {
+    return String(unit || '').trim().toLowerCase();
+}
+
+function quantityModeOf(item) {
+    return item && item.quantityMode === 'presence' ? 'presence' : 'exact';
+}
 
 class InventoryService {
     constructor() {
@@ -61,50 +75,114 @@ class InventoryService {
     }
 
     /**
+     * 同一天添加的同名食材：名称（含别名归一）、位置、到期日、数量模式一致，
+     * 且「具体数量」时单位一致，才合并数量；不同批次/单位/日期仍保留独立记录。
+     */
+    mergeable(existing, incoming, todayKey) {
+        if (!existing || typeof existing !== 'object' || !incoming) return false;
+        const existingKey = normalize(existing.name);
+        if (!existingKey || existingKey !== normalize(incoming.name)) return false;
+        if (dayKey(existing.addDate) !== todayKey) return false;
+        if (dayKey(existing.expireDate) !== dayKey(incoming.expireDate)) return false;
+        if ((existing.location || '') !== (incoming.location || '')) return false;
+        const existingMode = quantityModeOf(existing);
+        if (existingMode !== quantityModeOf(incoming)) return false;
+        if (existingMode === 'presence') return true;
+        const existingUnit = normalizedUnit(existing.unit);
+        if (!existingUnit || existingUnit !== normalizedUnit(incoming.unit)) return false;
+        const existingQuantity = Number(existing.quantity);
+        const incomingQuantity = Number(incoming.quantity);
+        return Number.isFinite(existingQuantity) && existingQuantity > 0
+            && Number.isFinite(incomingQuantity) && incomingQuantity > 0;
+    }
+
+    mergeQuantity(existing, incoming) {
+        if (quantityModeOf(existing) === 'presence') return { ...existing };
+        return {
+            ...existing,
+            quantityMode: 'exact',
+            quantity: Number(existing.quantity) + Number(incoming.quantity)
+        };
+    }
+
+    /**
      * Validate and save a batch of inventory items.
      * Validation failures are returned per item; valid items share one storage write.
+     * 默认保留独立批次（采购入库依赖批次号/操作号幂等）；手动录入传入 mergeSameDay 时合并当天同名同条件食材。
      */
-    saveItems(items = []) {
+    saveItems(items = [], options = {}) {
         const list = Array.isArray(items) ? items : [];
+        const mergeSameDay = !!(options && options.mergeSameDay);
         const failed = [];
-        const prepared = [];
+        const entries = [];
+        const now = Date.now();
+        const todayKey = mergeSameDay ? dayKey(now) : '';
+        const working = mergeSameDay ? this.items.slice() : [];
         list.forEach((item, index) => {
             const errors = this.validateItem(item);
             if (errors.length) {
                 failed.push({ index, errors });
                 return;
             }
-            prepared.push({
-                item,
+            if (mergeSameDay) {
+                const incoming = {
+                    ...item,
+                    quantityMode: quantityModeOf(item)
+                };
+                const targetIndex = working.findIndex(existing => this.mergeable(existing, incoming, todayKey, now));
+                if (targetIndex >= 0) {
+                    working[targetIndex] = this.mergeQuantity(working[targetIndex], incoming);
+                    entries.push({ index, workingIndex: targetIndex });
+                    return;
+                }
+                working.push({
+                    id: generateId(),
+                    addDate: now,
+                    quantityMode: quantityModeOf(item),
+                    ...item
+                });
+                entries.push({ index, workingIndex: working.length - 1 });
+                return;
+            }
+            entries.push({
+                index,
                 saved: {
                     id: generateId(),
-                    addDate: Date.now(),
+                    addDate: now,
                     quantityMode: item.quantityMode === 'presence' ? 'presence' : 'exact',
                     ...item
                 }
             });
         });
-        if (!prepared.length) {
+        if (!entries.length) {
             return { ok: failed.length === 0, saved: [], failed };
         }
-        const next = prepared.map(entry => entry.saved).concat(this.items);
+        const next = mergeSameDay ? working : entries.map(entry => entry.saved).concat(this.items);
         if (!this.persist(next)) {
-            prepared.forEach(entry => {
-                const index = list.indexOf(entry.item);
-                failed.push({ index, errors: ['保存失败，请重试'] });
-            });
+            entries.forEach(entry => failed.push({ index: entry.index, errors: ['保存失败，请重试'] }));
             failed.sort((a, b) => a.index - b.index);
             return { ok: false, saved: [], failed };
         }
         failed.sort((a, b) => a.index - b.index);
-        return { ok: failed.length === 0, saved: prepared.map(entry => entry.saved), failed };
+        const saved = entries.map(entry => mergeSameDay ? working[entry.workingIndex] : entry.saved);
+        return { ok: failed.length === 0, saved, failed };
     }
 
     /**
-     * Add a new item
+     * Add a new item, or merge into a same-day matching item when quantities are compatible.
      * @param {Object} itemData 
      */
     addItem(itemData) {
+        if (itemData && typeof itemData === 'object') {
+            const now = Date.now();
+            const todayKey = dayKey(now);
+            const incoming = { ...itemData, quantityMode: quantityModeOf(itemData) };
+            const targetIndex = this.items.findIndex(existing => this.mergeable(existing, incoming, todayKey, now));
+            if (targetIndex >= 0) {
+                const next = this.items.map((item, index) => index === targetIndex ? this.mergeQuantity(item, incoming) : item);
+                return this.persist(next) ? next[targetIndex] : null;
+            }
+        }
         const newItem = {
             id: generateId(),
             addDate: Date.now(),

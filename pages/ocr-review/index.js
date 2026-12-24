@@ -89,13 +89,15 @@ Page({
         app.globalData.reviewDrafts = null;
         app.globalData.reviewSource = '';
         app.globalData.ocrTextLines = [];
+        // 多行文本和最近添加均从添加页进入（库存 → 添加页 → 复核页），保存后直接回库存管理，不再停留在中间页
+        this.returnDelta = options && (options.source === 'multi' || options.source === 'recent') ? 2 : 1;
         const today = inventoryDraft.formatLocalDate(new Date());
         this.setData({
             drafts: prepared,
             source: source || '草稿复核',
             today,
             datePickerIndex: -1,
-            summary: `共 ${prepared.length} 条草稿；来源：${source || '草稿复核'}。请核对名称、数量或只记有无，以及估算日期。`
+            summary: `共 ${prepared.length} 项食材，来自${source || '手动录入'}。请核对名称、数量或只记有无，以及日期。`
         });
         this.refreshCounts();
     },
@@ -262,11 +264,11 @@ Page({
         });
 
         if (!selectedEntries.length && !hasErrors) {
-            wx.showToast({ title: '请至少勾选一条要保存的草稿', icon: 'none' });
+            wx.showToast({ title: '请至少勾选一条要保存的食材', icon: 'none' });
             return;
         }
         if (hasErrors) {
-            this.setData({ drafts, banner: { type: 'error', text: '有草稿字段待确认，请先修正标红项；所有输入已保留。' } });
+            this.setData({ drafts, banner: { type: 'error', text: '有食材信息待确认，请先修正标红项；所有输入已保留。' } });
             this.refreshCounts();
             return;
         }
@@ -277,7 +279,7 @@ Page({
             }
         });
 
-        const result = inventoryService.saveItems(selectedEntries.map(entry => entry.item));
+        const result = inventoryService.saveItems(selectedEntries.map(entry => entry.item), { mergeSameDay: true });
         const failedMap = new Map();
         (result.failed || []).forEach(failure => {
             failedMap.set(failure.index, (failure.errors || ['保存失败，请重试']).join('；'));
@@ -324,7 +326,20 @@ Page({
             if (!savedDefaultedCount) {
                 wx.showToast({ title: `成功保存 ${savedCount} 项`, icon: 'success' });
             }
-            setTimeout(() => wx.navigateBack(), 800);
+            setTimeout(() => {
+                const delta = this.returnDelta === 2 ? 2 : 1;
+                if (delta === 1) {
+                    wx.navigateBack();
+                    return;
+                }
+                let safeDelta = delta;
+                if (typeof getCurrentPages === 'function') {
+                    const pages = getCurrentPages();
+                    const maxDelta = Math.max(1, ((pages && pages.length) || 2) - 1);
+                    safeDelta = Math.min(delta, maxDelta);
+                }
+                wx.navigateBack({ delta: safeDelta });
+            }, 800);
         }
     },
 

@@ -119,7 +119,7 @@ function parseLines(input, source = '手动', now = new Date()) {
             const key = `${name}|${quantity}|${unit}`;
             const duplicate = seen.has(key);
             if (!duplicate) seen.set(key, true);
-            if (duplicate) reasons.push('与前面的记录重复，可合并或保留为独立批次');
+            if (duplicate) reasons.push('与前面的记录重复，可合并或只保留一条');
             drafts.push(makeDraft({
                 source,
                 rawText: line,

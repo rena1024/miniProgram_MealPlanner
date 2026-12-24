@@ -40,6 +40,10 @@ let detailConfig;
 global.Page = definition => { detailConfig = definition; };
 require('../pages/recipe-detail/index');
 
+let addConfig;
+global.Page = definition => { addConfig = definition; };
+require('../pages/add-item/index');
+
 let favoritesConfig;
 global.Page = definition => { favoritesConfig = definition; };
 require('../pages/favorites/favorites');
@@ -237,7 +241,17 @@ test('详情页实现已有/还缺/需确认、手动我有和加入清单合并
     shoppingList.items = [];
     inventory.items = [
         stockItem('鲈鱼', 1, 1),
-        stockItem('香葱', 3, 2)
+        stockItem('香葱', 3, 2),
+        {
+            id: 'inv_姜',
+            name: '姜',
+            quantityMode: 'presence',
+            quantity: null,
+            unit: '',
+            category: '其他',
+            location: 'fridge_cold',
+            expireDate: future(3)
+        }
     ];
     navs.length = 0;
 
@@ -253,12 +267,16 @@ test('详情页实现已有/还缺/需确认、手动我有和加入清单合并
     assert.equal(page.data.recipeText.time, '30 分钟');
     assert.equal(page.data.recipeText.servings, '2 人份');
     assert.equal(page.data.haveItems.length, 2);
-    assert.equal(page.data.missingItems.length, 1);
-    assert.equal(page.data.confirmItems.length, 4);
+    // 菜谱未写明确用量的 4 项进入还缺，用量只提示“按需”。
+    assert.equal(page.data.missingItems.length, 4);
+    assert.ok(page.data.missingItems.every(item => item.amountText === '按需' && item.reason === ''));
+    // 姜用量明确但库存只有“只记有无”，进入需确认并提示库存数量未记录。
+    assert.equal(page.data.confirmItems.length, 1);
+    assert.equal(page.data.confirmItems[0].name, '姜');
+    assert.equal(page.data.confirmItems[0].reason, '库存数量未记录');
+    assert.equal(page.data.confirmItems[0].amountText, '1 块');
     assert.equal(page.data.amountNote, '');
-    assert.equal(page.data.missingItems[0].amountText, '1 块');
-    assert.equal(page.data.confirmItems[0].amountText, '10-15 ml');
-    assert.equal(page.data.addCount, 1);
+    assert.equal(page.data.addCount, 4);
     assert.ok(page.data.haveItems.every(item => item.reason !== '日期有效'));
     assert.ok(page.data.missingItems.every(item => item.reason !== '库存未登记'));
     assert.equal(page.data.canStart, false);
@@ -270,37 +288,40 @@ test('详情页实现已有/还缺/需确认、手动我有和加入清单合并
     assert.equal(page.data.cookingActive, true);
     page.exitCooking();
 
-    const ginger = page.data.missingItems[0];
-    const oil = page.data.confirmItems[0];
-    const soySauce = page.data.confirmItems[1];
-
-    page.markMissingHave({ currentTarget: { dataset: { index: ginger.index } } });
-    assert.equal(page.data.missingItems.length, 0);
-    assert.equal(page.data.haveItems.some(item => item.manual && item.name === '姜'), true);
-    assert.equal(page.data.addCount, 0);
-
-    page.data.confirmItems.forEach(item => {
-        page.setConfirm({ currentTarget: { dataset: { index: item.index, choice: 'have' } } });
-    });
-    assert.equal(page.data.canStart, true);
-    assert.equal(page.data.primaryType, 'start');
-    assert.equal(page.data.primaryLabel, '开始做');
-
-    page.clearManualHave({ currentTarget: { dataset: { index: ginger.index } } });
-    page.setConfirm({ currentTarget: { dataset: { index: oil.index, choice: 'buy' } } });
-    page.setConfirm({ currentTarget: { dataset: { index: soySauce.index, choice: 'buy' } } });
+    const oil = page.data.missingItems[0];
+    const ginger = page.data.confirmItems[0];
+    page.markMissingHave({ currentTarget: { dataset: { index: oil.index } } });
+    assert.equal(page.data.missingItems.length, 3);
+    assert.equal(page.data.haveItems.some(item => item.manual && item.name === '食用油'), true);
     assert.equal(page.data.addCount, 3);
+    page.clearManualHave({ currentTarget: { dataset: { index: oil.index } } });
+    assert.equal(page.data.missingItems.length, 4);
 
-    page.setConfirm({ currentTarget: { dataset: { index: soySauce.index, choice: 'buy' } } });
-    assert.equal(page.data.addCount, 2);
+    page.setConfirm({ currentTarget: { dataset: { index: ginger.index, choice: 'buy' } } });
+    assert.equal(page.data.addCount, 5);
+    page.setConfirm({ currentTarget: { dataset: { index: ginger.index, choice: 'buy' } } });
+    assert.equal(page.data.addCount, 4);
+    page.setConfirm({ currentTarget: { dataset: { index: ginger.index, choice: 'buy' } } });
     page.addToShopping();
-    assert.match(page.data.banner.text, /新增 2 项/);
-    assert.equal(shoppingList.getItems().length, 2);
+    assert.match(page.data.banner.text, /新增 5 项/);
+    assert.equal(shoppingList.getItems().length, 5);
     assert.equal(shoppingList.getItems().find(item => item.name === '姜').recipes[0], '清蒸鲈鱼');
 
     page.addToShopping();
-    assert.match(page.data.banner.text, /新增 0 项，合并 2 项/);
-    assert.equal(shoppingList.getItems().length, 2);
+    assert.match(page.data.banner.text, /新增 0 项，合并 5 项/);
+    assert.equal(shoppingList.getItems().length, 5);
+
+    page.setConfirm({ currentTarget: { dataset: { index: ginger.index, choice: 'have' } } });
+    page.data.missingItems.forEach(item => {
+        page.markMissingHave({ currentTarget: { dataset: { index: item.index } } });
+    });
+    assert.equal(page.data.missingItems.length, 0);
+    assert.equal(page.data.canStart, true);
+    assert.equal(page.data.primaryType, 'start');
+    assert.equal(page.data.primaryLabel, '开始做');
+    page.clearManualHave({ currentTarget: { dataset: { index: oil.index } } });
+    assert.equal(page.data.missingItems.length, 1);
+    assert.equal(page.data.canStart, false);
 
     const scrolls = [];
     global.wx.createSelectorQuery = () => ({
@@ -334,12 +355,13 @@ test('详情页对未提供用量的菜谱只提示一次，不逐项重复用�
     page.onLoad({ id: 'staple/蛋炒饭' });
 
     assert.equal(page.data.loading, false);
-    assert.equal(page.data.missingItems.length, 0);
-    assert.equal(page.data.confirmItems.length, 10);
+    assert.equal(page.data.haveItems.length, 0);
+    assert.equal(page.data.confirmItems.length, 0);
+    assert.equal(page.data.missingItems.length, 10);
     assert.equal(page.data.amountNote, '菜谱未标注具体用量，请按实际需要准备。');
     const allItems = page.data.haveItems.concat(page.data.missingItems, page.data.confirmItems);
     assert.equal(allItems.length, 10);
-    assert.ok(allItems.every(item => item.amountText === '' && item.amountUnknown === true));
+    assert.ok(allItems.every(item => item.amountText === '按需' && item.amountUnknown === true && item.reason === ''));
     assert.equal(recipeContent.formatAmount(recipeContent.ingredientItemsFor(page.recipe)[0]), '用量待确认');
 });
 
@@ -714,4 +736,195 @@ test('二级页面统一使用原生导航返回键，导航栏不显示页面�
         assert.equal(config.navigationStyle, undefined, relative);
         assert.equal(config.navigationBarTitleText, '', relative);
     });
+});
+
+test('详情页菜谱未写明确用量的食材归还缺并只提示按需，库存只记有无归需确认且编辑返回后刷新', t => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    store.cookingProgress = undefined;
+    store.shoppingList = [];
+    shoppingList.items = [];
+
+    // 西红柿炒鸡蛋的食材都是公式/份数用量，即使库存有该食材也归入还缺，用量只提示“按需”。
+    inventory.items = [
+        {
+            id: 'inv_egg',
+            name: '鸡蛋',
+            quantityMode: 'presence',
+            quantity: null,
+            unit: '',
+            category: '其他',
+            location: 'fridge_cold',
+            expireDate: future(2)
+        }
+    ];
+    const formulaPage = createPage(detailConfig);
+    formulaPage.missingSelected = {};
+    formulaPage.confirmChoices = {};
+    formulaPage.manualHave = {};
+    formulaPage.progressMap = {};
+    formulaPage.onLoad({ id: 'vegetable_dish/西红柿炒鸡蛋' });
+    assert.equal(formulaPage.data.haveItems.length, 0);
+    assert.equal(formulaPage.data.confirmItems.length, 0);
+    assert.equal(formulaPage.data.missingItems.length, 6);
+    assert.ok(formulaPage.data.missingItems.every(item => item.amountText === '按需' && item.reason === ''));
+
+    // 清蒸鲈鱼：用量明确的姜库存只有只记有无，进入需确认；菜谱未写明确用量的食用油即使库存有记录也归还缺。
+    const presenceGinger = {
+        id: 'inv_ginger',
+        name: '姜',
+        quantityMode: 'presence',
+        quantity: null,
+        unit: '',
+        category: '其他',
+        location: 'fridge_cold',
+        expireDate: future(2)
+    };
+    inventory.items = [
+        presenceGinger,
+        {
+            id: 'inv_oil_presence',
+            name: '食用油',
+            quantityMode: 'presence',
+            quantity: null,
+            unit: '',
+            category: '调料',
+            location: 'fridge_cold',
+            expireDate: future(3)
+        },
+        {
+            id: 'inv_soy',
+            name: '蒸鱼豉油',
+            quantityMode: 'exact',
+            quantity: 20,
+            unit: 'ml',
+            category: '调料',
+            location: 'fridge_cold',
+            expireDate: future(3)
+        }
+    ];
+    const page = createPage(detailConfig);
+    page.missingSelected = {};
+    page.confirmChoices = {};
+    page.manualHave = {};
+    page.progressMap = {};
+    page.onLoad({ id: 'aquatic/清蒸鲈鱼/清蒸鲈鱼' });
+    assert.equal(page.data.haveItems.length, 0);
+    assert.equal(page.data.confirmItems.length, 1);
+    assert.equal(page.data.confirmItems[0].name, '姜');
+    assert.equal(page.data.confirmItems[0].reason, '库存数量未记录');
+    assert.equal(page.data.missingItems.length, 6);
+    const missingOil = page.data.missingItems.find(item => item.name === '食用油');
+    const missingSoy = page.data.missingItems.find(item => item.name === '蒸鱼豉油');
+    assert.equal(missingOil.amountText, '按需');
+    assert.equal(missingSoy.amountText, '按需');
+    assert.equal(page.data.missingItems.find(item => item.name === '鲈鱼').amountText, '1 条');
+    assert.ok(page.data.missingItems.every(item => !/公式|请按需确认|范围/.test(item.reason)));
+    assert.ok(page.data.confirmItems.every(item => !/公式|请按需确认|范围/.test(item.reason)));
+
+    // 点击需确认项进入库存编辑：已有记录走 id。
+    navs.length = 0;
+    page.goInventoryConfirm({ currentTarget: { dataset: { index: page.data.confirmItems[0].index } } });
+    assert.deepEqual(navs, ['/pages/add-item/index?id=inv_ginger']);
+
+    // 在编辑食材页保存明确数量后，返回详情 onShow 刷新应移出需确认。
+    const editPage = createPage(addConfig);
+    editPage.onLoad({ id: 'inv_ginger' });
+    editPage.onShow();
+    assert.equal(editPage.data.mode, 'manual');
+    assert.equal(editPage.data.editId, 'inv_ginger');
+    assert.equal(editPage.data.name, '姜');
+    assert.equal(editPage.data.quantityMode, 'presence');
+    editPage.setData({ quantityMode: 'exact', quantity: '5', unitIndex: 0 });
+    editPage.onSave();
+    assert.equal(inventory.getItems().find(item => item.id === 'inv_ginger').quantity, 5);
+    assert.equal(inventory.getItems().find(item => item.id === 'inv_ginger').quantityMode, 'exact');
+
+    page.onShow();
+    assert.equal(page.data.confirmItems.length, 0);
+    const gingerHave = page.data.haveItems.find(item => item.name === '姜');
+    assert.ok(gingerHave);
+    assert.equal(gingerHave.reason, '2天后到期');
+
+    // 用量明确的食材若库存旧记录数量未知，进入需确认并提示库存数量未知，补齐数量后刷新归入已有。
+    inventory.items = [
+        {
+            id: 'inv_egg_unknown',
+            name: '鸡蛋',
+            quantityMode: 'exact',
+            quantity: null,
+            unit: '个',
+            category: '其他',
+            location: 'fridge_cold',
+            expireDate: future(2)
+        },
+        stockItem('盐', 1, 5),
+        stockItem('油', 1, 5)
+    ];
+    const explicitPage = createPage(detailConfig);
+    explicitPage.missingSelected = {};
+    explicitPage.confirmChoices = {};
+    explicitPage.manualHave = {};
+    explicitPage.progressMap = {};
+    explicitPage.onLoad({ id: 'breakfast/太阳蛋' });
+    assert.equal(explicitPage.data.confirmItems.length, 1);
+    assert.equal(explicitPage.data.confirmItems[0].name, '鸡蛋');
+    assert.equal(explicitPage.data.confirmItems[0].reason, '库存数量未知');
+    inventory.updateItem('inv_egg_unknown', { quantity: 3 });
+    explicitPage.onShow();
+    assert.equal(explicitPage.data.confirmItems.length, 0);
+    assert.ok(explicitPage.data.haveItems.some(item => item.name === '鸡蛋'));
+
+    // 同一食材同时存在「只记有无」和明确数量记录时，优先按明确数量归入已有。
+    inventory.items = [
+        {
+            id: 'inv_egg_presence',
+            name: '鸡蛋',
+            quantityMode: 'presence',
+            quantity: null,
+            unit: '',
+            category: '其他',
+            location: 'fridge_cold',
+            expireDate: future(1)
+        },
+        {
+            id: 'inv_egg_exact',
+            name: '鸡蛋',
+            quantityMode: 'exact',
+            quantity: 4,
+            unit: '个',
+            category: '其他',
+            location: 'fridge_cold',
+            expireDate: future(5)
+        },
+        stockItem('盐', 1, 5),
+        stockItem('油', 1, 5)
+    ];
+    explicitPage.onShow();
+    assert.ok(explicitPage.data.haveItems.some(item => item.name === '鸡蛋'));
+    assert.equal(explicitPage.data.confirmItems.some(item => item.name === '鸡蛋'), false);
+    t.mock.timers.tick(800);
+});
+
+test('详情还缺与手动已有行单行显示，我有与还缺按钮同档', () => {
+    const wxml = fs.readFileSync(path.join(__dirname, '../pages/recipe-detail/index.wxml'), 'utf8');
+    const wxss = fs.readFileSync(path.join(__dirname, '../pages/recipe-detail/index.wxss'), 'utf8');
+
+    const haveBlock = wxml.slice(wxml.indexOf('class="ing-row have"'), wxml.indexOf('sub-title">还缺'));
+    assert.ok(haveBlock.indexOf('mark-box checked') < haveBlock.indexOf('ing-name'));
+    assert.ok(haveBlock.indexOf('ing-name') < haveBlock.indexOf('ing-amount'));
+    assert.ok(haveBlock.indexOf('ing-amount') < haveBlock.indexOf('clearManualHave'));
+    assert.ok(haveBlock.includes('class="action-btn row-action-btn" data-index="{{item.index}}" bindtap="clearManualHave">还缺</button>'));
+    assert.equal(haveBlock.includes('ing-actions-row'), false);
+
+    const missingBlock = wxml.slice(wxml.indexOf('class="ing-row missing'), wxml.indexOf('sub-title">需确认'));
+    assert.ok(missingBlock.indexOf('mark-btn') < missingBlock.indexOf('ing-name'));
+    assert.ok(missingBlock.indexOf('ing-name') < missingBlock.indexOf('ing-amount'));
+    assert.ok(missingBlock.indexOf('ing-amount') < missingBlock.indexOf('markMissingHave'));
+    assert.ok(missingBlock.includes('class="action-btn row-action-btn" data-index="{{item.index}}" bindtap="markMissingHave">我有</button>'));
+    assert.equal(missingBlock.includes('ing-meta-line'), false);
+
+    assert.equal(wxml.includes('改回还缺'), false);
+    assert.equal(wxml.includes('have-btn'), false);
+    assert.ok(wxss.includes('.row-action-btn { flex-shrink: 0; min-width: 112rpx; margin: 0; }'));
+    assert.ok(wxss.includes('.ing-line { display: flex; align-items: center; gap: 16rpx; width: 100%; flex-wrap: nowrap; }'));
 });

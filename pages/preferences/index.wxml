@@ -1,0 +1,104 @@
+<!--pages/preferences/index.wxml-->
+<view class="ui-page pref-page">
+  <view class="pref-head">
+    <text class="ui-page-title pref-title">我的偏好</text>
+    <text class="pref-sub">可选填，只保存在本机。只影响推荐时的优先顺序与是否出现，不要求填写，也不作为过敏或严格忌口判断。</text>
+  </view>
+
+  <view wx:if="{{saveError}}" class="ui-banner ui-banner-error pref-banner" role="alert">
+    <text class="pref-banner-title">{{saveError}}</text>
+    <view wx:if="{{canRetry}}" class="ui-banner-actions">
+      <button class="ui-banner-action" bindtap="retrySave">重试</button>
+    </view>
+  </view>
+  <view wx:if="{{resetResult}}" class="ui-banner ui-banner-success pref-banner" role="status">
+    <text class="pref-banner-title">{{resetResult.title}}</text>
+    <text class="pref-banner-desc">{{resetResult.desc}}</text>
+  </view>
+
+  <view class="ui-card pref-card">
+    <text class="ui-section-title pref-card-title">口味偏好</text>
+    <text class="pref-desc">只影响推荐时的优先顺序，不隐藏其他菜系；不选则保持原来的随机推荐，也不会作为忌口或过敏判断。</text>
+    <view class="pref-group">
+      <text class="pref-label">偏好的菜系（可多选）</text>
+      <view class="pref-chips">
+        <button
+          wx:for="{{cuisineOptions}}"
+          wx:key="value"
+          class="ui-chip pref-chip {{item.selected ? 'ui-chip-active' : ''}}"
+          data-kind="cuisines"
+          data-value="{{item.value}}"
+          aria-pressed="{{item.selected}}"
+          bindtap="togglePref"
+        >{{item.selected ? '✓ ' : ''}}{{item.value}}</button>
+      </view>
+    </view>
+    <view class="pref-group">
+      <text class="pref-label">偏好的口味/风格（可多选）</text>
+      <view class="pref-chips">
+        <button
+          wx:for="{{styleOptions}}"
+          wx:key="value"
+          class="ui-chip pref-chip {{item.selected ? 'ui-chip-active' : ''}}"
+          data-kind="styles"
+          data-value="{{item.value}}"
+          aria-pressed="{{item.selected}}"
+          bindtap="togglePref"
+        >{{item.selected ? '✓ ' : ''}}{{item.value}}</button>
+      </view>
+    </view>
+    <text class="pref-hint">{{prefHint}}</text>
+  </view>
+
+  <view class="ui-card pref-card">
+    <text class="ui-section-title pref-card-title">今天不想吃（{{todaySkips.length}}）</text>
+    <text class="pref-desc">只影响今天，明天自动恢复，不会加入长期不喜欢的列表。</text>
+    <view wx:if="{{!todaySkips.length}}" class="pref-empty">今天没有排除的菜。可在首页结果卡点「不想吃这道？」添加。</view>
+    <view wx:else class="pref-rows">
+      <view class="pref-row" wx:for="{{todaySkips}}" wx:key="id">
+        <view class="pref-row-main">
+          <text class="pref-row-name">{{item.name}}</text>
+          <text class="pref-row-meta">仅 {{item.date}} 当天不推荐，明天自动恢复</text>
+        </view>
+        <button class="pref-row-btn" data-id="{{item.id}}" bindtap="restoreTodaySkip">撤销</button>
+      </view>
+    </view>
+  </view>
+
+  <view class="ui-card pref-card">
+    <text class="ui-section-title pref-card-title">不喜欢（{{dislikes.length}}）</text>
+    <text class="pref-desc">长期不推荐这些菜；可在这里逐项恢复，也可使用整体重置。</text>
+    <view wx:if="{{!dislikes.length}}" class="pref-empty">还没有长期不推荐的菜。可在首页结果卡点「不想吃这道？」添加。</view>
+    <view wx:else class="pref-rows">
+      <view class="pref-row" wx:for="{{dislikes}}" wx:key="id">
+        <view class="pref-row-main">
+          <text class="pref-row-name">{{item.name}}</text>
+          <text class="pref-row-meta">长期不推荐，可随时在这里恢复</text>
+        </view>
+        <button class="pref-row-btn" data-id="{{item.id}}" bindtap="restoreDislike">恢复</button>
+      </view>
+    </view>
+  </view>
+
+  <view class="ui-card pref-card">
+    <text class="ui-section-title pref-card-title">重置偏好</text>
+    <text class="pref-desc">一次性清除口味偏好、今天不想吃与不喜欢的记录；库存、收藏、推荐记录和转盘设置不会改变。</text>
+    <button class="pref-reset-btn" bindtap="openReset">重置偏好</button>
+  </view>
+
+  <text class="pref-foot">偏好只保存在本机。成分未知时无法确认是否符合忌口或过敏要求，本功能不能作为过敏或严格忌口保证；重置偏好不会改动库存、收藏、推荐记录与转盘设置。</text>
+
+  <view wx:if="{{resetVisible}}" class="pref-mask" catchtouchmove="stop">
+    <view class="pref-modal" role="dialog" aria-modal="true" aria-label="重置偏好">
+      <text class="pref-modal-title">重置偏好？</text>
+      <text class="pref-modal-desc">将清除口味偏好 {{prefCount}} 项、今天不想吃 {{todaySkips.length}} 道、不喜欢 {{dislikes.length}} 道的全部记录（共 {{resetTotal}} 项）。</text>
+      <text class="pref-modal-desc">不会改动库存、收藏、推荐记录与转盘设置。</text>
+      <view wx:if="{{resetError}}" class="pref-modal-error">{{resetError}}</view>
+      <view class="pref-modal-actions">
+        <button class="pref-modal-cancel" bindtap="closeReset">取消</button>
+        <button class="pref-modal-danger" bindtap="confirmReset">{{resetError ? '重试重置' : '确认重置'}}</button>
+      </view>
+      <text class="pref-modal-note">重置后仍可随时重新设置偏好。</text>
+    </view>
+  </view>
+</view>

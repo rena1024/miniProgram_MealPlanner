@@ -5,7 +5,7 @@
   <view class="profile-card ui-card">
     <view class="profile-row">
       <button class="avatar-btn" open-type="chooseAvatar" bind:chooseavatar="onChooseAvatar" aria-label="更换头像">
-        <image class="avatar" src="{{userInfo.avatarUrl || '/assets/home/logo.png'}}" mode="aspectFill"/>
+        <image class="avatar" src="{{userInfo.avatarUrl || '/assets/home/logo.png'}}" mode="aspectFill" binderror="onAvatarError"/>
       </button>
       <view class="profile-main">
         <input type="nickname" class="nickname-input" placeholder="请输入昵称" value="{{userInfo.nickName}}" bind:change="onInputNickname"/>

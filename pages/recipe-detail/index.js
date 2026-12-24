@@ -34,13 +34,15 @@ function toast(title) {
 }
 
 function classifyItem(item, stock, issues) {
-    if (item.confirmReason) return { kind: 'confirm', reason: item.confirmReason };
+    // 菜谱本身没有明确用量（公式、范围、按份数/人数、未标明等）统一归入还缺，不再由菜谱提示占满需确认列表。
+    if (item.confirmReason) return { kind: 'missing', reason: '' };
     const key = normalize(item.name);
     const stockItem = stock.get(key);
     if (stockItem) {
+        // 只记有无：库存有食材但未记录数量，放到需确认列表。
+        if (stockItem.presence) return { kind: 'confirm', reason: '库存数量未记录' };
         let reason = '';
-        if (stockItem.presence) reason = '数量未记录（本次可用）';
-        else if (stockItem.daysLeft === 0) reason = '今天到期';
+        if (stockItem.daysLeft === 0) reason = '今天到期';
         else if (stockItem.daysLeft === 1) reason = '明天到期';
         else if (stockItem.daysLeft <= 3) reason = stockItem.daysLeft + '天后到期';
         return { kind: 'have', reason };
@@ -182,8 +184,8 @@ Page({
         if (result.status === 'missing') {
             const art = this.data.recipeText.art;
             const text = result.cleaned === false
-                ? `成品照文件已不存在（可能被系统清理）；已回退为默认分类插画 ${art}，索引清理失败，下次打开会再次检查。`
-                : `成品照文件已不存在（可能被系统清理）；已清理无效索引并回退为默认分类插画 ${art}。`;
+                ? `成品照文件已不存在（可能被系统清理），已回退为默认分类插画 ${art}；下次打开时会再次检查。`
+                : `成品照文件已不存在（可能被系统清理），已回退为默认分类插画 ${art}。`;
             this.setData({
                 photo: null,
                 photoBanner: { type: 'info', text, retry: false }
@@ -257,7 +259,7 @@ Page({
                 photoSaving: false,
                 photoBanner: {
                     type: 'error',
-                    text: '保存失败：本次未写入新照片，当前展示保持不变。请检查本地空间后重试。',
+                    text: '保存失败：本次未保存新照片，当前展示保持不变。请检查本地空间后重试。',
                     retry: true
                 }
             });
@@ -448,7 +450,8 @@ Page({
             const base = {
                 index,
                 name: item.name,
-                amountText: amountKnown ? recipeContent.formatAmount(item) : '',
+                // 菜谱未写明确数量的食材统一只提示“按需”，不展示公式/范围等技术说明。
+                amountText: item.confirmReason ? '按需' : (amountKnown ? recipeContent.formatAmount(item) : ''),
                 amountUnknown: !amountKnown,
                 rawAmount: item.amount || '',
                 rawUnit: item.unit || '',
@@ -506,7 +509,7 @@ Page({
             primaryLabel = `加入购物清单（${addCount}）`;
             footerNote = addCount === 0
                 ? '请勾选还缺食材，或为需确认项选择“要买”'
-                : '可排除不购买项；同名食材会合并并保留来源';
+                : '可排除不买的食材；同名食材会合并，并保留所属菜谱';
         }
 
         this.setData({

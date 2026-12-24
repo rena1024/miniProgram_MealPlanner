@@ -4,6 +4,7 @@ const recipeContent = require('./recipe-content');
 const resolver = require('./recipe-resolver');
 const api = require('./api');
 const inventoryService = require('./inventory');
+const preferencesService = require('./preferences');
 
 // 首页筛选分组对齐当前菜谱结构化字段：cuisineGroup、category 与可组合的偏好规则。
 const FILTER_OPTIONS = {
@@ -232,9 +233,110 @@ class RecipeService {
         return pool[Math.floor(Math.random() * count)] || null;
     }
 
-    async recommend(tags = [], cuisineType = 'all', previous = '', category = 'all') {
-        const options = { tags, cuisine: cuisineType, category };
-        const list = await this.supplement(this.localCandidates(options), options);
+    // 匹配一般偏好：菜系命中记入，口味沿用首页同组规则（家常/快手/辣/减脂/快乐餐）。
+    prefMatch(recipe, preferences) {
+        const prefs = preferences || preferencesService.readPreferences().preferences;
+        const matched = [];
+        const cuisines = Array.isArray(prefs.cuisines) ? prefs.cuisines : [];
+        const styles = Array.isArray(prefs.styles) ? prefs.styles : [];
+        const cuisineGroup = recipe.cuisineGroup || (recipe.raw && recipe.raw.cuisineGroup) || '';
+        cuisines.forEach(cuisine => {
+            if (cuisineGroup === cuisine) matched.push(cuisine);
+        });
+        styles.forEach(style => {
+            if (this.matches(recipe, { tags: [style] })) matched.push(style);
+        });
+        return matched;
+    }
+
+    prefScore(recipe, preferences) {
+        const prefs = preferences || preferencesService.readPreferences().preferences;
+        const cuisines = Array.isArray(prefs.cuisines) ? prefs.cuisines : [];
+        const styles = Array.isArray(prefs.styles) ? prefs.styles : [];
+        const cuisineGroup = recipe.cuisineGroup || (recipe.raw && recipe.raw.cuisineGroup) || '';
+        let score = 0;
+        cuisines.forEach(cuisine => {
+            if (cuisineGroup === cuisine) score += 2;
+        });
+        styles.forEach(style => {
+            if (this.matches(recipe, { tags: [style] })) score += 1;
+        });
+        return score;
+    }
+
+    // 筛选后的候选视图：先排除明确不想吃的菜，再在有偏好时按匹配度优先排序（只改变顺序，不隐藏其他菜）。
+    candidatesFor(options = {}, preferences, now = new Date()) {
+        const prefs = preferences || preferencesService.readPreferences().preferences;
+        const base = this.localCandidates(options);
+        const availableInOrder = base.filter(recipe => !preferencesService.isExcluded(recipe, prefs, now));
+        const prefActive = preferencesService.isPrefActive(prefs);
+        const available = prefActive
+            ? availableInOrder
+                .map((recipe, index) => ({ recipe, index, score: this.prefScore(recipe, prefs) }))
+                .sort((a, b) => b.score - a.score || a.index - b.index)
+                .map(item => item.recipe)
+            : availableInOrder;
+        return {
+            base,
+            available,
+            availableInOrder,
+            excludedCount: base.length - availableInOrder.length,
+            preferences: prefs,
+            prefActive
+        };
+    }
+
+    // 推荐无结果时说明原因：筛选本身无匹配，还是筛选结果被排除项全部挡住；不自动放宽排除项。
+    emptyStateInfo(options = {}, preferences, now = new Date()) {
+        const tags = Array.isArray(options.tags) ? options.tags : [];
+        const prefs = preferences || preferencesService.readPreferences().preferences;
+        const base = this.localCandidates({
+            tags,
+            cuisine: options.cuisine || 'all',
+            category: options.category || 'all'
+        });
+        if (!base.length) return { kind: 'no-match', total: 0, excluded: [] };
+        const excluded = [];
+        base.forEach(recipe => {
+            const kind = preferencesService.exclusionKind(recipe, prefs, now);
+            if (!kind) return;
+            excluded.push({
+                id: recipe.id || '',
+                title: recipe.title || recipe.name || '',
+                kind,
+                kindLabel: kind === 'today' ? '今天不想吃' : '不喜欢'
+            });
+        });
+        if (excluded.length === base.length) {
+            return {
+                kind: 'conflict',
+                total: base.length,
+                todayCount: excluded.filter(item => item.kind === 'today').length,
+                dislikeCount: excluded.filter(item => item.kind === 'dislike').length,
+                excluded
+            };
+        }
+        return { kind: 'no-match', total: base.length, excluded: [] };
+    }
+
+    async recommend(tags = [], cuisineType = 'all', previous = '', category = 'all', options = {}) {
+        const prefs = options.preferences || preferencesService.readPreferences().preferences;
+        const now = options.now || new Date();
+        const candidateOptions = { tags, cuisine: cuisineType, category };
+        const context = this.candidatesFor(candidateOptions, prefs, now);
+        if (!context.availableInOrder.length) return null;
+        // available 的排序用于列表展示；推荐池保持库存/临期排序后再取最高偏好分组，保留清库存优先逻辑。
+        let pool = context.availableInOrder;
+        if (context.prefActive) {
+            const scored = pool
+                .map(recipe => ({ recipe, score: this.prefScore(recipe, prefs) }))
+                .filter(item => item.score > 0);
+            if (scored.length) {
+                const max = Math.max(...scored.map(item => item.score));
+                pool = scored.filter(item => item.score === max).map(item => item.recipe);
+            }
+        }
+        const list = await this.supplement(pool, candidateOptions);
         return this.pick(list, previous, tags.includes('清库存'));
     }
 

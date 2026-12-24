@@ -49,17 +49,17 @@ function recoveryViewModel(op) {
     const failed = rows.filter(row => row.status === 'failed').length;
     let text = '';
     if (op.status === 'awaiting_sync') {
-        text = `发现未完成入库：库存已写入 ${applied} 项，清单仍未更新。继续完成只更新清单，不会重复入库。`;
+        text = `上次入库还没全部完成：已有 ${applied} 项加入库存，购物清单还未更新。继续只会更新清单，不会重复加入库存。`;
     } else if (op.status === 'partial_failed') {
-        text = `发现未完成入库：已入库 ${applied} 项，失败 ${failed} 项。失败项已保留输入，可直接重试。`;
+        text = `上次入库没有全部完成：已加入库存 ${applied} 项，失败 ${failed} 项。失败项的输入已保留，可以直接重试。`;
     } else {
-        text = '发现未完成入库，可继续完成。';
+        text = '上次入库还没完成，可以继续处理。';
     }
     return {
         operationId: op.operationId,
         status: op.status,
         text,
-        actionLabel: op.status === 'awaiting_sync' ? '继续更新清单' : '继续未完成操作'
+        actionLabel: op.status === 'awaiting_sync' ? '继续更新清单' : '继续入库'
     };
 }
 
@@ -117,7 +117,7 @@ Page({
         const item = this.data.items.find(entry => entry.id === id);
         if (!item) return;
         if (item.isProcessed || item.isSkipped) {
-            wx.showToast({ title: '已处理记录不能通过取消勾选回退库存', icon: 'none' });
+            wx.showToast({ title: '已处理的记录不能取消勾选', icon: 'none' });
             return;
         }
         const saved = shoppingListService.toggleChecked(id);
@@ -166,7 +166,7 @@ Page({
             return;
         }
         if (this.data.recoverable) {
-            wx.showToast({ title: '请先完成未完成的入库操作', icon: 'none' });
+            wx.showToast({ title: '请先完成上次的入库', icon: 'none' });
             return;
         }
         wx.showModal({

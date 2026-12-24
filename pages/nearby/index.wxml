@@ -46,7 +46,7 @@
     </view>
   </view>
   <view wx:if="{{locationDenied}}" class="banner error">
-    <view>定位权限被拒绝，当前来源、位置和候选未改变。</view>
+    <view>未获得定位权限，当前页面内容保持不变。</view>
     <view class="banner-actions">
       <button class="banner-link" bindtap="chooseLocation" disabled="{{isSpinning}}">重试选择位置</button>
       <button wx:if="{{source !== 'food'}}" class="banner-link" bindtap="useFoodSource" disabled="{{isSpinning}}">改用美食类型</button>
@@ -60,10 +60,22 @@
     </view>
   </view>
 
+  <view wx:if="{{source === 'custom'}}" class="custom-quick">
+    <view class="custom-quick-head">
+      <text class="custom-quick-title">快捷生成候选</text>
+      <text class="muted">点击后替换当前「我的候选」</text>
+    </view>
+    <view class="custom-quick-actions">
+      <button class="ui-btn ui-btn-small ui-btn-secondary" data-source="recentDishes" bindtap="replaceCustomFromSource" disabled="{{isSpinning}}">最近尝试的菜</button>
+      <button class="ui-btn ui-btn-small ui-btn-secondary" data-source="recentStores" bindtap="replaceCustomFromSource" disabled="{{isSpinning}}">最近吃过的店</button>
+      <button class="ui-btn ui-btn-small ui-btn-secondary" data-source="storeFavorites" bindtap="replaceCustomFromSource" disabled="{{isSpinning}}">我收藏的店</button>
+    </view>
+  </view>
+
   <view wx:if="{{layout === 'loading'}}" class="state-card">
     <view class="spinner"></view>
     <view class="state-title">正在查询「{{loadingLabel}}」附近门店…</view>
-    <view class="state-hint">等待期间不会显示旧门店伪装成新位置结果。现在可以主动切换来源，晚到的旧响应会被丢弃。</view>
+    <view class="state-hint">正在查找附近门店，期间可以切换到其他来源，结果会按最后选择更新。</view>
     <view class="state-actions">
       <button class="ui-btn ui-btn-small ui-btn-ghost" bindtap="switchSource" data-source="custom">先去「我的候选」看看</button>
     </view>
@@ -73,7 +85,7 @@
     <view class="state-icon">!</view>
     <view class="state-title">附近门店查询失败</view>
     <view class="state-text">{{errorDetail}}</view>
-    <view class="state-hint">当前没有门店候选，也不会保留旧位置距离或虚构距离。可以重试、换个位置，或明确改用美食类型。</view>
+    <view class="state-hint">暂时没有找到附近门店。可以重试、换个位置，或改用美食类型。</view>
     <view class="state-actions">
       <button class="ui-btn ui-btn-primary primary-btn" bindtap="retryNearby" disabled="{{isSpinning}}">重试这个位置</button>
       <button class="ui-btn ui-btn-small ui-btn-secondary" bindtap="chooseLocation" disabled="{{isSpinning}}">换个位置</button>
@@ -84,7 +96,7 @@
   <view wx:elif="{{layout === 'idle'}}" class="state-card">
     <view class="state-icon">📍</view>
     <view class="state-title">选个位置，找找附近门店</view>
-    <view class="state-hint">真实门店会显示地址、可用距离和地图导航。拒绝定位或取消选择都不改变原有候选；也可以先用美食类型。</view>
+    <view class="state-hint">选择位置后，可以查看附近门店的地址、距离并打开地图导航；也可以先用美食类型。</view>
     <view class="state-actions row">
       <button class="ui-btn ui-btn-primary" bindtap="chooseLocation" disabled="{{isSpinning}}">选择位置</button>
       <button class="ui-btn ui-btn-ghost" bindtap="useFoodSource" disabled="{{isSpinning}}">先用美食类型</button>
@@ -102,10 +114,9 @@
         <button class="ui-btn ui-btn-small ui-btn-ghost" bindtap="useFoodSource" disabled="{{isSpinning}}">用美食类型</button>
       </block>
       <block wx:elif="{{source === 'custom'}}">
-        <button wx:if="{{customExcludedCount > 0}}" class="ui-btn ui-btn-primary primary-btn" bindtap="restoreAllExcluded" disabled="{{isSpinning}}">恢复全部临时排除</button>
+        <button wx:if="{{customExcludedCount > 0}}" class="ui-btn ui-btn-primary primary-btn" bindtap="restoreAllExcluded" disabled="{{isSpinning}}">恢复全部排除项</button>
         <button wx:if="{{customExcludedCount > 0}}" class="ui-btn ui-btn-small ui-btn-secondary" bindtap="openEditSheet" disabled="{{isSpinning}}">管理候选</button>
         <button wx:if="{{customExcludedCount === 0}}" class="ui-btn ui-btn-primary primary-btn" bindtap="openEditSheetWithBlank" disabled="{{isSpinning}}">添加候选</button>
-        <button class="ui-btn ui-btn-secondary full-btn" bindtap="importRecentFavorites" disabled="{{isSpinning}}">最近常吃的店/菜</button>
       </block>
       <block wx:else>
         <button class="ui-btn ui-btn-small ui-btn-ghost" bindtap="switchSource" data-source="custom" disabled="{{isSpinning}}">去我的候选</button>
@@ -133,7 +144,7 @@
       <text wx:elif="{{single.isStore}}" class="muted">距离未知</text>
     </view>
     <view wx:if="{{single.hasAddress}}" class="cand-address">{{single.address}}</view>
-    <view class="state-hint left">无需旋转转盘，确认后直接给出这一项。</view>
+    <view class="state-hint left">只有一个候选，确认后就选它。</view>
     <view class="state-actions single-actions">
       <button class="ui-btn ui-btn-primary primary-btn" bindtap="chooseCandidate" data-id="{{single.id}}" disabled="{{isSpinning}}">确认选它</button>
     </view>
@@ -141,7 +152,7 @@
 
   <view wx:elif="{{layout === 'two'}}" class="two-wrap">
     <view class="state-title">两个候选，直接二选一</view>
-    <view class="state-hint">不使用转盘，避免扇区过窄；长店名在卡片内完整换行。</view>
+    <view class="state-hint">只有两个候选，直接选一个。</view>
     <view class="two-list">
       <view wx:for="{{twoList}}" wx:key="id" class="two-card">
         <view class="two-headline">
@@ -175,9 +186,9 @@
       <view class="multi-summary">
         <view class="count-line">{{countLine}}</view>
         <view class="muted">
-          <text wx:if="{{source === 'nearby'}}">真实门店保留地址、可用距离与导航；列表可查看全部。</text>
+          <text wx:if="{{source === 'nearby'}}">列表可查看全部候选；门店会显示地址、距离和地图导航。</text>
           <text wx:elif="{{source === 'food'}}">随机抽取美食类型，不代表附近商家。</text>
-          <text wx:else>临时排除的候选不进入转盘或列表，可随时恢复。</text>
+          <text wx:else>暂时排除的候选不会进入转盘或列表，可以随时恢复。</text>
         </view>
       </view>
       <view class="view-toggle" role="group" aria-label="候选视图">
@@ -187,7 +198,7 @@
     </view>
 
     <block wx:if="{{view === 'list'}}">
-      <view class="muted list-note">直接列表点「选它」即可确认，不消耗抽取次数；长店名完整换行展示。</view>
+      <view class="muted list-note">在列表里点「选它」就能直接选定。</view>
       <view class="direct-list">
         <view wx:for="{{listRows}}" wx:key="id" class="direct-row">
           <view class="direct-main">
@@ -250,7 +261,7 @@
         </view>
       </view>
       <view wx:if="{{isSpinning}}" class="banner info center-text">
-        抽取中，本轮 {{groupCount}} 个候选已锁定；来源与候选管理暂不可切换。
+        抽取中，本轮 {{groupCount}} 个候选已确定；完成前暂不能切换来源或管理候选。
       </view>
       <view wx:else class="refresh-hint">{{refreshHint}}</view>
       <button class="ui-btn ui-btn-primary full-btn spin-btn" bindtap="startSpin" disabled="{{isSpinning}}">{{spinLabel}}</button>
@@ -282,12 +293,12 @@
           data-source="{{result.source}}"
           aria-pressed="{{result.favorite}}"
         >{{result.favorite ? '♥ 已收藏门店' : '♡ 收藏门店'}}</button>
-        <view class="muted fav-note">门店收藏按来源与门店 ID 独立保存，不影响菜谱收藏。</view>
+        <view class="muted fav-note">收藏后可在「我的 → 我收藏的店」查看。</view>
       </block>
       <view wx:else class="result-note">
         {{result.source === 'food' ? '这是随机美食类型，不是真实门店，不显示距离或导航。' : '来自「我的候选」，不显示地址、距离或导航。'}}
       </view>
-      <view class="result-hint">选择或打开地图导航都不会自动记为「吃过」，也不扣库存。</view>
+      <view class="result-hint">{{result.isStore ? '选定会记入「最近吃过的店」，不代表实际到店；打开地图导航也不会扣库存。' : '选择或打开地图导航都不会自动记为「吃过」，也不扣库存。'}}</view>
       <view wx:if="{{result.chosen}}" class="banner success chosen-banner">已选定：{{result.name}}（仅记录本次选择）</view>
       <block wx:if="{{result.isStore}}">
         <view class="sheet-actions two">
@@ -314,7 +325,7 @@
         <view class="sheet-title">编辑我的候选</view>
         <text class="tag">{{editDraft.length}} 项 · 可用 {{draftAvailable}}</text>
       </view>
-      <view class="sheet-desc">修改名称或删除候选项后点“完成”保存到本机；留空的行保存时自动忽略，也可以全部删除清空。临时排除只在本次会话生效、可逐项恢复，不会删除候选。点“取消”或关闭不提交本次草稿。</view>
+      <view class="sheet-desc">修改店名或删除候选项后，点“完成”保存；留空的行会自动忽略，也可以全部删除清空。暂时排除的候选只在本次使用中生效，可以逐项恢复，不会删除候选；点“取消”或关闭则不保存修改。</view>
       <view class="edit-list">
         <view wx:for="{{editDraft}}" wx:key="id" class="edit-row {{item.excluded ? 'excluded' : ''}}">
           <view class="edit-row-main">
@@ -333,7 +344,7 @@
               class="ui-btn ui-btn-tiny {{item.excluded ? 'ui-btn-secondary' : 'ui-btn-ghost'}} edit-toggle-btn"
               data-id="{{item.id}}"
               bindtap="toggleEditExclude"
-            >{{item.excluded ? '恢复' : '临时排除'}}</button>
+            >{{item.excluded ? '恢复' : '暂时排除'}}</button>
             <button
               class="ui-btn ui-btn-tiny ui-btn-ghost edit-remove-btn"
               data-id="{{item.id}}"
@@ -342,7 +353,7 @@
             >删除</button>
           </view>
         </view>
-        <view wx:if="{{!editDraft.length}}" class="muted center-text">还没有候选，点下方按钮添加，或去页面用收藏生成。</view>
+        <view wx:if="{{!editDraft.length}}" class="muted center-text">还没有候选，点下方按钮添加，或用上方快捷按钮生成。</view>
       </view>
       <button class="ui-btn ui-btn-small ui-btn-ghost full-btn add-row-btn" bindtap="addEditCandidate">＋ 添加候选</button>
       <view wx:if="{{editError}}" class="banner error edit-error">{{editError}}</view>

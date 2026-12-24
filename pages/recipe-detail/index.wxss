@@ -251,8 +251,8 @@ button.mini-btn.text-danger[disabled] { background-color: transparent; color: #b
 .ing-row.missing.unselected { background-color: #faf7f2; color: #8c7e73; }
 .ing-row.confirm { background-color: #fffaf3; border-color: #f1dfc6; }
 
-.ing-line { display: flex; align-items: flex-start; gap: 16rpx; width: 100%; flex-wrap: nowrap; }
-.mark-btn { display: inline-flex; flex-shrink: 0; padding: 0; margin: 2rpx 0 0; background: transparent; line-height: 1; }
+.ing-line { display: flex; align-items: center; gap: 16rpx; width: 100%; flex-wrap: nowrap; }
+.mark-btn { display: inline-flex; flex-shrink: 0; padding: 0; margin: 0; background: transparent; line-height: 1; }
 .mark-btn::after { border: none; }
 .mark-box {
   width: 40rpx;
@@ -275,10 +275,8 @@ button.mini-btn.text-danger[disabled] { background-color: transparent; color: #b
 .ing-name-line { display: flex; align-items: baseline; gap: 10rpx; flex-wrap: wrap; }
 .ing-name { font-size: 28rpx; font-weight: 650; line-height: 1.45; }
 .ing-hint { font-size: 22rpx; color: #8a7d71; line-height: 1.5; }
-.ing-amount { margin-left: auto; padding-top: 2rpx; font-size: 24rpx; color: #786e64; white-space: nowrap; flex-shrink: 0; }
+.ing-amount { margin-left: auto; padding-top: 0; font-size: 24rpx; color: #786e64; white-space: nowrap; flex-shrink: 0; }
 .ing-amount-note { margin: -6rpx 0 16rpx; color: #786e64; font-size: 23rpx; line-height: 1.55; }
-.ing-meta-line { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6rpx 10rpx; margin-top: 4rpx; }
-.ing-meta-line .ing-amount { margin-left: 0; padding-top: 0; font-size: 23rpx; line-height: 1.5; white-space: normal; }
 
 .ing-actions-row {
   display: flex;
@@ -287,8 +285,6 @@ button.mini-btn.text-danger[disabled] { background-color: transparent; color: #b
   gap: 16rpx;
   width: 100%;
 }
-.ing-row.missing .ing-line { align-items: center; }
-.ing-row.missing .mark-btn { margin: 0; }
 
 /* 与 theme ui-btn-tiny 同档（58/20/18/23），和收藏页取消收藏按钮一致。 */
 .action-btn,
@@ -312,7 +308,8 @@ button.mini-btn.text-danger[disabled] { background-color: transparent; color: #b
 .confirm-btn::after,
 .inline-link::after { border: none; }
 .confirm-buttons { display: flex; gap: 10rpx; flex-shrink: 0; }
-.have-btn { flex-shrink: 0; min-width: 112rpx; margin: 0; }
+/* 还缺行的「我有」与已有手动项的「还缺」为同一按钮档。 */
+.row-action-btn { flex-shrink: 0; min-width: 112rpx; margin: 0; }
 .confirm-btn.active.have { background-color: #327450; border-color: #327450; color: #ffffff; }
 .confirm-btn.active.buy { background-color: #eb502c; border-color: #eb502c; color: #ffffff; }
 /* 行内链接保持字号，补竖直点击区避免过小难点。 */

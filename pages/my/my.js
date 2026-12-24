@@ -2,15 +2,70 @@
 const favoritesService = require('../../services/favorites');
 const cookedService = require('../../services/cooked');
 const shoppingListService = require('../../services/shopping-list');
+const preferencesService = require('../../services/preferences');
+const storeFavorites = require('../../services/store-favorites');
 
 const DEFAULT_AVATAR = '/assets/home/logo.png';
+const DEFAULT_PREF_DESC = '口味偏好、今天不想吃与不喜欢';
 
 function normalizeAvatar(avatarUrl) {
-    if (!avatarUrl || avatarUrl === '🐶') return DEFAULT_AVATAR;
-    return avatarUrl;
+    const value = typeof avatarUrl === 'string' ? avatarUrl.trim() : '';
+    if (!value || value === '🐶') return DEFAULT_AVATAR;
+    return value;
 }
 
-function buildMenuItems(shoppingCount, purchasedCount) {
+// chooseAvatar 返回的是临时文件路径，重启或系统清理后会失效，需复制到本机用户数据目录再保存。
+function saveAvatarFile(tempFilePath) {
+    return new Promise(resolve => {
+        try {
+            const fm = typeof wx.getFileSystemManager === 'function' ? wx.getFileSystemManager() : null;
+            const onSuccess = res => {
+                const savedFilePath = res && (res.savedFilePath || res.path);
+                resolve(savedFilePath ? { ok: true, savedFilePath } : { ok: false });
+            };
+            const onFail = err => {
+                console.warn('头像文件保存失败', err && (err.errMsg || err.message));
+                resolve({ ok: false });
+            };
+            if (fm && typeof fm.saveFile === 'function') {
+                fm.saveFile({ tempFilePath, success: onSuccess, fail: onFail });
+                return;
+            }
+            if (typeof wx.saveFile === 'function') {
+                wx.saveFile({ tempFilePath, success: onSuccess, fail: onFail });
+                return;
+            }
+            resolve({ ok: false });
+        } catch (err) {
+            console.warn('头像文件保存失败', err && (err.message || err.errMsg));
+            resolve({ ok: false });
+        }
+    });
+}
+
+function removeAvatarFile(filePath) {
+    if (!filePath || filePath === DEFAULT_AVATAR) return;
+    try {
+        const fm = typeof wx.getFileSystemManager === 'function' ? wx.getFileSystemManager() : null;
+        if (fm && typeof fm.unlink === 'function') {
+            fm.unlink({
+                filePath,
+                fail: err => console.warn('旧头像文件清理失败', err && (err.errMsg || err.message))
+            });
+            return;
+        }
+        if (typeof wx.removeSavedFile === 'function') {
+            wx.removeSavedFile({
+                filePath,
+                fail: err => console.warn('旧头像文件清理失败', err && (err.errMsg || err.message))
+            });
+        }
+    } catch (err) {
+        console.warn('旧头像文件清理失败', err && (err.message || err.errMsg));
+    }
+}
+
+function buildMenuItems(shoppingCount, purchasedCount, prefDesc, storeFavoriteCount) {
     const shoppingDesc = purchasedCount
         ? `待购 ${shoppingCount} 样 · 已购待处理 ${purchasedCount} 项`
         : `待购 ${shoppingCount} 样`;
@@ -20,6 +75,12 @@ function buildMenuItems(shoppingCount, purchasedCount) {
             title: '我的收藏',
             desc: '查看收藏的菜谱',
             type: 'favorites'
+        },
+        {
+            icon: '🏪',
+            title: '我收藏的店',
+            desc: storeFavoriteCount ? `已收藏 ${storeFavoriteCount} 家门店` : '查看收藏的门店',
+            type: 'storeFavorites'
         },
         {
             icon: '🍳',
@@ -34,12 +95,34 @@ function buildMenuItems(shoppingCount, purchasedCount) {
             type: 'shopping'
         },
         {
+            icon: '🍽️',
+            title: '我的偏好',
+            desc: prefDesc || DEFAULT_PREF_DESC,
+            type: 'preferences'
+        },
+        {
             icon: '⚙️',
             title: '设置',
             desc: '应用设置',
             type: 'settings'
         }
     ];
+}
+
+function describePreferences() {
+    try {
+        const { preferences } = preferencesService.readPreferences();
+        const prefCount = preferences.cuisines.length + preferences.styles.length;
+        const excludedCount = preferences.todaySkips.length + preferences.dislikes.length;
+        if (!prefCount && !excludedCount) return DEFAULT_PREF_DESC;
+        const parts = [];
+        if (prefCount) parts.push(`已选 ${prefCount} 项偏好`);
+        if (excludedCount) parts.push(`排除 ${excludedCount} 道菜`);
+        return parts.join(' · ');
+    } catch (err) {
+        console.warn('偏好摘要读取失败', err && (err.message || err.errMsg));
+        return DEFAULT_PREF_DESC;
+    }
 }
 
 Page({
@@ -57,6 +140,7 @@ Page({
     },
 
     onLoad() {
+        this.avatarSeq = 0;
         if (typeof wx.getMenuButtonBoundingClientRect === 'function') {
             const capsule = wx.getMenuButtonBoundingClientRect();
             if (capsule && capsule.height) this.setData({ top: capsule.top, barHeight: capsule.height });
@@ -88,10 +172,47 @@ Page({
     },
 
     onChooseAvatar(e) {
-        const { avatarUrl } = e.detail;
-        const userInfo = { ...this.data.userInfo, avatarUrl: normalizeAvatar(avatarUrl) };
+        const chosen = normalizeAvatar(e && e.detail && e.detail.avatarUrl);
+        if (chosen === DEFAULT_AVATAR) return;
+        const previous = this.data.userInfo.avatarUrl;
+        const userInfo = { ...this.data.userInfo, avatarUrl: chosen };
+        this.setData({ userInfo });
+        const seq = (this.avatarSeq || 0) + 1;
+        this.avatarSeq = seq;
+        this.persistChosenAvatar(chosen, previous, seq);
+    },
+
+    async persistChosenAvatar(tempPath, previous, seq) {
+        const saved = await saveAvatarFile(tempPath);
+        if (!saved.ok) {
+            if (seq !== this.avatarSeq) return;
+            // 文件未持久化时仍让本次会话显示所选头像，重启后若路径失效由 onAvatarError 回退默认头像。
+            wx.showToast({ title: '头像保存失败，仅本次生效', icon: 'none' });
+            this.saveUserInfo({ ...this.data.userInfo, avatarUrl: tempPath }, '头像保存失败');
+            return;
+        }
+        if (seq !== this.avatarSeq) {
+            removeAvatarFile(saved.savedFilePath);
+            return;
+        }
+        const userInfo = { ...this.data.userInfo, avatarUrl: saved.savedFilePath };
         this.setData({ userInfo });
         this.saveUserInfo(userInfo, '头像保存失败');
+        if (previous && previous !== DEFAULT_AVATAR && previous !== tempPath && previous !== saved.savedFilePath) {
+            removeAvatarFile(previous);
+        }
+    },
+
+    onAvatarError() {
+        const current = this.data.userInfo && this.data.userInfo.avatarUrl;
+        if (!current || current === DEFAULT_AVATAR) {
+            console.warn('默认头像加载失败');
+            return;
+        }
+        console.warn('头像加载失败，已回退默认头像', current);
+        const userInfo = { ...this.data.userInfo, avatarUrl: DEFAULT_AVATAR };
+        this.setData({ userInfo });
+        this.saveUserInfo(userInfo, '头像回退保存失败');
     },
 
     onInputNickname(e) {
@@ -116,12 +237,14 @@ Page({
             } catch (err) {
                 purchasedCount = 0;
             }
+            storeFavorites.loadFromStorage();
+            const storeFavoriteCount = storeFavorites.getCount();
 
             this.setData({
                 favoriteCount,
                 cookedCount,
                 shoppingCount,
-                menuItems: buildMenuItems(shoppingCount, purchasedCount)
+                menuItems: buildMenuItems(shoppingCount, purchasedCount, describePreferences(), storeFavoriteCount)
             });
         } catch (e) {
             console.warn('我的页面数据读取失败', e && (e.message || e.errMsg));
@@ -129,7 +252,7 @@ Page({
                 favoriteCount: 0,
                 cookedCount: 0,
                 shoppingCount: 0,
-                menuItems: buildMenuItems(0, 0)
+                menuItems: buildMenuItems(0, 0, DEFAULT_PREF_DESC, 0)
             });
         }
     },
@@ -141,11 +264,17 @@ Page({
             case 'favorites':
                 this.goToFavorites();
                 break;
+            case 'storeFavorites':
+                this.goToStoreFavorites();
+                break;
             case 'cooked':
                 this.goToCooked();
                 break;
             case 'shopping':
                 this.goToShopping();
+                break;
+            case 'preferences':
+                this.goToPreferences();
                 break;
             case 'settings':
                 this.goToSettings();
@@ -159,6 +288,12 @@ Page({
         });
     },
 
+    goToStoreFavorites() {
+        wx.navigateTo({
+            url: '/pages/store-favorites/index'
+        });
+    },
+
     goToCooked() {
         wx.navigateTo({
             url: '/pages/cooked/cooked'
@@ -168,6 +303,12 @@ Page({
     goToShopping() {
         wx.navigateTo({
             url: '/pages/shopping/shopping'
+        });
+    },
+
+    goToPreferences() {
+        wx.navigateTo({
+            url: '/pages/preferences/index'
         });
     },
 

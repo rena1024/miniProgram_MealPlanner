@@ -1,5 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
 
 let store = {};
 let writeError = false;
@@ -9,6 +11,9 @@ let switchTabs = [];
 let openLocations = [];
 let backCount = 0;
 let chooseLocationImpl = null;
+let avatarFiles = new Map();
+let avatarFileSeq = 0;
+let avatarSaveError = false;
 const app = { globalData: {} };
 
 global.wx = {
@@ -28,6 +33,26 @@ global.wx = {
     },
     chooseLocation(options) {
         if (chooseLocationImpl) chooseLocationImpl(options);
+    },
+    getFileSystemManager() {
+        return {
+            saveFile({ tempFilePath, success, fail }) {
+                if (avatarSaveError) {
+                    if (fail) fail({ errMsg: 'saveFile:fail' });
+                    return;
+                }
+                const savedFilePath = 'wxfile://usr/avatar_' + (++avatarFileSeq) + '.jpg';
+                avatarFiles.set(savedFilePath, tempFilePath);
+                if (success) success({ savedFilePath });
+            },
+            unlink({ filePath, success, fail }) {
+                if (avatarFiles.delete(filePath)) {
+                    if (success) success({});
+                } else if (fail) {
+                    fail({ errMsg: 'unlink:fail' });
+                }
+            }
+        };
     },
     setNavigationBarTitle() {},
     pageScrollTo() {},
@@ -51,12 +76,18 @@ const turntableSettings = require('../services/turntable-settings');
 let homeConfig;
 let nearbyConfig;
 let settingsConfig;
+let myConfig;
+let storeFavoritesConfig;
 global.Page = definition => { homeConfig = definition; };
 require('../pages/index/index');
 global.Page = definition => { nearbyConfig = definition; };
 require('../pages/nearby/index');
 global.Page = definition => { settingsConfig = definition; };
 require('../pages/settings/index');
+global.Page = definition => { myConfig = definition; };
+require('../pages/my/my');
+global.Page = definition => { storeFavoritesConfig = definition; };
+require('../pages/store-favorites/index');
 
 const LONG_NAME = '人民广场老字号手工现包鲜肉小馄饨与现炸油条豆浆专门店（步行街总店）';
 const PLACE = { label: '人民广场地铁站', latitude: 31.2304, longitude: 121.4737 };
@@ -118,6 +149,9 @@ function resetFixture() {
     openLocations = [];
     backCount = 0;
     chooseLocationImpl = null;
+    avatarFiles = new Map();
+    avatarFileSeq = 0;
+    avatarSaveError = false;
     session.reset();
     storeFavorites.items = [];
     storeFavorites.loadFromStorage();
@@ -268,6 +302,10 @@ test('附近门店 0/1/2/多项分别使用空状态、单项确认、两选一�
     assert.equal(store.mealChoice.key, 'out:示例餐厅1');
     assert.equal(store.cooked, undefined);
     assert.equal(store.inventory_data, undefined);
+    assert.equal(store.recentEatenStores.length, 1);
+    assert.equal(store.recentEatenStores[0].key, 'nearby:poi_1');
+    assert.equal(store.recentEatenStores[0].name, '示例餐厅1');
+    assert.ok(Math.abs(store.recentEatenStores[0].latitude - 31.2001) < 1e-9);
 
     const manySetup = await setupNearby(t, makeStores(12));
     const many = manySetup.page;
@@ -605,7 +643,7 @@ test('我的候选编辑草稿、临时排除、恢复与保存失败保留输�
     page.toggleEditExclude(tap({ id: 'custom_2' }));
     page.saveEditSheet();
     assert.equal(page.data.showEditSheet, true);
-    assert.ok(page.data.editError.includes('草稿和输入已保留'));
+    assert.ok(page.data.editError.includes('修改和输入已保留'));
     assert.equal(page.data.editDraft[0].name, '楼下改名拉面');
     assert.equal(page.data.editDraft.find(item => item.id === 'custom_2').excluded, true);
     assert.equal(store.turntableSettings.customListItems.length, 4);
@@ -639,7 +677,7 @@ test('我的候选可逐项删除、留空白行保存时忽略，并允许清�
     page.openEditSheet();
     assert.equal(page.data.editDraft.length, 3);
     assert.ok(page.data.editDraft.every(item => !item.metaText.includes('ID')));
-    assert.ok(page.data.editDraft.every(item => ['临时排除', '可抽取'].includes(item.metaText)));
+    assert.ok(page.data.editDraft.every(item => ['暂时排除', '可抽取'].includes(item.metaText)));
     page.removeEditCandidate(tap({ id: 'custom_1' }));
     assert.equal(page.data.editDraft.length, 2);
     assert.equal(store.turntableSettings.customListItems.length, 3);
@@ -717,44 +755,71 @@ test('进入去哪吃页默认附近门店，customListMode 开启时仍优先�
     assert.equal(customPage.data.source, 'custom');
 });
 
-test('最近常吃的店/菜按收藏生成候选、去重并切换到我的候选，说明不等于吃过', () => {
+test('快捷生成按单一来源替换我的候选并展示，三个来源互不混用', () => {
     resetFixture();
-    store.favorites = [
-        { id: 'r1', name: '番茄炒蛋', addedAt: 1000 },
-        { id: 'r2', title: '红烧肉', addedAt: 3000 }
+    store.recentTriedDishes = [
+        { id: 'r1', name: '番茄炒蛋', chosenAt: 1000 },
+        { id: 'r2', name: '红烧肉', chosenAt: 3000 },
+        { id: 'r3', name: '番茄炒蛋', chosenAt: 5000 }
+    ];
+    store.recentEatenStores = [
+        { source: 'nearby', storeId: 'poi_1', name: '楼下拉面', chosenAt: 2000, latitude: 31, longitude: 121, address: '合成路 1 号' },
+        { source: 'nearby', storeId: 'poi_2', name: '街角咖啡', chosenAt: 4000, latitude: 31, longitude: 121, address: '合成路 2 号' }
     ];
     store.storeFavorites = [
         { key: 'nearby:poi_1', source: 'nearby', storeId: 'poi_1', name: '楼下拉面', savedAt: 2000, latitude: 31, longitude: 121, address: '合成路 1 号' },
         { key: 'nearby:poi_2', source: 'nearby', storeId: 'poi_2', name: '番茄炒蛋', savedAt: 4000, latitude: 31, longitude: 121, address: '合成路 2 号' }
     ];
+    store.turntableSettings = settingsWith({
+        customListItems: [{ id: 'custom_0', name: '旧候选' }],
+        customItems: ['旧候选'],
+        customListText: '旧候选'
+    });
     const page = createNearby();
     assert.equal(page.data.source, 'nearby');
-    page.importRecentFavorites();
+    session.setCustomExcluded(['custom_0']);
 
+    page.replaceCustomFromSource(tap({ source: 'storeFavorites' }));
     assert.equal(session.getSource(), 'custom');
-    assert.deepEqual(store.turntableSettings.customItems, ['番茄炒蛋', '红烧肉', '楼下拉面']);
-    assert.ok(store.turntableSettings.customListItems.every(item => item.id));
-    assert.equal(page.data.layout, 'multi');
-    assert.ok(page.data.notice.includes('收藏'));
+    assert.deepEqual(store.turntableSettings.customItems, ['番茄炒蛋', '楼下拉面']);
+    assert.deepEqual(store.turntableSettings.customListItems.map(item => item.id), ['custom_0', 'custom_1']);
+    assert.equal(store.turntableSettings.customListText, '番茄炒蛋\n楼下拉面');
+    assert.deepEqual(session.getCustomExcluded(), []);
+    assert.equal(page.data.layout, 'two');
+    assert.ok(page.data.notice.includes('我收藏的店'));
     assert.ok(page.data.notice.includes('不代表实际吃过'));
-    assert.ok(toasts.some(item => item.title.includes('按收藏生成')));
+    assert.ok(toasts.some(item => item.title.includes('已替换为 2 项候选')));
 
-    const before = JSON.stringify(store.turntableSettings.customItems);
-    page.importRecentFavorites();
-    assert.equal(JSON.stringify(store.turntableSettings.customItems), before);
-    assert.ok(page.data.notice.includes('已在候选中'));
+    page.replaceCustomFromSource(tap({ source: 'recentDishes' }));
+    assert.deepEqual(store.turntableSettings.customItems, ['番茄炒蛋', '红烧肉']);
+    assert.ok(page.data.notice.includes('最近尝试的菜'));
+    assert.ok(page.data.notice.includes('不代表实际做过或吃过'));
+
+    page.replaceCustomFromSource(tap({ source: 'recentStores' }));
+    assert.deepEqual(store.turntableSettings.customItems, ['街角咖啡', '楼下拉面']);
+    assert.ok(page.data.notice.includes('最近吃过的店'));
+    assert.ok(page.data.notice.includes('不代表实际到店'));
+
+    const wxml = fs.readFileSync(path.join(__dirname, '../pages/nearby/index.wxml'), 'utf8');
+    assert.ok(wxml.includes('最近尝试的菜') && wxml.includes('最近吃过的店') && wxml.includes('我收藏的店'));
+    assert.ok(wxml.includes('wx:if="{{source === \'custom\'}}" class="custom-quick"'));
+    assert.ok(!wxml.includes('importRecentFavorites') && !wxml.includes('最近常吃的店/菜'));
 });
 
-test('没有收藏或保存失败时生成最近候选给出明确提示，不写入也不切换', () => {
+test('快捷来源为空或保存失败时给出明确提示，不覆盖也不切换', () => {
     resetFixture();
     const empty = createNearby();
-    empty.importRecentFavorites();
-    assert.ok(empty.data.notice.includes('还没有收藏'));
+    empty.replaceCustomFromSource(tap({ source: 'recentDishes' }));
+    assert.ok(empty.data.notice.includes('还没有最近尝试的菜'));
+    empty.replaceCustomFromSource(tap({ source: 'recentStores' }));
+    assert.ok(empty.data.notice.includes('还没有最近吃过的店'));
+    empty.replaceCustomFromSource(tap({ source: 'storeFavorites' }));
+    assert.ok(empty.data.notice.includes('还没有收藏的店'));
     assert.equal(store.turntableSettings, undefined);
     assert.equal(session.getSource(), 'nearby');
 
     resetFixture();
-    store.favorites = [{ id: 'r1', name: '番茄炒蛋', addedAt: 1 }];
+    store.recentTriedDishes = [{ id: 'r1', name: '番茄炒蛋', chosenAt: 1 }];
     store.turntableSettings = settingsWith({
         customListItems: [{ id: 'custom_0', name: '原有候选' }],
         customItems: ['原有候选'],
@@ -762,10 +827,18 @@ test('没有收藏或保存失败时生成最近候选给出明确提示，不�
     });
     const failed = createNearby();
     writeError = true;
-    failed.importRecentFavorites();
+    failed.replaceCustomFromSource(tap({ source: 'recentDishes' }));
     writeError = false;
     assert.ok(failed.data.notice.includes('生成候选失败'));
     assert.deepEqual(store.turntableSettings.customItems, ['原有候选']);
+    assert.equal(session.getSource(), 'nearby');
+
+    failed.changeSource('custom');
+    assert.equal(failed.data.source, 'custom');
+    const spinningPage = createNearby();
+    spinningPage.ui.isSpinning = true;
+    spinningPage.replaceCustomFromSource(tap({ source: 'recentDishes' }));
+    assert.ok(toasts.some(item => item.title.includes('抽取中')));
 });
 
 test('门店收藏按来源与门店 ID 独立保存，不碰菜谱收藏并处理写入失败', async t => {
@@ -819,6 +892,49 @@ test('门店收藏按来源与门店 ID 独立保存，不碰菜谱收藏并处�
     assert.equal(page.data.result.canFavorite, false);
     page.navigateResult();
     assert.equal(openLocations.length, 1);
+});
+
+test('选定门店记入最近吃过的店，美食类型不记录且重复选定去重', async t => {
+    const setup = await setupNearby(t, makeStores(3));
+    const page = setup.page;
+    page.chooseCandidate(tap({ id: 'poi_1' }));
+    page.chooseResult();
+    assert.equal(store.recentEatenStores.length, 1);
+    assert.equal(store.recentEatenStores[0].key, 'nearby:poi_1');
+    assert.equal(store.recentEatenStores[0].address, '合成路 1 号');
+
+    page.chooseCandidate(tap({ id: 'poi_2' }));
+    page.chooseResult();
+    assert.deepEqual(store.recentEatenStores.map(item => item.name), [LONG_NAME, '示例餐厅1']);
+
+    page.chooseCandidate(tap({ id: 'poi_1' }));
+    page.chooseResult();
+    assert.deepEqual(store.recentEatenStores.map(item => item.name), ['示例餐厅1', LONG_NAME]);
+
+    page.changeSource('food');
+    page.chooseCandidate(tap({ id: 'food_0' }));
+    page.chooseResult();
+    assert.deepEqual(store.recentEatenStores.map(item => item.name), ['示例餐厅1', LONG_NAME]);
+});
+
+test('最近吃过的店保存失败时仍保留本次选定并明确提示', async t => {
+    const setup = await setupNearby(t, makeStores(2));
+    const page = setup.page;
+    const originalSet = global.wx.setStorageSync;
+    global.wx.setStorageSync = (key, value) => {
+        if (key === 'recentEatenStores') throw new Error('quota');
+        return originalSet(key, value);
+    };
+    try {
+        page.chooseCandidate(tap({ id: 'poi_1' }));
+        page.chooseResult();
+    } finally {
+        global.wx.setStorageSync = originalSet;
+    }
+    assert.equal(store.mealChoice.key, 'out:示例餐厅1');
+    assert.equal(page.data.result.chosen, true);
+    assert.equal(store.recentEatenStores, undefined);
+    assert.ok(toasts.some(item => item.title.includes('最近吃过的店未保存')));
 });
 
 test('首页快速揭晓真实门店保留地址距离导航与独立门店收藏', async t => {
@@ -943,4 +1059,147 @@ test('设置页兼容新旧自定义列表，保存失败保留输入且完成�
     assert.equal(backCount, 1);
     assert.deepEqual(store.turntableSettings.customListItems.map(item => item.name), ['保存失败也要保留', '新店']);
     if (page.autoSaveTimer) clearTimeout(page.autoSaveTimer);
+});
+
+test('我的页面提供我收藏的店入口，独立页点击店名导航、取消收藏可撤销并保留空状态', () => {
+    resetFixture();
+    store.storeFavorites = [
+        { key: 'nearby:poi_1', source: 'nearby', storeId: 'poi_1', name: '楼下拉面', address: '合成路 1 号', latitude: 31.1, longitude: 121.1, savedAt: 1000 },
+        { key: 'nearby:poi_2', source: 'nearby', storeId: 'poi_2', name: '街角咖啡', address: '', latitude: 31.2, longitude: 121.2, savedAt: 2000 }
+    ];
+    const appJson = JSON.parse(fs.readFileSync(path.join(__dirname, '../app.json'), 'utf8'));
+    assert.ok(appJson.pages.includes('pages/store-favorites/index'));
+
+    const myPage = createPage(myConfig);
+    myPage.onLoad();
+    myPage.onShow();
+    const entry = myPage.data.menuItems.find(item => item.type === 'storeFavorites');
+    assert.ok(entry, '我的页面缺少我收藏的店入口');
+    assert.equal(entry.title, '我收藏的店');
+    assert.equal(entry.desc, '已收藏 2 家门店');
+    assert.ok(myPage.data.menuItems.findIndex(item => item.type === 'favorites') <
+        myPage.data.menuItems.indexOf(entry));
+    myPage.onMenuTap(tap({ type: 'storeFavorites' }));
+    assert.deepEqual(navs, ['/pages/store-favorites/index']);
+    const myWxml = fs.readFileSync(path.join(__dirname, '../pages/my/my.wxml'), 'utf8');
+    assert.equal(myWxml.includes('我收藏的店'), false);
+    const settingsWxml = fs.readFileSync(path.join(__dirname, '../pages/settings/index.wxml'), 'utf8');
+    assert.equal(settingsWxml.includes('我收藏的店'), false);
+
+    const page = createPage(storeFavoritesConfig);
+    page.onLoad();
+    page.onShow();
+    assert.equal(page.data.totalCount, 2);
+    assert.deepEqual(page.data.stores.map(item => item.name), ['街角咖啡', '楼下拉面']);
+    assert.equal(page.data.stores[0].addressText, '地址未提供');
+    assert.ok(page.data.stores.every(item => item.hasLocation));
+
+    page.openStoreLocation(tap({ key: 'nearby:poi_1' }));
+    assert.equal(openLocations.length, 1);
+    assert.equal(openLocations[0].latitude, 31.1);
+    assert.equal(openLocations[0].name, '楼下拉面');
+
+    writeError = true;
+    page.removeStoreFavorite(tap({ key: 'nearby:poi_1' }));
+    writeError = false;
+    assert.equal(store.storeFavorites.length, 2);
+    assert.ok(toasts.some(item => item.title.includes('取消收藏失败')));
+
+    page.removeStoreFavorite(tap({ key: 'nearby:poi_1' }));
+    assert.equal(store.storeFavorites.length, 1);
+    assert.deepEqual(page.data.stores.map(item => item.name), ['街角咖啡']);
+    assert.ok(page.data.banner && page.data.banner.undo);
+    assert.ok(page.data.banner.text.includes('已取消收藏「楼下拉面」'));
+
+    // 撤销失败保留提示与原状态，恢复后保留原收藏时间与顺序。
+    writeError = true;
+    page.onUndoRemove();
+    writeError = false;
+    assert.equal(store.storeFavorites.length, 1);
+    assert.ok(toasts.some(item => item.title.includes('恢复失败')));
+    assert.ok(page.data.banner && page.data.banner.undo);
+    page.onUndoRemove();
+    assert.equal(store.storeFavorites.length, 2);
+    assert.equal(page.data.banner, null);
+    assert.deepEqual(page.data.stores.map(item => item.name), ['街角咖啡', '楼下拉面']);
+    assert.equal(page.data.stores.find(item => item.key === 'nearby:poi_1').hasLocation, true);
+
+    page.removeStoreFavorite(tap({ key: 'nearby:poi_1' }));
+    page.clearBanner();
+    assert.equal(page.data.banner, null);
+    assert.deepEqual(page.data.stores.map(item => item.name), ['街角咖啡']);
+
+    store.storeFavorites = [{ key: 'nearby:poi_3', source: 'nearby', storeId: 'poi_3', name: '无坐标店', address: '合成路 3 号', savedAt: 1 }];
+    page.onShow();
+    assert.equal(page.data.stores[0].hasLocation, false);
+    page.openStoreLocation(tap({ key: 'nearby:poi_3' }));
+    assert.equal(openLocations.length, 1);
+    assert.ok(toasts.some(item => item.title.includes('缺少位置信息')));
+
+    store.storeFavorites = [];
+    myPage.onShow();
+    assert.equal(myPage.data.menuItems.find(item => item.type === 'storeFavorites').desc, '查看收藏的门店');
+    page.onShow();
+    assert.equal(page.data.totalCount, 0);
+    const pageWxml = fs.readFileSync(path.join(__dirname, '../pages/store-favorites/index.wxml'), 'utf8');
+    assert.ok(pageWxml.includes('我收藏的店') && pageWxml.includes('还没有收藏的门店'));
+    assert.ok(pageWxml.includes('<button class="store-main" data-key="{{item.key}}" bindtap="openStoreLocation">'));
+    assert.ok(pageWxml.includes('<text class="store-name">{{item.name}}</text>'));
+    assert.equal(pageWxml.includes('store-btn-nav'), false, '门店收藏页不再提供独立地图导航按钮');
+    assert.equal(pageWxml.includes('地图导航</button>'), false);
+    assert.ok(pageWxml.includes('bindtap="removeStoreFavorite"') && pageWxml.includes('取消收藏'));
+    assert.ok(pageWxml.includes('onUndoRemove') && pageWxml.includes('clearBanner'));
+});
+
+test('我的页面默认头像可见、失效头像回退默认并清理存储、选择头像持久化', async () => {
+    resetFixture();
+    const myWxml = fs.readFileSync(path.join(__dirname, '../pages/my/my.wxml'), 'utf8');
+    const myWxss = fs.readFileSync(path.join(__dirname, '../pages/my/my.wxss'), 'utf8');
+    assert.ok(myWxml.includes('binderror="onAvatarError"'));
+    assert.ok(myWxss.includes('.avatar { width: 112rpx; height: 112rpx;'));
+
+    // 无存储资料时显示默认头像
+    const page = createPage(myConfig);
+    page.onLoad();
+    assert.equal(page.data.userInfo.avatarUrl, '/assets/home/logo.png');
+
+    // 选中头像先显示临时路径，保存成功后改为持久化路径并写入资料
+    page.onChooseAvatar({ detail: { avatarUrl: 'wxfile://tmp_avatar_1.jpg' } });
+    assert.equal(page.data.userInfo.avatarUrl, 'wxfile://tmp_avatar_1.jpg');
+    await flush();
+    const savedPath = page.data.userInfo.avatarUrl;
+    assert.equal(savedPath, 'wxfile://usr/avatar_1.jpg');
+    assert.equal(store.userInfo.avatarUrl, savedPath);
+
+    // 更换头像后清理旧文件，新路径生效
+    page.onChooseAvatar({ detail: { avatarUrl: 'wxfile://tmp_avatar_2.jpg' } });
+    await flush();
+    const secondPath = page.data.userInfo.avatarUrl;
+    assert.equal(secondPath, 'wxfile://usr/avatar_2.jpg');
+    assert.equal(avatarFiles.has(savedPath), false);
+    assert.equal(avatarFiles.has(secondPath), true);
+    assert.equal(store.userInfo.avatarUrl, secondPath);
+
+    // 存储头像加载失败时回退默认头像并写回存储，默认头像自身失败不重复触发
+    const stalePage = createPage(myConfig);
+    stalePage.onLoad();
+    assert.equal(stalePage.data.userInfo.avatarUrl, secondPath);
+    stalePage.onAvatarError();
+    assert.equal(stalePage.data.userInfo.avatarUrl, '/assets/home/logo.png');
+    assert.equal(store.userInfo.avatarUrl, '/assets/home/logo.png');
+    const snapshot = JSON.stringify(store.userInfo);
+    stalePage.onAvatarError();
+    assert.equal(JSON.stringify(store.userInfo), snapshot);
+
+    // 文件保存失败时保留本次会话显示并提示，不误报已持久化
+    store.userInfo = { avatarUrl: '/assets/home/logo.png', nickName: '测试' };
+    avatarSaveError = true;
+    const failPage = createPage(myConfig);
+    failPage.onLoad();
+    toasts.length = 0;
+    failPage.onChooseAvatar({ detail: { avatarUrl: 'wxfile://tmp_avatar_3.jpg' } });
+    await flush();
+    assert.equal(failPage.data.userInfo.avatarUrl, 'wxfile://tmp_avatar_3.jpg');
+    assert.equal(store.userInfo.avatarUrl, 'wxfile://tmp_avatar_3.jpg');
+    assert.ok(toasts.some(item => String(item.title).includes('仅本次生效')));
 });

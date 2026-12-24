@@ -24,13 +24,41 @@
     </view>
     <view class="warning" wx:if="{{locationError}}">{{locationError}}，当前只抽取美食类型。</view>
   </block>
-
-  <view wx:if="{{error}}" class="hero pad">
-    <view class="title">{{error}}</view>
-    <view class="actions">
-      <button bindtap="openFilters">调整筛选</button>
-      <button class="primary" bindtap="reveal">重试</button>
+  <view wx:if="{{!out && prefStripVisible}}" class="pref-strip">
+    <view class="pref-text">
+      <text class="pref-summary">{{prefSummary}}</text>
+      <text wx:if="{{exclusionSummary}}" class="pref-excl">{{exclusionSummary}}</text>
     </view>
+    <button class="pref-manage" bindtap="openPreferences">管理 ›</button>
+  </view>
+
+  <view wx:if="{{error}}" class="hero pad {{emptyKind ? 'empty-state' : ''}}">
+    <block wx:if="{{emptyKind === 'conflict'}}">
+      <view class="empty-emoji" aria-hidden="true">🙈</view>
+      <view class="title empty-title">{{error}}</view>
+      <view class="reason">{{conflictDesc}}</view>
+      <view wx:if="{{conflictRows.length}}" class="excluded-list">
+        <view class="excluded-row" wx:for="{{conflictRows}}" wx:key="id">
+          <text class="excluded-name">{{item.title}}</text>
+          <text class="ui-tag {{item.kind === 'today' ? 'ui-tag-green' : 'ui-tag-orange'}}">{{item.kindLabel}}</text>
+        </view>
+      </view>
+      <view class="reason">{{conflictNote}}</view>
+      <view class="actions">
+        <button bindtap="openFilters">调整筛选</button>
+        <button class="primary" bindtap="openPreferences">管理排除项</button>
+      </view>
+    </block>
+    <block wx:else>
+      <view class="title">{{error}}</view>
+      <view wx:if="{{emptyKind === 'no-match'}}" class="reason">{{conflictDesc}}</view>
+      <view wx:if="{{emptyKind === 'no-match'}}" class="reason">口味偏好只调整优先顺序，不会单独造成无结果。</view>
+      <view class="actions">
+        <button bindtap="openFilters">调整筛选</button>
+        <button wx:if="{{filterText}}" class="primary" bindtap="clearAllFilters">清空筛选</button>
+        <button wx:else class="primary" bindtap="reveal">重试</button>
+      </view>
+    </block>
   </view>
   <view wx:elif="{{!result}}" class="hero mystery {{busy ? 'shaking' : ''}} {{quick ? 'quick' : ''}}">
     <block wx:if="{{out && outSource === 'custom'}}">
@@ -47,7 +75,7 @@
           <image mode="aspectFit" class="lid" src="{{out ? '/assets/home/cat-out.png' : '/assets/home/cat.png'}}"/>
         </view>
         <view class="title">{{busy ? '马上揭晓…' : '摇一摇，开饭啦！'}}</view>
-        <view class="tip ellipsis">{{out ? (place && outSource === 'nearby' ? '这顿去哪家？让饭搭子来选' : '这顿吃哪种美食？让饭搭子来选') : filterText ? '按「' + filterText + '」帮你挑一道' : '今天吃什么？让饭搭子来选'}}</view>
+        <view class="tip ellipsis">{{out ? (place && outSource === 'nearby' ? '这顿去哪家？让饭搭子来选' : '这顿吃哪种美食？让饭搭子来选') : filterText ? '按「' + filterText + '」帮你挑一道' : (prefsActive ? '按你的偏好优先推荐，也可以直接浏览全部' : '今天吃什么？让饭搭子来选')}}</view>
         <view class="go">{{locating ? '寻找餐厅中…' : busy ? '挑选中…' : '点击揭晓　›'}}</view>
       </button>
       <button wx:if="{{!out}}" class="direct" data-type="list" bindtap="openList">看看能做什么　›</button>
@@ -57,7 +85,8 @@
   <block wx:else>
     <view class="hero revealed {{busy ? 'swapping' : ''}}">
       <view class="art" data-id="{{out ? '' : result.id}}" data-name="{{out ? '' : result.title}}" bindtap="detail">
-        <image wx:if="{{result.image}}" src="{{result.image}}" binderror="imageError" mode="aspectFill"/>
+        <image wx:if="{{result.photo}}" src="{{result.photo}}" binderror="resultPhotoError" mode="aspectFill"/>
+        <image wx:elif="{{result.image}}" src="{{result.image}}" binderror="imageError" mode="aspectFill"/>
         <image wx:else src="{{result.art}}" mode="aspectFit"/>
       </view>
       <button class="heart" wx:if="{{!out || (result && result.canNavigate)}}" bindtap="toggleFavorite" aria-label="{{out ? (favorite ? '取消收藏门店' : '收藏门店') : (favorite ? '取消收藏' : '收藏')}}">
@@ -68,6 +97,7 @@
           <view class="title food" data-id="{{out ? '' : result.id}}" data-name="{{out ? '' : result.title}}" bindtap="detail">{{result.title}}{{out ? '' : ' ›'}}</view>
           <view class="meta" wx:if="{{result.meta}}"><image wx:if="{{!out}}" src="/assets/home/time.png"/>{{result.meta}}</view>
         </view>
+        <view class="reason pref-reason" wx:if="{{result.prefReason}}">{{result.prefReason}}</view>
         <view class="reason">{{result.reason}}</view>
         <button class="link" wx:if="{{result.canNavigate}}" bindtap="navigate">地图导航 ›</button>
         <view class="actions">
@@ -75,6 +105,13 @@
           <button wx:if="{{chosen === (out ? 'out:' : 'home:') + result.title}}" class="confirmed" disabled><image class="icon" src="/assets/home/check.png"/>已选定</button>
           <button wx:else class="primary" bindtap="choose">{{out && place ? '就去这家' : '就吃这个'}}</button>
         </view>
+        <button class="feedback-btn" wx:if="{{!out}}" hover-class="feedback-btn-hover" data-id="{{result.id}}" data-name="{{result.title}}" bindtap="openFeedback" aria-label="不想吃这道？可选：今天不想吃 / 以后不喜欢">
+          <view class="feedback-copy">
+            <text class="feedback-title">不想吃这道？</text>
+            <text class="feedback-desc">可选：今天不想吃 / 以后不喜欢</text>
+          </view>
+          <text class="feedback-arrow" aria-hidden="true">›</text>
+        </button>
       </view>
     </view>
     <button class="direct" bindtap="cover">盖上餐盖，重新摇一摇</button>
@@ -112,16 +149,17 @@
     <block wx:if="{{history.length}}">
       <view class="below">最近推荐</view>
       <button class="line" wx:for="{{history}}" wx:key="title" data-id="{{item.id}}" data-name="{{item.title}}" bindtap="detail">
-        <image class="thumb" src="{{item.art}}" mode="aspectFit"/><text class="grow">{{item.title}}</text>›
+        <image wx:if="{{item.photo}}" class="thumb thumb-photo" src="{{item.photo}}" data-index="{{index}}" binderror="historyPhotoError" mode="aspectFill"/><image wx:else class="thumb" src="{{item.art}}" mode="aspectFit"/><text class="grow">{{item.title}}</text>›
       </button>
     </block>
   </block>
+  <view class="home-note">偏好与排除只影响推荐顺序和是否出现，不改动库存、收藏、推荐记录或「做过」，也不是过敏或严格忌口标记；成分未知时无法确认。</view>
 </view>
 
 <view wx:if="{{sheet}}" class="mask" bindtap="closeSheet" catchtouchmove="stop">
   <view class="panel" catchtap="stop">
     <view class="row title">
-      <text class="ellipsis">{{sheet === 'filters' ? '想吃什么？' : sheet === 'search' ? '搜索菜谱' : listTitle}}</text>
+      <text class="{{sheet === 'feedback' ? 'sheet-title-wrap' : 'ellipsis'}}">{{sheet === 'filters' ? '想吃什么？' : sheet === 'feedback' ? '不想吃「' + feedbackTitle + '」？' : sheet === 'search' ? '搜索菜谱' : listTitle}}</text>
       <button class="search" bindtap="closeSheet" aria-label="关闭"><image src="/assets/home/x.png"/></button>
     </view>
     <block wx:if="{{sheet === 'filters'}}">
@@ -142,6 +180,25 @@
         <button class="primary" bindtap="confirmFilters">确认</button>
       </view>
     </block>
+    <block wx:elif="{{sheet === 'feedback'}}">
+      <view class="feedback-sub">{{feedbackSub}}</view>
+      <view wx:if="{{feedbackError}}" class="sheet-error">
+        <text>{{feedbackError}}</text>
+        <button class="sheet-error-btn" bindtap="feedbackRetry">重试</button>
+      </view>
+      <button class="option-btn" data-kind="today" bindtap="feedbackKind">
+        <text class="option-title">今天不想吃</text>
+        <text class="option-desc">仅 {{feedbackDate}} 当天不再推荐，明天自动恢复并清理。</text>
+      </button>
+      <button class="option-btn" data-kind="dislike" bindtap="feedbackKind">
+        <text class="option-title">以后不喜欢</text>
+        <text class="option-desc">长期不推荐这道菜，可在「我的 → 我的偏好」恢复。</text>
+      </button>
+      <view class="sheet-note">只影响推荐，不改动库存、收藏、推荐记录或「做过」；不是过敏或忌口标记，成分未知时无法确认是否符合忌口。</view>
+      <view class="actions">
+        <button bindtap="closeSheet">取消</button>
+      </view>
+    </block>
     <block wx:else>
       <input wx:if="{{sheet === 'search'}}" class="input" focus placeholder="搜索菜名或食材" value="{{keyword}}" bindinput="searchInput"/>
       <view class="pick-group" wx:if="{{listMode === 'urgent' && urgentItems.length}}">
@@ -157,14 +214,22 @@
           <button wx:for="{{['全部','种类齐全','缺 1 样']}}" wx:key="*this" class="{{match === index ? 'selected' : ''}}" data-index="{{index}}" bindtap="matchFilter">{{item}}</button>
         </view>
       </view>
-      <view class="sub">本地菜谱 · 共 {{total}} 道{{stockSize ? ' · 按种类匹配，用量请核对' : ' · 未记录可用库存，查看食材请进详情'}}</view>
+      <view class="sub">共 {{total}} 道菜{{listExcludedCount ? ' · 已排除 ' + listExcludedCount + ' 道' : ''}}{{stockSize ? ' · 按食材种类匹配，用量请核对' : ' · 未记录可用库存，查看食材请进详情'}}</view>
+      <view wx:if="{{listNote}}" class="sort-note">{{listNote}}</view>
       <scroll-view scroll-y class="list" bindscrolltolower="moreRows">
-        <button class="line" wx:for="{{rows}}" wx:key="title" data-id="{{item.id}}" data-name="{{item.title}}" bindtap="detail">
-          <image class="thumb" src="{{item.art}}" mode="aspectFit"/>
-          <view class="grow">{{item.title}}<view class="sub">{{item.label}}</view></view>›
-        </button>
+        <view class="list-row" wx:for="{{rows}}" wx:key="title">
+          <button class="line list-line" data-id="{{item.id}}" data-name="{{item.title}}" bindtap="detail">
+            <image wx:if="{{item.photo}}" class="thumb thumb-photo" src="{{item.photo}}" data-index="{{index}}" binderror="rowPhotoError" mode="aspectFill"/><image wx:else class="thumb" src="{{item.art}}" mode="aspectFit"/>
+            <view class="grow">
+              {{item.title}}
+              <view class="sub">{{item.label}}</view>
+              <view wx:if="{{item.prefBadge}}" class="pref-badge">{{item.prefBadge}}</view>
+            </view>›
+          </button>
+          <button class="list-skip" data-id="{{item.id}}" data-name="{{item.title}}" bindtap="openFeedback" aria-label="不想吃{{item.title}}">不想吃…</button>
+        </view>
         <button wx:if="{{more}}" class="direct" bindtap="moreRows">查看更多</button>
-        <view wx:if="{{!rows.length}}" class="empty">没有匹配的菜谱，试试其他条件</view>
+        <view wx:if="{{!rows.length}}" class="empty">{{listExcludedCount ? '符合筛选的菜都被排除了，可到「我的偏好」恢复不想推荐的菜' : '没有匹配的菜谱，试试其他条件'}}</view>
       </scroll-view>
     </block>
   </view>

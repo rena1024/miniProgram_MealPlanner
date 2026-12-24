@@ -1,9 +1,13 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 
 const store = {};
 const navs = [];
+const backs = [];
 const toasts = [];
+const titles = [];
 let writeError = false;
 const app = { globalData: {} };
 
@@ -17,8 +21,8 @@ global.wx = {
     showModal(options) { if (options && options.success) options.success({ confirm: true }); },
     showActionSheet() {},
     navigateTo(options) { navs.push(options.url); },
-    navigateBack() {},
-    setNavigationBarTitle() {},
+    navigateBack(options) { backs.push(options || {}); },
+    setNavigationBarTitle(options) { titles.push(options && options.title); },
     pageScrollTo() {},
     getMenuButtonBoundingClientRect() { return { top: 25, height: 32 }; }
 };
@@ -212,6 +216,72 @@ test('库存批量保存逐项返回校验失败，写入失败不新增数据',
     assert.equal(failedWrite.saved.length, 0);
     assert.ok(failedWrite.failed[0].errors.some(error => /保存失败/.test(error)));
     assert.equal(inventory.getItems().length, 2);
+});
+
+test('同一天添加同名同单位同位置同到期日食材合并数量，不同批次或单位保留独立记录', () => {
+    store.inventory_data = [];
+    inventory.loadItems();
+    const today = future(3);
+    const base = { quantityMode: 'exact', unit: '个', location: 'fridge_cold', expireDate: today, category: '蔬菜' };
+    const first = inventory.addItem({ ...base, name: '番茄', quantity: 2 });
+    assert.ok(first);
+    const second = inventory.addItem({ ...base, name: '西红柿', quantity: 3 });
+    assert.ok(second);
+    assert.equal(inventory.getItems().length, 1);
+    assert.equal(second.id, first.id);
+    assert.equal(inventory.getItems()[0].quantity, 5);
+    assert.equal(inventory.getItems()[0].name, '番茄');
+
+    // 只记有无同日同名合并为一条；与具体数量不互算
+    inventory.addItem({ ...base, name: '姜', quantityMode: 'presence', quantity: null, unit: '' });
+    inventory.addItem({ ...base, name: '姜', quantityMode: 'presence', quantity: null, unit: '' });
+    assert.equal(inventory.getItems().filter(item => item.name === '姜').length, 1);
+    inventory.addItem({ ...base, name: '姜', quantity: 2 });
+    assert.equal(inventory.getItems().filter(item => item.name === '姜').length, 2);
+
+    // 单位不同/到期日不同/位置不同/非当天添加不合并
+    inventory.addItem({ ...base, name: '土豆', quantity: 2, unit: '个' });
+    inventory.addItem({ ...base, name: '土豆', quantity: 3, unit: '袋' });
+    assert.equal(inventory.getItems().filter(item => item.name === '土豆').length, 2);
+    inventory.addItem({ ...base, name: '牛奶', quantity: 1, unit: '盒', expireDate: future(2) });
+    inventory.addItem({ ...base, name: '牛奶', quantity: 2, unit: '盒', expireDate: future(4) });
+    assert.equal(inventory.getItems().filter(item => item.name === '牛奶').length, 2);
+    inventory.addItem({ ...base, name: '豆腐', quantity: 1, unit: '块', location: 'room' });
+    inventory.addItem({ ...base, name: '豆腐', quantity: 2, unit: '块', location: 'fridge_cold' });
+    assert.equal(inventory.getItems().filter(item => item.name === '豆腐').length, 2);
+    const oldItem = inventory.addItem({ ...base, name: '鸡蛋', quantity: 2 });
+    inventory.updateItem(oldItem.id, { addDate: Date.now() - 24 * 3600 * 1000 });
+    inventory.addItem({ ...base, name: '鸡蛋', quantity: 3 });
+    assert.equal(inventory.getItems().filter(item => item.name === '鸡蛋').length, 2);
+
+    // 批量确认当天重复行与当天已有记录合并；不传选项保持独立批次（采购入库依赖批次号）
+    store.inventory_data = [];
+    inventory.loadItems();
+    inventory.addItem({ ...base, name: '鸡蛋', quantity: 2 });
+    const merged = inventory.saveItems([
+        { ...base, name: '鸡蛋', quantity: 3, quantityMode: 'exact' },
+        { ...base, name: '鸡蛋', quantity: 4, quantityMode: 'exact' }
+    ], { mergeSameDay: true });
+    assert.equal(merged.ok, true);
+    assert.equal(merged.saved.length, 2);
+    assert.equal(inventory.getItems().filter(item => item.name === '鸡蛋').length, 1);
+    assert.equal(inventory.getItems()[0].quantity, 9);
+    const separate = inventory.saveItems([
+        { ...base, name: '鸭蛋', quantity: 1, quantityMode: 'exact' },
+        { ...base, name: '鸭蛋', quantity: 2, quantityMode: 'exact' }
+    ]);
+    assert.equal(separate.ok, true);
+    assert.equal(inventory.getItems().filter(item => item.name === '鸭蛋').length, 2);
+
+    // 写入失败保留原数量
+    const beforeCount = inventory.getItems().length;
+    const beforeQty = inventory.getItems().find(item => item.name === '鸡蛋').quantity;
+    writeError = true;
+    const failed = inventory.addItem({ ...base, name: '鸡蛋', quantity: 5 });
+    writeError = false;
+    assert.equal(failed, null);
+    assert.equal(inventory.getItems().length, beforeCount);
+    assert.equal(inventory.getItems().find(item => item.name === '鸡蛋').quantity, beforeQty);
 });
 
 test('按已选食材返回全部命中与部分命中，并标明用上和缺少', () => {
@@ -513,13 +583,19 @@ test('库存页悬浮按钮在连续小幅滚动时累计距离隐藏，向上�
     assert.equal(page.data.fabVisible, true);
 });
 
-test('添加页多行文本解析后进入统一草稿复核，小票失败可保留已确认草稿', () => {
+test('添加页多行文本解析后进入统一草稿复核，小票失败可保留已确认草稿', t => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
     store.inventory_data = [];
     inventory.items = [];
     app.globalData = {};
     const entryPage = createPage(addConfig);
     entryPage.onLoad({});
     assert.equal(entryPage.data.mode, 'entry');
+    // 各添加方式页面不再出现「选择其他方式」按钮，入口页方式卡片仍保留
+    const addWxml = fs.readFileSync(path.join(__dirname, '../pages/add-item/index.wxml'), 'utf8');
+    assert.equal(addWxml.includes('选择其他方式'), false);
+    assert.equal(addWxml.includes('back-to-entry'), false);
+    assert.ok(addWxml.includes('onSelectMethod'));
     entryPage.onSelectMethod({ currentTarget: { dataset: { method: 'manual' } } });
     assert.equal(entryPage.data.mode, 'manual');
     assert.equal(entryPage.data.fromEntry, true);
@@ -550,7 +626,7 @@ test('添加页多行文本解析后进入统一草稿复核，小票失败可�
     assert.ok(navs[0].startsWith('/pages/ocr-review/index?'));
 
     const ocrPage = createPage(ocrConfig);
-    ocrPage.onLoad({ location: 'fridge_cold' });
+    ocrPage.onLoad({ source: 'multi', location: 'fridge_cold' });
     assert.equal(ocrPage.data.drafts.length, 2);
     const milkIndex = ocrPage.data.drafts.findIndex(draft => draft.name === '牛奶');
     assert.equal(ocrPage.data.drafts[milkIndex].quantityMode, 'unknown');
@@ -573,6 +649,11 @@ test('添加页多行文本解析后进入统一草稿复核，小票失败可�
     assert.equal(savedMilk.quantity, null);
     assert.ok(toasts.some(toast => /只记有无/.test(toast.title)));
     assert.match(ocrPage.data.banner.text, /只记有无/);
+    // 多行录入复核确认后直接回库存管理页（跨过仍在栈中的多行输入页）
+    backs.length = 0;
+    t.mock.timers.tick(800);
+    assert.equal(backs.length, 1);
+    assert.equal(backs[0].delta, 2);
 
     // 小票识别失败转手动且保留已确认草稿时，复核页直接继承原始草稿。
     app.globalData.reviewDrafts = draftService.buildDrafts(['鸡蛋6个'], '小票识别失败转手动');
@@ -581,4 +662,109 @@ test('添加页多行文本解析后进入统一草稿复核，小票失败可�
     failedOcrPage.onLoad({ location: 'fridge_cold' });
     assert.equal(failedOcrPage.data.drafts.length, 1);
     assert.equal(failedOcrPage.data.drafts[0].rawText, '鸡蛋6个');
+});
+
+test('最近添加支持多选并进入批量复核，单项带入仍保留', t => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    app.globalData = {};
+    inventory.items = [
+        stockItem('番茄', 2, { addDate: Date.now() - 3 * 86400000, quantity: 2, unit: '个', category: '蔬菜', location: 'fridge_cold' }),
+        stockItem('鸡蛋', 3, { addDate: Date.now() - 2 * 86400000, quantityMode: 'presence', quantity: null, unit: '', category: '其他', location: 'room', categoryIcon: '📦' })
+    ];
+
+    const page = createPage(addConfig);
+    page.onLoad({});
+    page.onSelectMethod({ currentTarget: { dataset: { method: 'recent' } } });
+    assert.equal(page.data.mode, 'recent');
+    assert.deepEqual(page.data.recentItems.map(item => item.name), ['鸡蛋', '番茄']);
+    assert.equal(page.data.recentSelectedCount, 0);
+
+    // 未勾选任何食材时不进入复核页
+    navs.length = 0;
+    page.onRecentBatchAdd();
+    assert.equal(navs.length, 0);
+
+    // 左侧复选框切换选中状态
+    page.onRecentToggle({ currentTarget: { dataset: { index: 0 } } });
+    page.onRecentToggle({ currentTarget: { dataset: { index: 1 } } });
+    assert.equal(page.data.recentSelectedCount, 2);
+    page.onRecentToggle({ currentTarget: { dataset: { index: 1 } } });
+    assert.equal(page.data.recentSelectedCount, 1);
+    page.onRecentToggle({ currentTarget: { dataset: { index: 1 } } });
+    assert.equal(page.data.recentSelectedCount, 2);
+
+    navs.length = 0;
+    page.onRecentBatchAdd();
+    assert.equal(navs.length, 1);
+    assert.ok(navs[0].startsWith('/pages/ocr-review/index?source=recent&'));
+    assert.equal(app.globalData.reviewSource, '最近添加');
+    assert.equal(app.globalData.reviewDrafts.length, 2);
+    const eggDraft = app.globalData.reviewDrafts.find(draft => draft.name === '鸡蛋');
+    const tomatoDraft = app.globalData.reviewDrafts.find(draft => draft.name === '番茄');
+    assert.equal(eggDraft.quantityMode, 'presence');
+    assert.equal(eggDraft.rawText, '最近添加：鸡蛋');
+    assert.equal(eggDraft.location, 'room');
+    assert.equal(tomatoDraft.quantityMode, 'exact');
+    assert.equal(tomatoDraft.quantity, 2);
+    assert.equal(tomatoDraft.unit, '个');
+    assert.equal(tomatoDraft.category, '蔬菜');
+
+    // 复核页批量保存后写入库存并直接返回库存管理页
+    store.inventory_data = [];
+    inventory.items = [];
+    const reviewPage = createPage(ocrConfig);
+    reviewPage.onLoad({ source: 'recent', location: 'fridge_cold' });
+    assert.equal(reviewPage.data.drafts.length, 2);
+    assert.equal(reviewPage.data.drafts.every(draft => draft.selected), true);
+    reviewPage.onSave();
+    assert.equal(reviewPage.data.drafts.length, 0);
+    assert.equal(store.inventory_data.length, 2);
+    assert.equal(store.inventory_data.some(item => item.name === '鸡蛋' && item.quantityMode === 'presence'), true);
+    assert.equal(store.inventory_data.some(item => item.name === '番茄' && item.quantity === 2), true);
+    backs.length = 0;
+    t.mock.timers.tick(800);
+    assert.equal(backs.length, 1);
+    assert.equal(backs[0].delta, 2);
+
+    // 点击列表项本身仍带入单条手动表单
+    const singlePage = createPage(addConfig);
+    singlePage.onLoad({});
+    singlePage.onSelectMethod({ currentTarget: { dataset: { method: 'recent' } } });
+    singlePage.onRecentPick({ currentTarget: { dataset: { name: '番茄' } } });
+    assert.equal(singlePage.data.mode, 'manual');
+    assert.equal(singlePage.data.isRecent, true);
+    assert.equal(singlePage.data.name, '番茄');
+    assert.equal(singlePage.data.quantity, 2);
+});
+
+test('菜谱去库存确认带入中文名称不编码乱码，手动添加与编辑页标题正确', () => {
+    inventory.items = [
+        stockItem('鸡蛋', 3, { id: 'inv_egg', quantityMode: 'presence', quantity: null, unit: '' })
+    ];
+    titles.length = 0;
+
+    const addPage = createPage(addConfig);
+    addPage.onLoad({ name: encodeURIComponent('西红柿') });
+    addPage.onShow();
+    assert.equal(addPage.data.mode, 'manual');
+    assert.equal(addPage.data.editId, null);
+    assert.equal(addPage.data.name, '西红柿');
+    assert.equal(addPage.data.name.includes('%'), false);
+    assert.deepEqual(titles, ['手动录入']);
+
+    // 非法百分号编码不应抛出异常，保留原文继续表单流程。
+    const badPage = createPage(addConfig);
+    badPage.onLoad({ name: '%E7%' });
+    assert.equal(badPage.data.mode, 'manual');
+    assert.equal(badPage.data.name, '%E7%');
+
+    const editPage = createPage(addConfig);
+    editPage.onLoad({ id: 'inv_egg' });
+    editPage.onShow();
+    assert.equal(editPage.data.mode, 'manual');
+    assert.equal(editPage.data.editId, 'inv_egg');
+    assert.equal(editPage.data.name, '鸡蛋');
+    assert.equal(editPage.data.quantityMode, 'presence');
+    assert.ok(titles.includes('编辑食材'));
+    assert.equal(titles.includes('编辑物品'), false);
 });

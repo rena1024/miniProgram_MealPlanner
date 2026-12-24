@@ -17,7 +17,7 @@
     </view>
   </view>
 
-  <view class="note-card info">勾选已买只进入「已购待处理」，不会自动写入库存；确认复核后才新增库存。已处理记录不能通过取消勾选回退库存。</view>
+  <view class="note-card info">勾选已买只会变成「已购待处理」，确认复核后才会加入库存；已处理的记录不能取消勾选撤销。</view>
 
   <view wx:if="{{items.length === 0}}" class="ui-empty">
     <text class="ui-empty-icon">🛒</text>
@@ -42,7 +42,7 @@
             <text wx:if="{{item.amountText}}" class="shopping-amount">{{item.amountText}}</text>
             <text class="ui-tag ui-tag-blue recipe-tag" wx:for="{{item.recipes}}" wx:for-item="recipeName" wx:key="*this">{{recipeName}}</text>
             <text wx:if="{{!item.recipes.length}}" class="ui-tag">自由添加</text>
-            <text wx:if="{{item.isLegacy}}" class="ui-tag ui-tag-warn">旧数据</text>
+            <text wx:if="{{item.isLegacy}}" class="ui-tag ui-tag-warn">旧记录</text>
           </view>
         </view>
         <button class="remove-btn" data-id="{{item.id}}" bindtap="onRemove" aria-label="删除{{item.name}}">×</button>
@@ -55,7 +55,7 @@
       <view class="group-head">
         <text class="ui-section-title">已购待处理（{{purchasedItems.length}}）</text>
         <view class="group-head-actions">
-          <text class="ui-muted group-hint">复核确认后才写入库存</text>
+          <text class="ui-muted group-hint">复核确认后才会加入库存</text>
           <button class="select-all-btn" bindtap="onCancelSelectAll">取消全选</button>
         </view>
       </view>
@@ -67,7 +67,7 @@
             <text wx:if="{{item.amountText}}" class="shopping-amount">{{item.amountText}}</text>
             <text class="ui-tag ui-tag-blue recipe-tag" wx:for="{{item.recipes}}" wx:for-item="recipeName" wx:key="*this">{{recipeName}}</text>
             <text wx:if="{{!item.recipes.length}}" class="ui-tag">自由添加</text>
-            <text wx:if="{{item.isLegacy}}" class="ui-tag ui-tag-warn">旧数据</text>
+            <text wx:if="{{item.isLegacy}}" class="ui-tag ui-tag-warn">旧记录</text>
             <text class="ui-tag ui-tag-orange">已购待处理</text>
           </view>
         </view>
@@ -88,7 +88,7 @@
             <text wx:if="{{item.amountText}}" class="shopping-amount">{{item.amountText}}</text>
             <text class="ui-tag ui-tag-blue recipe-tag" wx:for="{{item.recipes}}" wx:for-item="recipeName" wx:key="*this">{{recipeName}}</text>
             <text wx:if="{{!item.recipes.length}}" class="ui-tag">自由添加</text>
-            <text wx:if="{{item.isLegacy}}" class="ui-tag ui-tag-warn">旧数据</text>
+            <text wx:if="{{item.isLegacy}}" class="ui-tag ui-tag-warn">旧记录</text>
             <text class="ui-tag ui-tag-green">已入库</text>
           </view>
         </view>
@@ -109,7 +109,7 @@
             <text wx:if="{{item.amountText}}" class="shopping-amount">{{item.amountText}}</text>
             <text class="ui-tag ui-tag-blue recipe-tag" wx:for="{{item.recipes}}" wx:for-item="recipeName" wx:key="*this">{{recipeName}}</text>
             <text wx:if="{{!item.recipes.length}}" class="ui-tag">自由添加</text>
-            <text wx:if="{{item.isLegacy}}" class="ui-tag ui-tag-warn">旧数据</text>
+            <text wx:if="{{item.isLegacy}}" class="ui-tag ui-tag-warn">旧记录</text>
             <text class="ui-tag">无需入库</text>
             <text wx:if="{{item.skipReasonTag}}" class="ui-tag ui-tag-warn">{{item.skipReasonTag}}</text>
           </view>
@@ -131,7 +131,7 @@
   <view wx:if="{{showAddSheet}}" class="ui-modal-mask" bindtap="onCloseAdd">
     <view class="ui-modal-panel add-panel" catchtap="stopPropagation">
       <text class="ui-modal-title">自由添加食材</text>
-      <view class="ui-modal-text">不需要来源菜谱；相同名称且单位兼容的待购项会合并，单位冲突保留独立行。</view>
+      <view class="ui-modal-text">可直接添加想买的东西；同名且单位相同的待购项会合并，单位不同会分开显示。</view>
       <input class="sheet-input" value="{{addName}}" bindinput="onAddNameInput" placeholder="例如：牛奶"/>
       <view class="sheet-row">
         <input class="sheet-input flex1" type="digit" value="{{addAmount}}" bindinput="onAddAmountInput" placeholder="数量（可不填）"/>

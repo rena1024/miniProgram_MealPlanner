@@ -8,12 +8,43 @@ function pad2(value) { return String(value).padStart(2, '0'); }
 function localDate(date) {
     return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
 }
+// 路由参数可能来自 encodeURIComponent；异常编码时保留原文，避免页面打开时报错。
+function decodeParam(value) {
+    if (typeof value !== 'string' || !value) return '';
+    try {
+        return decodeURIComponent(value);
+    } catch (err) {
+        return value;
+    }
+}
+
+// 最近添加批量复核沿用单条带入时读取的最近库存记录字段，仅把来源标为「最近添加」。
+function buildRecentDraft(item, today) {
+    const presence = item.quantityMode === 'presence';
+    return {
+        source: '最近添加',
+        rawText: `最近添加：${item.name}`,
+        name: item.name,
+        quantityMode: presence ? 'presence' : 'exact',
+        quantity: presence ? null : item.quantity,
+        unit: presence ? '' : (item.unit || ''),
+        location: item.location || 'fridge_cold',
+        category: item.category,
+        categoryIcon: item.categoryIcon,
+        date: item.expireDate ? localDate(new Date(item.expireDate)) : today,
+        dateEstimated: false,
+        confirmReasons: [],
+        duplicate: false,
+        unrecognized: false
+    };
+}
 
 Page({
     data: {
         mode: 'entry',
         fromEntry: false,
         recentItems: [],
+        recentSelectedCount: 0,
         multiText: '',
         name: '',
         quantityMode: 'exact',
@@ -51,7 +82,10 @@ Page({
     },
 
     onLoad(options) {
+        options = options || {};
         const today = localDate(new Date());
+        const editId = options.id ? decodeParam(options.id) : '';
+        const optionName = options.name ? decodeParam(options.name) : '';
         let locationIndex = 0;
         if (options.location && options.location !== 'all') {
             const index = this.data.locations.findIndex(l => l.id === options.location);
@@ -70,9 +104,9 @@ Page({
             return;
         }
 
-        if (options.id) {
+        if (editId) {
             const items = inventoryService.getItems();
-            const item = items.find(i => i.id === options.id);
+            const item = items.find(i => i.id === editId);
             if (item) {
                 const unitIndex = this.data.units.indexOf(item.unit);
                 const locIndex = this.data.locations.findIndex(l => l.id === item.location);
@@ -81,7 +115,7 @@ Page({
                 this.setData({
                     mode: 'manual',
                     fromEntry: false,
-                    editId: options.id,
+                    editId,
                     name: item.name,
                     quantityMode: item.quantityMode === 'presence' ? 'presence' : 'exact',
                     quantity: item.quantityMode === 'presence' ? '' : item.quantity,
@@ -92,13 +126,13 @@ Page({
                     today,
                     dateEstimated: false
                 });
-                wx.setNavigationBarTitle({ title: '编辑物品' });
+                wx.setNavigationBarTitle({ title: '编辑食材' });
                 return;
             }
         }
 
-        if (options.recent === '1' && options.name) {
-            const name = decodeURIComponent(options.name);
+        if (options.recent === '1' && optionName) {
+            const name = optionName;
             const item = inventoryService.getItems()
                 .slice()
                 .sort((a, b) => (b.addDate || 0) - (a.addDate || 0))
@@ -127,10 +161,40 @@ Page({
             }
         }
 
-        this.setData({ mode: 'manual', fromEntry: false, today, date: today, locationIndex, name: options.name || '' });
-        if (options.name) {
-            this.autoSetExpireDate(options.name);
+        this.setData({ mode: 'manual', fromEntry: false, today, date: today, locationIndex, name: optionName });
+        if (optionName) {
+            this.autoSetExpireDate(optionName);
         }
+    },
+
+    onShow() {
+        // 部分基础库在 onLoad 同步设置标题可能被页面初始空标题覆盖，展示时再同步一次。
+        this.syncNavigationTitle();
+    },
+
+    onReady() {
+        this.syncNavigationTitle();
+    },
+
+    syncNavigationTitle() {
+        const mode = this.data.mode;
+        if (mode === 'entry') {
+            wx.setNavigationBarTitle({ title: '添加食材' });
+            return;
+        }
+        if (mode === 'multi') {
+            wx.setNavigationBarTitle({ title: '多行文本录入' });
+            return;
+        }
+        if (mode === 'recent') {
+            wx.setNavigationBarTitle({ title: '最近添加' });
+            return;
+        }
+        if (this.data.editId) {
+            wx.setNavigationBarTitle({ title: '编辑食材' });
+            return;
+        }
+        wx.setNavigationBarTitle({ title: this.data.isRecent ? '最近添加' : '手动录入' });
     },
 
     onSelectMethod(e) {
@@ -173,12 +237,13 @@ Page({
                 .map(item => ({
                     id: item.id,
                     name: item.name,
+                    selected: false,
                     icon: item.categoryIcon || '🥬',
                     quantityText: item.quantityMode === 'presence'
                         ? '有 · 数量未记录'
                         : `${item.quantity !== undefined && item.quantity !== null ? item.quantity : '数量未知'}${item.unit ? ' ' + displayUnit(item.unit) : ''}`
                 }));
-            this.setData({ mode: 'recent', recentItems, fromEntry: true });
+            this.setData({ mode: 'recent', recentItems, recentSelectedCount: 0, fromEntry: true });
             wx.setNavigationBarTitle({ title: '最近添加' });
             return;
         }
@@ -189,6 +254,41 @@ Page({
             };
             wx.navigateBack();
         }
+    },
+
+    onRecentToggle(e) {
+        const index = Number(e.currentTarget.dataset.index);
+        const recentItems = this.data.recentItems.map((item, i) => (
+            i === index ? { ...item, selected: !item.selected } : item
+        ));
+        this.setData({
+            recentItems,
+            recentSelectedCount: recentItems.filter(item => item.selected).length
+        });
+    },
+
+    onRecentBatchAdd() {
+        const selectedNames = this.data.recentItems.filter(item => item.selected).map(item => item.name);
+        if (!selectedNames.length) {
+            wx.showToast({ title: '请先勾选要批量添加的食材', icon: 'none' });
+            return;
+        }
+        const items = inventoryService.getItems()
+            .slice()
+            .sort((a, b) => (b.addDate || 0) - (a.addDate || 0));
+        const drafts = selectedNames
+            .map(name => items.find(entry => entry.name === name))
+            .filter(Boolean)
+            .map(item => buildRecentDraft(item, this.data.today));
+        if (!drafts.length) {
+            wx.showToast({ title: '最近食材已不存在，请返回重试', icon: 'none' });
+            return;
+        }
+        const app = getApp();
+        app.globalData.reviewDrafts = drafts;
+        app.globalData.reviewSource = '最近添加';
+        const location = this.data.locations[this.data.locationIndex].id;
+        wx.navigateTo({ url: `/pages/ocr-review/index?source=recent&location=${location}` });
     },
 
     onRecentPick(e) {

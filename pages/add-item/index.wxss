@@ -12,11 +12,14 @@
 .method-desc { font-size: 22rpx; color: #786e64; line-height: 1.45; }
 .method-arrow { font-size: 36rpx; color: #b5a99c; flex-shrink: 0; }
 .sub-head { display: flex; align-items: center; justify-content: space-between; gap: 12rpx; margin-bottom: 16rpx; }
-.back-line { margin-bottom: 14rpx; }
-.back-to-entry { min-height: 54rpx; padding: 0 16rpx; border-radius: 27rpx; background: #f4eee5; color: #5f5147; font-size: 23rpx; font-weight: 650; display: inline-flex; align-items: center; }
-.back-to-entry::after { border: none; }
-.recent-item { width: 100%; display: flex; align-items: center; gap: 16rpx; padding: 22rpx 4rpx; border-bottom: 1rpx solid #eee7dd; text-align: left; background: transparent; }
+.recent-row { display: flex; align-items: center; gap: 14rpx; border-bottom: 1rpx solid #eee7dd; }
+.recent-check { width: 44rpx; height: 44rpx; margin: 0; padding: 0; border-radius: 12rpx; border: 3rpx solid #cfc2b3; background: #fff; color: #fff; font-size: 24rpx; line-height: 1; display: flex; align-items: center; justify-content: center; flex-shrink: 0; box-sizing: border-box; }
+.recent-check::after { border: none; }
+.recent-check.checked { background: #eb502c; border-color: #eb502c; }
+.recent-item { flex: 1; min-width: 0; width: auto; margin: 0; display: flex; align-items: center; gap: 16rpx; padding: 22rpx 4rpx; text-align: left; background: transparent; }
 .recent-item::after { border: none; }
+.recent-batch-btn { margin-top: 24rpx; }
+.recent-batch-btn[disabled] { opacity: .5; }
 .recent-icon { width: 56rpx; height: 56rpx; border-radius: 18rpx; background: #fff1d8; display: flex; align-items: center; justify-content: center; font-size: 30rpx; flex-shrink: 0; }
 .recent-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4rpx; }
 .recent-name { font-size: 28rpx; font-weight: 650; }

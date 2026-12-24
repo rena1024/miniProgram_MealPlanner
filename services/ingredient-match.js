@@ -84,7 +84,11 @@ function analyzeStock(items, now = new Date()) {
         if (!state.key) return;
         const entry = { ...item, daysLeft: state.daysLeft };
         if (state.status === 'available') {
-            if (!stock.has(state.key) || stock.get(state.key).daysLeft > state.daysLeft) {
+            const current = stock.get(state.key);
+            // 同一食材同时有「具体数量」和「只记有无」记录时，优先保留数量明确的记录。
+            if (!current ||
+                (current.presence && !state.presence) ||
+                (current.presence === !!state.presence && current.daysLeft > state.daysLeft)) {
                 stock.set(state.key, { ...item, daysLeft: state.daysLeft, presence: !!state.presence });
             }
             return;

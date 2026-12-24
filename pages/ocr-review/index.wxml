@@ -1,24 +1,24 @@
 <!--pages/ocr-review/index.wxml-->
 <view class="ui-page draft-page">
   <view class="draft-head">
-    <text class="ui-page-title">复核草稿</text>
+    <text class="ui-page-title">核对食材</text>
     <text class="ui-muted">{{summary}}</text>
   </view>
 
   <view wx:if="{{banner}}" class="ui-banner ui-banner-{{banner.type}}">{{banner.text}}</view>
 
-  <view class="select-hint">勾选左侧复选框表示保存该条；取消勾选则跳过，不保存。数量未写明时直接保存按「只记有无」记录。</view>
+  <view class="select-hint">勾选左侧表示保存这一条；取消勾选就跳过不保存。没写数量的会按「只记有无」保存。</view>
 
   <scroll-view scroll-y class="draft-scroll">
     <view wx:if="{{drafts.length === 0}}" class="ui-empty">
       <text class="ui-empty-icon">📝</text>
-      <text class="ui-empty-title">没有待复核草稿</text>
+      <text class="ui-empty-title">没有待核对的食材</text>
       <text class="ui-empty-hint">可以返回重新输入或扫描小票。</text>
     </view>
 
     <view wx:for="{{drafts}}" wx:for-index="idx" wx:key="key" class="draft-card {{item.selected ? '' : 'unselected'}} {{item.errors.length || item.saveError ? 'has-error' : ''}}">
       <view class="draft-top">
-        <button class="draft-checkbox {{item.selected ? 'checked' : ''}}" data-index="{{idx}}" bindtap="toggleSelected" aria-label="{{item.selected ? '取消保存这条草稿' : '保存这条草稿'}}">{{item.selected ? '✓' : ''}}</button>
+        <button class="draft-checkbox {{item.selected ? 'checked' : ''}}" data-index="{{idx}}" bindtap="toggleSelected" aria-label="{{item.selected ? '不保存这条食材' : '保存这条食材'}}">{{item.selected ? '✓' : ''}}</button>
         <text class="draft-raw">原文：{{item.rawText || '手动输入'}}</text>
         <text wx:if="{{item.duplicate}}" class="ui-tag ui-tag-warn">重复行</text>
         <text wx:if="{{item.unrecognized}}" class="ui-tag ui-tag-warn">无法识别</text>

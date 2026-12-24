@@ -1,0 +1,87 @@
+@import "../../styles/theme.wxss";
+
+/* pages/store-favorites/index.wxss */
+.store-favorites-page {
+  padding: 0 38rpx calc(60rpx + env(safe-area-inset-bottom));
+  box-sizing: border-box;
+}
+
+.page-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16rpx;
+  padding: 34rpx 0 22rpx;
+}
+
+.store-list { margin-top: 24rpx; }
+.store-row {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  padding: 24rpx 0;
+  border-bottom: 1rpx solid #eee7dd;
+}
+.store-row:last-child { border-bottom: none; }
+
+/* 与「我的收藏」条目主区域一致：整块可点，去掉原生 button 默认外观。 */
+.store-main {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  line-height: 1.45;
+}
+.store-main::after { border: none; }
+.store-name {
+  display: block;
+  font-size: 30rpx;
+  font-weight: 650;
+  color: #30231e;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.store-address {
+  display: block;
+  margin-top: 8rpx;
+  font-size: 24rpx;
+  color: #6d5c4d;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.store-warn { margin-top: 6rpx; font-size: 22rpx; color: #a83a1c; line-height: 1.5; }
+
+/* 与「我的收藏」的取消收藏按钮同档样式。 */
+.store-btn {
+  flex-shrink: 0;
+  min-height: 58rpx;
+  margin: 0;
+  padding: 0 20rpx;
+  border-radius: 18rpx;
+  border: 1rpx solid #e7d9c6;
+  background-color: #ffffff;
+  color: #6f5140;
+  font-size: 23rpx;
+  font-weight: 650;
+  line-height: 1.4;
+  white-space: nowrap;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.store-btn::after { border: none; }
+.page-note {
+  margin-top: 24rpx;
+  text-align: center;
+  font-size: 22rpx;
+}
+
+@media (max-width: 365px) {
+  .store-favorites-page { padding-left: 24rpx; padding-right: 24rpx; }
+  .store-btn { padding: 0 14rpx; font-size: 22rpx; }
+}

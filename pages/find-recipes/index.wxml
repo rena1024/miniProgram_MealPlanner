@@ -13,7 +13,7 @@
       <view class="selected-tags">
         <text class="ui-tag ui-tag-green" wx:for="{{resultSelectedNames}}" wx:key="*this">{{item}}</text>
       </view>
-      <view class="notice">返回库存后会保留选择、分类和排序；找菜过程没有删除入口。</view>
+      <view class="notice">返回库存后会保留已选食材、分类和排序。</view>
     </view>
     <view class="result-tabs">
       <button class="{{resultTab === 'all' ? 'active' : ''}}" data-tab="all" bindtap="switchResultTab">全部命中（{{resultCounts.all}}）</button>

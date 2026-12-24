@@ -1,0 +1,1950 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>iChi 饭搭子 · 轻量偏好原型</title>
+<style>
+* { box-sizing: border-box; }
+:root {
+  --bg: #fffcf6;
+  --card: #ffffff;
+  --ink: #30231e;
+  --muted: #786e64;
+  --soft: #8a7d71;
+  --line: #eee5d8;
+  --line-soft: #f4ece1;
+  --primary: #eb4d27;
+  --primary-ink: #b5391c;
+  --select-bg: #fff0e8;
+  --select-line: #ffb197;
+  --green-bg: #f1f4e6;
+  --green-ink: #395334;
+  --confirm-green: #327450;
+  --danger: #eb502c;
+}
+html, body { margin: 0; }
+body {
+  min-height: 100dvh;
+  background: #eeeae3;
+  color: var(--ink);
+  font: 14px/1.5 -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  padding: 16px;
+}
+button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; padding: 0; }
+button:disabled { cursor: not-allowed; opacity: .48; }
+:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+img { display: block; }
+
+/* 左侧演示控制栏 */
+.demo-panel {
+  width: 272px;
+  flex-shrink: 0;
+  align-self: stretch;
+  max-height: min(92vh, 900px);
+  overflow: auto;
+  background: #fffdf9;
+  border: 1px solid #e7dfd3;
+  border-radius: 20px;
+  padding: 16px;
+  box-shadow: 0 10px 30px #57382112;
+}
+.demo-panel h2 { margin: 0 0 4px; font-size: 16px; letter-spacing: -.2px; }
+.demo-panel p { margin: 0 0 12px; color: var(--muted); font-size: 12px; line-height: 1.55; }
+.panel-label {
+  margin: 12px 0 6px;
+  font-size: 11px;
+  font-weight: 750;
+  color: #9a8d81;
+  letter-spacing: .4px;
+}
+.scenario-buttons button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 8px 10px;
+  margin-bottom: 6px;
+  border-radius: 11px;
+  background: #f7f2ea;
+  color: #3d2e25;
+  font-size: 12px;
+  line-height: 1.35;
+  transition: background .15s, transform .15s;
+}
+.scenario-buttons button:hover { background: var(--select-bg); color: var(--primary-ink); }
+.scenario-buttons button:active { transform: scale(.99); }
+.fail-toggle {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 10px 0 2px;
+  padding-top: 11px;
+  border-top: 1px dashed #e7dfd3;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+.fail-toggle input { margin-top: 2px; accent-color: var(--primary); flex-shrink: 0; }
+.fail-toggle strong { color: #3d2e25; font-weight: 700; }
+.panel-btn {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 11px;
+  background: #ffffff;
+  border: 1px solid #e7dfd3;
+  color: #5f5147;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.35;
+  text-align: left;
+}
+.panel-btn:hover { background: var(--select-bg); border-color: var(--select-line); color: var(--primary-ink); }
+.state-log {
+  background: #f7f2ea;
+  border: 1px solid #eee4d7;
+  border-radius: 12px;
+  padding: 10px 11px;
+  font-size: 11.5px;
+  color: #5f5147;
+  line-height: 1.5;
+}
+.state-row { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.state-row span { color: #8a7d71; flex-shrink: 0; max-width: 52%; }
+.state-row strong { font-weight: 650; text-align: right; min-width: 0; overflow-wrap: anywhere; }
+.state-last {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed #e7dfd3;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.tip { margin-top: 12px !important; font-size: 11px !important; color: #9a8d81 !important; line-height: 1.5 !important; }
+
+/* 手机视口 */
+.phone {
+  position: relative;
+  width: min(390px, calc(100vw - 16px));
+  height: min(844px, 92dvh);
+  min-height: 620px;
+  flex-shrink: 0;
+  background: var(--bg);
+  border: 1px solid #eee3d5;
+  border-radius: 34px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 22px 70px #57382130;
+}
+.page-shell {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+}
+.page-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 14px 16px 26px;
+  scrollbar-width: none;
+}
+.page-scroll::-webkit-scrollbar { display: none; }
+
+/* 通用小标签 / 按钮 */
+.ui-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 650;
+  line-height: 1.45;
+  background: var(--select-bg);
+  color: var(--primary-ink);
+  border: 1px solid #ffd9c9;
+  white-space: nowrap;
+}
+.ui-tag.green { background: var(--green-bg); color: var(--green-ink); border-color: #d5e0c9; }
+.ui-tag.neutral { background: #f6f0e8; color: #5f5147; border-color: #e9dfd2; }
+.primary-btn { background: var(--primary); color: #ffffff; }
+.primary-btn.confirmed { background: var(--confirm-green); }
+.primary-btn.confirmed:disabled { opacity: 1; }
+.ghost-btn { background: #fff1e9; color: #c33e22; border: 1px solid #ffd9c9; }
+.white-btn { background: #ffffff; color: #5f5147; border: 1px solid #e7d9c6; }
+
+/* 首页 */
+.brand-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 4px;
+}
+.brand { display: inline-flex; align-items: center; gap: 7px; min-width: 0; }
+.brand img { width: 30px; height: 30px; object-fit: contain; flex-shrink: 0; }
+.brand-name { font-size: 16px; font-weight: 800; letter-spacing: -.2px; white-space: nowrap; }
+.settings-link {
+  min-height: 32px;
+  padding: 0 11px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid #efe5d6;
+  color: #5f5147;
+  font-size: 11.5px;
+  font-weight: 750;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.greet-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 14px;
+}
+.greeting { font-size: 21px; line-height: 1.3; font-weight: 800; letter-spacing: -.5px; min-width: 0; }
+.date-chip {
+  flex-shrink: 0;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #f6efe5;
+  color: #7a6c60;
+  font-size: 10.5px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.options { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
+.chip {
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1px solid #efe5d6;
+  color: #6b5c50;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.25;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  white-space: nowrap;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.chip.selected {
+  background: var(--select-bg);
+  border-color: var(--select-line);
+  color: var(--primary-ink);
+  font-weight: 750;
+}
+.chip:disabled { opacity: .48; }
+.pref-strip {
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-radius: 13px;
+  background: #f7f2ea;
+  border: 1px dashed #e4d7c6;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  line-height: 1.45;
+  color: #6b5c50;
+}
+.pref-text { min-width: 0; overflow-wrap: anywhere; }
+.pref-excl { display: block; margin-top: 2px; color: #8a7d71; font-size: 10.5px; }
+.text-btn {
+  min-height: 28px;
+  padding: 2px 4px;
+  color: var(--primary-ink);
+  font-size: 11.5px;
+  font-weight: 750;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* 首页餐盖 / 结果卡 */
+.hero {
+  margin-top: 14px;
+  background: var(--card);
+  border: 1px solid #efe5d6;
+  border-radius: 26px;
+  overflow: hidden;
+  box-shadow: 0 5px 18px #6933000c;
+}
+.mystery {
+  background: radial-gradient(ellipse at 50% 33%, #fff9dc, #ffe5ad 83%);
+  border-color: #f6dfb7;
+}
+.surprise {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 4px 16px 2px;
+  text-align: center;
+}
+.scene {
+  position: relative;
+  width: 100%;
+  height: 168px;
+  max-height: 24vh;
+  pointer-events: none;
+}
+.scene img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.lid { transform-origin: 50% 69%; }
+@media (prefers-reduced-motion: no-preference) {
+  .lid { animation: idle 5s ease infinite; }
+  /* 不抢占主操作，仅轻微提示可点击 */
+  .surprise:hover .lid { animation-play-state: paused; }
+}
+@keyframes idle {
+  0%, 74%, 100% { transform: rotate(0); }
+  80% { transform: rotate(-5deg); }
+  86% { transform: rotate(4deg); }
+  92% { transform: rotate(-2deg); }
+}
+.hero-title { margin-top: 2px; font-size: 17.5px; line-height: 1.35; font-weight: 800; letter-spacing: -.3px; overflow-wrap: anywhere; }
+.hero-tip { margin-top: 4px; color: #8b6a43; font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
+.go {
+  margin-top: 10px;
+  width: 100%;
+  height: 44px;
+  border-radius: 15px;
+  background: var(--primary);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 750;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 12px #eb4d2726;
+}
+.direct {
+  display: block;
+  width: 100%;
+  min-height: 40px;
+  color: #765a41;
+  font-size: 12.5px;
+  line-height: 1.35;
+  padding: 6px 12px;
+}
+.mystery .direct { color: #78401e; font-weight: 650; padding-bottom: 9px; }
+.art {
+  height: 160px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(ellipse at 50% 33%, #fff9dc, #ffe5ad 83%);
+}
+.art-emoji { font-size: 76px; line-height: 1; filter: drop-shadow(0 6px 8px #b98b2e33); }
+.revealed { animation: pop .16s ease-out; }
+@keyframes pop { from { opacity: .75; transform: translateY(2px); } to { opacity: 1; transform: none; } }
+.pad { padding: 13px 15px 13px; }
+.title-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.dish-name { margin: 0; font-size: 22px; line-height: 1.3; font-weight: 800; letter-spacing: -.4px; overflow-wrap: anywhere; min-width: 0; }
+.meta { font-size: 12px; color: var(--muted); white-space: nowrap; flex-shrink: 0; }
+.tag-row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.reason { margin-top: 9px; font-size: 13px; line-height: 1.55; color: #706052; overflow-wrap: anywhere; }
+.reason.pref {
+  margin-top: 9px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: #fff7f1;
+  border: 1px solid #ffe2d4;
+  color: #8c3a22;
+  font-weight: 650;
+}
+.actions { display: flex; gap: 8px; margin-top: 12px; }
+.actions button {
+  flex: 1;
+  min-height: 46px;
+  border-radius: 15px;
+  font-size: 14px;
+  font-weight: 750;
+  line-height: 1.25;
+  padding: 4px 8px;
+}
+.actions .primary-btn { flex: 1.35; }
+.feedback-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  margin-top: 10px;
+  padding: 9px 11px;
+  border: 1px solid #ffd0bd;
+  border-radius: 13px;
+  background: #fff6f1;
+  box-sizing: border-box;
+  text-align: left;
+}
+.feedback-btn:active { background: #ffe9df; }
+.feedback-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.feedback-title { font-size: 13.5px; font-weight: 700; color: #b5391c; line-height: 1.4; }
+.feedback-desc { font-size: 11px; color: #8a6a56; line-height: 1.45; overflow-wrap: anywhere; }
+.feedback-arrow { flex-shrink: 0; font-size: 17px; color: #b5391c; line-height: 1; }
+.home-note {
+  margin: 14px 4px 0;
+  font-size: 10.5px;
+  line-height: 1.55;
+  color: #9a8d81;
+  text-align: center;
+}
+
+/* 空状态 / 冲突卡 */
+.state-card { padding: 18px 15px 15px; }
+.state-emoji { text-align: center; font-size: 38px; line-height: 1.1; }
+.state-title { margin: 8px 0 0; font-size: 17.5px; line-height: 1.35; font-weight: 800; letter-spacing: -.3px; overflow-wrap: anywhere; }
+.state-desc { margin: 8px 0 0; font-size: 12.5px; line-height: 1.65; color: #5f5147; overflow-wrap: anywhere; }
+.state-note {
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: #f7f2ea;
+  color: #7a6c60;
+  font-size: 11px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.state-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.state-actions button {
+  flex: 1;
+  min-width: 118px;
+  min-height: 44px;
+  padding: 4px 10px;
+  border-radius: 14px;
+  font-size: 13px;
+  font-weight: 750;
+  line-height: 1.3;
+}
+.excluded-list { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.excluded-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: #fffaf4;
+  border: 1px solid #f0e7da;
+  font-size: 12px;
+}
+.ex-name { min-width: 0; font-weight: 650; overflow-wrap: anywhere; }
+.ex-tag { flex-shrink: 0; white-space: nowrap; }
+
+/* 二级页导航 */
+.wechat-nav {
+  position: relative;
+  height: 48px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  background: var(--bg);
+  border-bottom: 1px solid #f3ebe0;
+}
+.nav-back {
+  width: 36px;
+  height: 34px;
+  border-radius: 17px;
+  background: #f4eee5;
+  color: #5f5147;
+  font-size: 19px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  flex-shrink: 0;
+}
+.nav-capsule {
+  margin-left: auto;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid #e7dfd3;
+  border-radius: 14px;
+  background: #ffffffcc;
+  color: #5f5147;
+  font-size: 11px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+}
+.page-head { padding: 2px 2px 0; }
+.page-title { margin: 0; font-size: 22px; line-height: 1.3; font-weight: 800; letter-spacing: -.4px; overflow-wrap: anywhere; }
+.page-sub { margin: 4px 0 0; font-size: 11.5px; line-height: 1.55; color: var(--muted); overflow-wrap: anywhere; }
+
+/* 「我的偏好」页 */
+.card-section {
+  margin-top: 12px;
+  padding: 13px 13px 12px;
+  border-radius: 20px;
+  background: #ffffff;
+  border: 1px solid #efe5d6;
+  box-shadow: 0 5px 18px #6933000c;
+}
+.section-h { margin: 0; font-size: 15px; line-height: 1.4; font-weight: 750; letter-spacing: -.1px; }
+.section-desc { margin: 3px 0 0; font-size: 11.5px; line-height: 1.55; color: var(--muted); overflow-wrap: anywhere; }
+.pref-group { margin-top: 12px; }
+.pref-label { margin-bottom: 6px; font-size: 12px; font-weight: 650; color: #5f5147; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips .chip { min-height: 36px; padding: 0 11px; font-size: 12px; white-space: normal; }
+.save-error {
+  margin-top: 10px;
+  padding: 9px 10px;
+  border-radius: 12px;
+  background: #fff0ed;
+  border: 1px solid #f5c7ba;
+  color: #8c2f1b;
+  font-size: 11.5px;
+  line-height: 1.55;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.save-error > span { flex: 1; min-width: 140px; }
+.save-ok {
+  margin-top: 10px;
+  padding: 10px 11px;
+  border-radius: 13px;
+  background: var(--green-bg);
+  border: 1px solid #d5e0c9;
+  color: var(--green-ink);
+  font-size: 11.5px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.save-ok strong { display: block; margin-bottom: 2px; font-weight: 750; }
+.banner-btn {
+  min-height: 30px;
+  padding: 0 10px;
+  border-radius: 10px;
+  background: var(--primary);
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 750;
+  flex-shrink: 0;
+}
+.item-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 13px;
+  background: #fffaf4;
+  border: 1px solid #f0e7da;
+}
+.item-main { min-width: 0; flex: 1; }
+.item-name { font-size: 13px; font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; }
+.item-meta { margin-top: 1px; font-size: 10.5px; color: var(--soft); line-height: 1.45; overflow-wrap: anywhere; }
+.mini-btn {
+  min-height: 30px;
+  padding: 0 10px;
+  border-radius: 10px;
+  background: #ffffff;
+  border: 1px solid #e7d9c6;
+  color: #5f5147;
+  font-size: 11.5px;
+  font-weight: 750;
+  line-height: 1.2;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.mini-btn:hover { background: var(--select-bg); border-color: var(--select-line); color: var(--primary-ink); }
+.empty-line { margin-top: 8px; font-size: 11.5px; line-height: 1.55; color: #9a8d81; }
+.danger-btn {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 10px;
+  border-radius: 14px;
+  background: #ffffff;
+  border: 1px solid #f1c4b6;
+  color: #b5391c;
+  font-size: 13.5px;
+  font-weight: 750;
+  line-height: 1.3;
+  padding: 4px 10px;
+}
+.danger-btn:hover { background: #fff4ef; }
+.page-foot { margin: 14px 2px 0; font-size: 10.5px; line-height: 1.6; color: #9a8d81; overflow-wrap: anywhere; }
+
+/* 列表页 */
+.sort-note {
+  margin-top: 9px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: #f7f2ea;
+  border: 1px dashed #e4d7c6;
+  font-size: 11px;
+  line-height: 1.5;
+  color: #6b5c50;
+  overflow-wrap: anywhere;
+}
+.list-card {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 9px;
+  padding: 4px 8px 4px 6px;
+  border-radius: 17px;
+  background: #ffffff;
+  border: 1px solid #efe5d6;
+  box-shadow: 0 4px 14px #6933000a;
+}
+.list-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 2px;
+  text-align: left;
+  border-radius: 12px;
+}
+.list-emoji { font-size: 28px; line-height: 1; flex-shrink: 0; }
+.list-body { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.list-name { font-size: 14px; font-weight: 750; line-height: 1.35; overflow-wrap: anywhere; }
+.list-meta { font-size: 10.5px; color: var(--soft); line-height: 1.45; overflow-wrap: anywhere; }
+.match-badge {
+  align-self: flex-start;
+  margin-top: 1px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--select-bg);
+  border: 1px solid #ffd9c9;
+  color: var(--primary-ink);
+  font-size: 10px;
+  font-weight: 650;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.list-skip { align-self: center; }
+
+/* 底部弹层与确认框 */
+.sheet-mask {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  background: #30231e66;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.sheet-mask.center { align-items: center; padding: 18px; }
+.picker-sheet {
+  width: 100%;
+  max-height: 86%;
+  overflow-y: auto;
+  background: var(--bg);
+  border-radius: 24px 24px 0 0;
+  padding: 8px 16px calc(14px + env(safe-area-inset-bottom, 0px));
+  box-shadow: 0 -10px 30px #30231e26;
+}
+.sheet-handle { width: 36px; height: 4px; margin: 0 auto 10px; border-radius: 999px; background: #d9cfc3; }
+.sheet-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.sheet-head > div { flex: 1; min-width: 0; }
+.sheet-title { margin: 0; font-size: 17px; font-weight: 750; line-height: 1.35; overflow-wrap: anywhere; }
+.sheet-sub { margin-top: 3px; font-size: 11.5px; color: var(--muted); line-height: 1.5; overflow-wrap: anywhere; }
+.icon-close {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #f4eee5;
+  color: #6f6054;
+  font-size: 14px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.pick-group { margin-top: 12px; }
+.pick-label { margin-bottom: 6px; font-size: 12px; font-weight: 650; color: var(--muted); }
+.filter-count {
+  margin: 11px 0 0;
+  padding: 8px 10px;
+  border-radius: 11px;
+  background: #f7f2ea;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: #5f5147;
+  overflow-wrap: anywhere;
+}
+.filter-count.warn { background: #fff0ed; border: 1px solid #f5c7ba; color: #8c2f1b; }
+.sheet-note { margin: 10px 0 0; font-size: 11px; color: #8a7d71; line-height: 1.55; overflow-wrap: anywhere; }
+.option-btn {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 11px 12px;
+  border-radius: 15px;
+  background: #ffffff;
+  border: 1px solid #efe5d6;
+  text-align: left;
+}
+.option-btn:hover { border-color: var(--select-line); background: #fffaf5; }
+.option-title { display: block; font-size: 13.5px; font-weight: 750; line-height: 1.4; color: var(--ink); overflow-wrap: anywhere; }
+.option-desc { display: block; margin-top: 2px; font-size: 11.5px; line-height: 1.5; color: var(--muted); overflow-wrap: anywhere; }
+.sheet-error {
+  margin: 10px 0 0;
+  padding: 9px 10px;
+  border-radius: 12px;
+  background: #fff0ed;
+  border: 1px solid #f5c7ba;
+  color: #8c2f1b;
+  font-size: 11.5px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.retry-row { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.retry-row button { flex: 1; min-width: 100px; }
+.retry-row .primary-btn { min-height: 36px; padding: 4px 12px; border-radius: 11px; font-size: 12px; font-weight: 750; }
+.sheet-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.sheet-actions button {
+  flex: 1;
+  min-width: 96px;
+  min-height: 42px;
+  padding: 4px 8px;
+  border-radius: 14px;
+  font-size: 13px;
+  font-weight: 750;
+  line-height: 1.3;
+}
+.modal-card {
+  width: 100%;
+  max-width: 300px;
+  padding: 18px 16px 14px;
+  border-radius: 22px;
+  background: #ffffff;
+  box-shadow: 0 18px 50px #30231e33;
+}
+.modal-title { margin: 0; font-size: 18px; font-weight: 800; line-height: 1.4; }
+.modal-desc { margin: 8px 0 14px; color: #706052; font-size: 12.5px; line-height: 1.65; overflow-wrap: anywhere; }
+.modal-actions { display: flex; gap: 9px; }
+.modal-actions button { flex: 1; min-height: 42px; padding: 4px 8px; border-radius: 14px; font-size: 13px; font-weight: 750; line-height: 1.3; }
+.modal-actions .danger-btn { width: auto; margin-top: 0; }
+.modal-note { margin: 9px 0 0; font-size: 10.5px; color: var(--soft); line-height: 1.5; overflow-wrap: anywhere; }
+
+/* 底部轻提示 */
+.phone-toast {
+  position: absolute;
+  left: 50%;
+  bottom: 74px;
+  transform: translateX(-50%);
+  z-index: 30;
+  max-width: calc(100% - 32px);
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: #30231eee;
+  color: #ffffff;
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: center;
+  box-shadow: 0 6px 18px #30231e33;
+  animation: toastIn .18s ease;
+  overflow-wrap: anywhere;
+}
+@keyframes toastIn {
+  from { opacity: 0; transform: translate(-50%, 6px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+@media (max-width: 900px) {
+  body { flex-direction: column; justify-content: flex-start; align-items: center; gap: 14px; padding: 12px; }
+  .demo-panel { width: min(100%, 390px); max-height: none; align-self: auto; }
+  .phone { width: min(390px, 100%); height: min(844px, 86dvh); min-height: 620px; }
+}
+@media (max-width: 360px) {
+  body { padding: 8px; }
+  .demo-panel { width: 100%; padding: 13px; }
+  .phone { width: calc(100vw - 16px); height: min(820px, 88dvh); border-radius: 26px; }
+  .page-scroll { padding-left: 13px; padding-right: 13px; }
+  .greeting { font-size: 19px; }
+  .dish-name { font-size: 20px; }
+  .picker-sheet { padding-left: 13px; padding-right: 13px; }
+  .chips .chip { padding: 0 9px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+<aside class="demo-panel">
+  <h2>轻量偏好 · 交互原型</h2>
+  <p>一般口味/菜系偏好、「今天不想吃」与「不喜欢」：只影响推荐，不要求填写，不承诺过敏或严格忌口。</p>
+  <div class="panel-label">场景</div>
+  <div class="scenario-buttons" id="scenarioButtons">
+    <button type="button" data-scenario="zero">1. 未设置偏好 · 零设置快速路径</button>
+    <button type="button" data-scenario="prefs">2. 偏好生效 · 中餐 + 家常</button>
+    <button type="button" data-scenario="today">3. 今天不想吃 · 当日排除</button>
+    <button type="button" data-scenario="dislike">4. 不喜欢 · 长期排除</button>
+    <button type="button" data-scenario="conflict">5. 偏好冲突 · 筛选结果全被排除</button>
+    <button type="button" data-scenario="nomatch">6. 空结果 · 筛选无匹配</button>
+    <button type="button" data-scenario="reset">7. 重置偏好 · 不影响其他数据</button>
+    <button type="button" data-scenario="savefail">8. 保存失败 · 保留原状态</button>
+  </div>
+  <label class="fail-toggle">
+    <input type="checkbox" id="failToggle">
+    <span><strong>模拟保存失败</strong><br>开启后，在「我的偏好」里改偏好、恢复排除项、重置偏好，或在结果卡添加「不想吃」都会失败并保留原状态；关闭后可点重试。</span>
+  </label>
+  <button type="button" class="panel-btn" id="nextDayBtn">进入次日 · 验证「今天不想吃」失效</button>
+  <div class="panel-label">当前状态</div>
+  <div id="stateLog" class="state-log" aria-live="polite"></div>
+  <div class="tip">原型仅使用 16 道合成菜谱与内存状态，刷新即重置；未接入本地存储、真实库存、收藏或小程序页面。正式入口为独立的「我的 → 我的偏好」（不放入设置页）。</div>
+</aside>
+
+<main class="phone" id="phone" aria-label="原型手机视口"></main>
+
+<script>
+(function () {
+    'use strict';
+
+    const BASE_TODAY = '2026-12-22';
+    const CUISINES = ['中餐', '西餐', '日韩', '东南亚', '其他'];
+    const CATEGORIES = ['荤菜', '素菜', '水产', '主食', '汤与粥', '早餐', '甜品', '饮品', '调料', '半成品加工'];
+    const SCENE_TAGS = ['清库存', '快手', '速食', '家常', '减脂', '快乐餐', '辣', '面'];
+    const PREF_STYLES = ['家常', '快手', '辣', '减脂', '快乐餐'];
+    const QUICK_FILTERS = [
+        { key: 'all', label: '随便吃' },
+        { key: 'quick', label: '15 分钟内' },
+        { key: 'clear', label: '清库存' }
+    ];
+    const OTHER_DATA = { stock: 6, favorites: 3, history: 4, pawStyle: '橘猫爪（默认）' };
+
+    const RECIPES = [
+        { id: 'r1', name: '番茄炒蛋', emoji: '🍅', cuisineGroup: '中餐', cuisine: '家常菜', category: '素菜', tags: ['家常', '快手', '减脂'], time: 15, kcal: 220, ingredients: ['番茄', '鸡蛋', '葱'], clearsStock: true },
+        { id: 'r2', name: '红烧茄子', emoji: '🍆', cuisineGroup: '中餐', cuisine: '家常菜', category: '素菜', tags: ['家常', '快乐餐'], time: 25, kcal: 420, ingredients: ['茄子', '蒜', '生抽'], clearsStock: false },
+        { id: 'r3', name: '宫保鸡丁', emoji: '🍗', cuisineGroup: '中餐', cuisine: '川菜', category: '荤菜', tags: ['家常', '辣', '快乐餐'], time: 25, kcal: 460, ingredients: ['鸡胸肉', '花生', '干辣椒'], clearsStock: true },
+        { id: 'r4', name: '青椒土豆丝', emoji: '🥔', cuisineGroup: '中餐', cuisine: '家常菜', category: '素菜', tags: ['家常', '快手', '辣'], time: 15, kcal: 180, ingredients: ['土豆', '青椒'], clearsStock: true },
+        { id: 'r5', name: '清蒸鲈鱼', emoji: '🐟', cuisineGroup: '中餐', cuisine: '粤菜', category: '水产', tags: ['家常'], time: 30, kcal: 260, ingredients: ['鲈鱼', '姜', '葱'], clearsStock: false },
+        { id: 'r6', name: '紫菜蛋花汤', emoji: '🥣', cuisineGroup: '中餐', cuisine: '家常菜', category: '汤与粥', tags: ['家常', '快手', '减脂'], time: 10, kcal: 90, ingredients: ['紫菜', '鸡蛋', '葱'], clearsStock: true },
+        { id: 'r7', name: '蒜蓉西兰花', emoji: '🥦', cuisineGroup: '中餐', cuisine: '家常菜', category: '素菜', tags: ['家常', '快手', '减脂'], time: 10, kcal: 110, ingredients: ['西兰花', '蒜'], clearsStock: false },
+        { id: 'r8', name: '意大利肉酱面', emoji: '🍝', cuisineGroup: '西餐', cuisine: '意大利菜', category: '主食', tags: ['快乐餐', '面'], time: 30, kcal: 520, ingredients: ['意面', '牛肉', '番茄'], clearsStock: false },
+        { id: 'r9', name: '奶油蘑菇汤', emoji: '🍲', cuisineGroup: '西餐', cuisine: '法餐', category: '汤与粥', tags: ['快手'], time: 15, kcal: 280, ingredients: ['蘑菇', '奶油', '牛奶'], clearsStock: false },
+        { id: 'r10', name: '香煎牛排', emoji: '🥩', cuisineGroup: '西餐', cuisine: '美式', category: '荤菜', tags: ['快手', '快乐餐'], time: 15, kcal: 480, ingredients: ['牛排', '黄油', '蒜'], clearsStock: false },
+        { id: 'r11', name: '凯撒沙拉', emoji: '🥗', cuisineGroup: '西餐', cuisine: '美式', category: '素菜', tags: ['快手', '减脂'], time: 10, kcal: 200, ingredients: ['生菜', '鸡胸肉', '芝士'], clearsStock: true },
+        { id: 'r12', name: '日式照烧鸡腿饭', emoji: '🍱', cuisineGroup: '日韩', cuisine: '日料', category: '主食', tags: ['家常', '快乐餐'], time: 25, kcal: 460, ingredients: ['鸡腿', '米饭', '酱油'], clearsStock: false },
+        { id: 'r13', name: '韩式泡菜锅', emoji: '🍲', cuisineGroup: '日韩', cuisine: '韩餐', category: '汤与粥', tags: ['辣', '快手', '快乐餐'], time: 20, kcal: 300, ingredients: ['泡菜', '豆腐', '五花肉'], clearsStock: false },
+        { id: 'r14', name: '泰式冬阴功汤', emoji: '🦐', cuisineGroup: '东南亚', cuisine: '泰国菜', category: '汤与粥', tags: ['辣', '快手', '减脂'], time: 20, kcal: 180, ingredients: ['虾', '香茅', '椰浆', '辣椒'], clearsStock: false },
+        { id: 'r15', name: '牛奶燕麦粥', emoji: '🥛', cuisineGroup: '其他', cuisine: '早餐', category: '早餐', tags: ['快手', '减脂'], time: 10, kcal: 250, ingredients: ['燕麦', '牛奶'], clearsStock: false },
+        { id: 'r16', name: '半成品番茄意面', emoji: '🥡', cuisineGroup: '西餐', cuisine: '意大利菜', category: '半成品加工', tags: ['快手', '快乐餐', '面'], time: 12, kcal: 420, ingredients: ['半成品意面', '番茄'], clearsStock: false, instant: true }
+    ];
+
+    const phone = document.getElementById('phone');
+    const scenarioButtons = document.getElementById('scenarioButtons');
+    const failToggle = document.getElementById('failToggle');
+    const nextDayBtn = document.getElementById('nextDayBtn');
+    const stateLog = document.getElementById('stateLog');
+
+    let state = freshState();
+    let toastTimer = null;
+
+    function freshState() {
+        return {
+            today: BASE_TODAY,
+            prefs: { cuisines: [], styles: [] },
+            todaySkips: [],
+            dislikes: [],
+            filter: { cuisine: 'all', category: 'all', tags: [] },
+            resultId: null,
+            empty: null,
+            selectedId: '',
+            page: 'home',
+            returnPage: 'home',
+            sheet: null,
+            failSave: false,
+            saveError: '',
+            pendingSave: null,
+            lastReset: null,
+            lastLog: '',
+            pickCounter: 0,
+            toast: null,
+            focusExclusions: false,
+            scrollReset: false
+        };
+    }
+
+    function esc(value) {
+        return String(value == null ? '' : value)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    function recipeById(id) {
+        return RECIPES.find(r => r.id === id) || null;
+    }
+
+    function matchesTag(recipe, tag) {
+        if (tag === '清库存') return !!recipe.clearsStock;
+        if (tag === '速食') return !!recipe.instant;
+        return recipe.tags.includes(tag);
+    }
+
+    function matchesFilter(recipe, filter) {
+        if (filter.cuisine !== 'all' && recipe.cuisineGroup !== filter.cuisine) return false;
+        if (filter.category !== 'all' && recipe.category !== filter.category) return false;
+        if (filter.tags.length && !filter.tags.some(tag => matchesTag(recipe, tag))) return false;
+        return true;
+    }
+
+    function filterRecipes(filter) {
+        return RECIPES.filter(r => matchesFilter(r, filter));
+    }
+
+    function filterTextFor(filter) {
+        const bits = [];
+        if (filter.cuisine !== 'all') bits.push(filter.cuisine);
+        if (filter.category !== 'all') bits.push(filter.category);
+        bits.push(...filter.tags);
+        return bits.length ? bits.join(' · ') : '不筛选';
+    }
+
+    function isFilterActive(filter) {
+        return filter.cuisine !== 'all' || filter.category !== 'all' || filter.tags.length > 0;
+    }
+
+    function effectiveTodaySkips() {
+        return state.todaySkips.filter(item => item.date === state.today);
+    }
+
+    function todaySkipIds() {
+        return new Set(effectiveTodaySkips().map(item => item.id));
+    }
+
+    function dislikeIds() {
+        return new Set(state.dislikes.map(item => item.id));
+    }
+
+    function isExcluded(recipeId) {
+        return todaySkipIds().has(recipeId) || dislikeIds().has(recipeId);
+    }
+
+    function exclusionKind(recipeId) {
+        if (todaySkipIds().has(recipeId)) return 'today';
+        if (dislikeIds().has(recipeId)) return 'dislike';
+        return '';
+    }
+
+    function prefActive() {
+        return state.prefs.cuisines.length > 0 || state.prefs.styles.length > 0;
+    }
+
+    function prefMatchList(recipe) {
+        return state.prefs.cuisines.filter(c => c === recipe.cuisineGroup)
+            .concat(state.prefs.styles.filter(tag => matchesTag(recipe, tag)));
+    }
+
+    function prefScore(recipe) {
+        let score = 0;
+        if (state.prefs.cuisines.includes(recipe.cuisineGroup)) score += 2;
+        state.prefs.styles.forEach(tag => { if (matchesTag(recipe, tag)) score += 1; });
+        return score;
+    }
+
+    function reasonFor(recipe) {
+        const matched = prefMatchList(recipe);
+        if (matched.length) return '符合你的' + matched.join('、') + '偏好';
+        return recipe.cuisineGroup + ' · ' + recipe.cuisine + '，约 ' + recipe.time + ' 分钟';
+    }
+
+    function analyzeEmpty(base) {
+        const todayIds = todaySkipIds();
+        const dislikeSet = dislikeIds();
+        const todayCount = base.filter(r => todayIds.has(r.id)).length;
+        const dislikeCount = base.filter(r => !todayIds.has(r.id) && dislikeSet.has(r.id)).length;
+        if (!base.length) return { kind: 'no-match' };
+        return { kind: 'conflict', total: base.length, todayCount, dislikeCount };
+    }
+
+    function currentResult() {
+        return state.resultId ? recipeById(state.resultId) : null;
+    }
+
+    function computePick() {
+        const base = filterRecipes(state.filter);
+        const available = base.filter(r => !isExcluded(r.id));
+        if (!available.length) return { recipe: null, empty: analyzeEmpty(base) };
+        let pool = available;
+        if (prefActive()) {
+            const scored = available
+                .map(r => ({ r: r, score: prefScore(r) }))
+                .filter(item => item.score > 0);
+            if (scored.length) {
+                const max = Math.max.apply(null, scored.map(item => item.score));
+                pool = scored.filter(item => item.score === max).map(item => item.r);
+            }
+        }
+        if (state.resultId) {
+            const other = pool.filter(r => r.id !== state.resultId);
+            if (other.length) pool = other;
+        }
+        const next = pool[state.pickCounter % pool.length];
+        state.pickCounter += 1;
+        return { recipe: next, empty: null };
+    }
+
+    function revealInternal() {
+        const picked = computePick();
+        state.resultId = picked.recipe ? picked.recipe.id : null;
+        state.empty = picked.recipe ? null : picked.empty;
+        state.selectedId = '';
+    }
+
+    function reconcileHome() {
+        const base = filterRecipes(state.filter);
+        const available = base.filter(r => !isExcluded(r.id));
+        if (state.resultId && !available.some(r => r.id === state.resultId)) {
+            state.resultId = null;
+            state.selectedId = '';
+        }
+        if (!state.resultId && state.empty) {
+            state.empty = available.length ? null : analyzeEmpty(base);
+        }
+    }
+
+    function nextDateStr(dateStr) {
+        const parts = dateStr.split('-').map(Number);
+        const dt = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2] + 1));
+        const y = dt.getUTCFullYear();
+        const m = String(dt.getUTCMonth() + 1).padStart(2, '0');
+        const d = String(dt.getUTCDate()).padStart(2, '0');
+        return y + '-' + m + '-' + d;
+    }
+
+    function setToast(text) {
+        state.toast = text;
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+            toastTimer = null;
+            if (state.toast === text) {
+                state.toast = null;
+                renderPhone();
+            }
+        }, 2600);
+    }
+
+    function closeSheet() {
+        state.sheet = null;
+    }
+
+    function saveWithGuard(mutator, label) {
+        if (state.failSave) {
+            state.saveError = label + '保存失败，已保留上一次保存的设置；关闭「模拟保存失败」后可点重试。';
+            state.pendingSave = mutator;
+            setToast('保存失败，已保留原设置');
+            return false;
+        }
+        mutator();
+        state.saveError = '';
+        state.pendingSave = null;
+        return true;
+    }
+
+    /* ---------- 渲染：左侧控制栏 ---------- */
+    function renderPanel() {
+        failToggle.checked = state.failSave;
+        const base = filterRecipes(state.filter);
+        const available = base.filter(r => !isExcluded(r.id));
+        const excluded = base.length - available.length;
+        const result = currentResult();
+        const todayNames = effectiveTodaySkips().map(item => item.name);
+        const dislikeNames = state.dislikes.map(item => item.name);
+        const emptyText = state.empty
+            ? (state.empty.kind === 'conflict' ? '无候选 · 已被排除' : '无候选 · 筛选无匹配')
+            : '待揭晓';
+        const rows = [
+            ['模拟日期', state.today],
+            ['偏好菜系', state.prefs.cuisines.length ? state.prefs.cuisines.join('、') : '未设置'],
+            ['偏好口味', state.prefs.styles.length ? state.prefs.styles.join('、') : '未设置'],
+            ['今天不想吃', effectiveTodaySkips().length + ' 道' + (todayNames.length ? '（' + todayNames.join('、') + '）' : '')],
+            ['不喜欢', state.dislikes.length + ' 道' + (dislikeNames.length ? '（' + dislikeNames.join('、') + '）' : '')],
+            ['当前筛选', filterTextFor(state.filter)],
+            ['候选（筛选 ' + base.length + ' 道）', '可用 ' + available.length + ' 道' + (excluded ? ' · 已排除 ' + excluded + ' 道' : '')],
+            ['当前结果', result ? result.name : (state.empty ? emptyText : '待揭晓')],
+            ['模拟保存失败', state.failSave ? '开启' : '关闭'],
+            ['主路径步数', '揭晓 1 次 + 选定 1 次（共 2 步）'],
+            ['未改动数据（重置不影响）', '库存 ' + OTHER_DATA.stock + ' 样 · 收藏 ' + OTHER_DATA.favorites + ' 道 · 推荐记录 ' + OTHER_DATA.history + ' 条 · 转盘 ' + OTHER_DATA.pawStyle]
+        ];
+        stateLog.innerHTML = rows.map(function (row) {
+            return '<div class="state-row"><span>' + esc(row[0]) + '</span><strong>' + esc(row[1]) + '</strong></div>';
+        }).join('') + '<div class="state-last">' + esc(state.lastLog || '选择一个场景开始。') + '</div>';
+    }
+
+    /* ---------- 渲染：首页 ---------- */
+    function quickFilterActive(key) {
+        const f = state.filter;
+        if (key === 'all') return f.cuisine === 'all' && f.category === 'all' && f.tags.length === 0;
+        if (key === 'quick') return f.cuisine === 'all' && f.category === 'all' && f.tags.length === 1 && f.tags[0] === '快手';
+        if (key === 'clear') return f.cuisine === 'all' && f.category === 'all' && f.tags.length === 1 && f.tags[0] === '清库存';
+        return false;
+    }
+
+    function renderPrefStrip() {
+        const todayCount = effectiveTodaySkips().length;
+        const dislikeCount = state.dislikes.length;
+        if (!prefActive() && !todayCount && !dislikeCount) return '';
+        const prefBits = [];
+        if (state.prefs.cuisines.length) prefBits.push('菜系 ' + state.prefs.cuisines.join('、'));
+        if (state.prefs.styles.length) prefBits.push('口味 ' + state.prefs.styles.join('、'));
+        return '<div class="pref-strip">'
+            + '<div class="pref-text">' + (prefBits.length ? '已启用偏好：' + esc(prefBits.join(' · ')) : '未设置口味偏好')
+            + ((todayCount || dislikeCount) ? '<span class="pref-excl">今天不想吃 ' + todayCount + ' 道 · 不喜欢 ' + dislikeCount + ' 道</span>' : '')
+            + '</div>'
+            + '<button type="button" class="text-btn" data-action="open-settings">管理 ›</button>'
+            + '</div>';
+    }
+
+    function heroTipForMystery() {
+        const base = filterRecipes(state.filter);
+        const available = base.filter(r => !isExcluded(r.id));
+        if (isFilterActive(state.filter)) {
+            if (!base.length) return '当前筛选「' + filterTextFor(state.filter) + '」暂无匹配，点击查看原因';
+            if (!available.length) return '筛选结果均被排除，点击查看原因；不会自动放宽';
+            return '按「' + filterTextFor(state.filter) + '」帮你挑一道';
+        }
+        if (!available.length) return '当前没有可推荐的菜，点击查看原因';
+        if (prefActive()) return '按你的偏好优先推荐，也可以直接浏览全部';
+        return '今天吃什么？让饭搭子来选';
+    }
+
+    function renderMystery() {
+        return '<section class="hero mystery">'
+            + '<button type="button" class="surprise" data-action="reveal" aria-label="点击揭晓">'
+            + '<div class="scene">'
+            + '<img class="plate" src="../../../assets/home/plate.png" alt="" onerror="this.style.display=\'none\'">'
+            + '<img class="lid" src="../../../assets/home/cat.png" alt="" onerror="this.style.display=\'none\'">'
+            + '</div>'
+            + '<div class="hero-title">摇一摇，开饭啦！</div>'
+            + '<div class="hero-tip">' + esc(heroTipForMystery()) + '</div>'
+            + '<div class="go">点击揭晓　›</div>'
+            + '</button>'
+            + '<button type="button" class="direct" data-action="open-list">看看能做什么　›</button>'
+            + '</section>';
+    }
+
+    function renderResultCard(recipe) {
+        const matched = prefMatchList(recipe);
+        const selected = state.selectedId === recipe.id;
+        const tags = [recipe.cuisineGroup, recipe.cuisine, recipe.category].concat(recipe.tags.slice(0, 2));
+        return '<section class="hero revealed">'
+            + '<div class="art" aria-hidden="true"><span class="art-emoji">' + recipe.emoji + '</span></div>'
+            + '<div class="pad">'
+            + '<div class="title-row"><h2 class="dish-name">' + esc(recipe.name) + '</h2><span class="meta">' + recipe.time + ' 分钟</span></div>'
+            + '<div class="tag-row">' + tags.map(function (tag, index) {
+                return '<span class="ui-tag ' + (index === 0 ? '' : 'neutral') + '">' + esc(tag) + '</span>';
+            }).join('') + '</div>'
+            + '<div class="reason ' + (matched.length ? 'pref' : '') + '">' + esc(reasonFor(recipe)) + '</div>'
+            + '<div class="actions">'
+            + '<button type="button" class="ghost-btn" data-action="reveal">换一道</button>'
+            + (selected
+                ? '<button type="button" class="primary-btn confirmed" data-action="choose" disabled>已选定 ✓</button>'
+                : '<button type="button" class="primary-btn" data-action="choose">就吃这个</button>')
+            + '</div>'
+            + '<button type="button" class="feedback-btn" data-action="open-feedback" aria-label="不想吃这道？可选：今天不想吃 / 以后不喜欢">'
+            + '<div class="feedback-copy"><span class="feedback-title">不想吃这道？</span><span class="feedback-desc">可选：今天不想吃 / 以后不喜欢</span></div>'
+            + '<span class="feedback-arrow" aria-hidden="true">›</span>'
+            + '</button>'
+            + '</div>'
+            + '</section>';
+    }
+
+    function renderExcludedList() {
+        const base = filterRecipes(state.filter);
+        const excluded = base.filter(r => isExcluded(r.id));
+        if (!excluded.length) return '';
+        return '<div class="excluded-list">' + excluded.map(function (r) {
+            const kind = exclusionKind(r.id);
+            return '<div class="excluded-row">'
+                + '<span class="ex-name">' + esc(r.name) + '</span>'
+                + '<span class="ex-tag ui-tag ' + (kind === 'today' ? 'green' : '') + '">' + (kind === 'today' ? '今天不想吃' : '不喜欢') + '</span>'
+                + '</div>';
+        }).join('') + '</div>';
+    }
+
+    function renderEmptyState(info) {
+        if (info.kind === 'conflict') {
+            const parts = [];
+            if (info.todayCount) parts.push(info.todayCount + ' 道今天不想吃');
+            if (info.dislikeCount) parts.push(info.dislikeCount + ' 道不喜欢');
+            return '<section class="hero state-card">'
+                + '<div class="state-emoji" aria-hidden="true">🙈</div>'
+                + '<h2 class="state-title">符合当前筛选的菜都被排除了</h2>'
+                + '<p class="state-desc">当前筛选「' + esc(filterTextFor(state.filter)) + '」共有 ' + info.total + ' 道菜：' + esc(parts.join('、')) + '。</p>'
+                + renderExcludedList()
+                + '<p class="state-note">不会自动放宽你的排除项。可以调整筛选，或到「我的 → 我的偏好」恢复不想推荐的菜；「今天不想吃」明天自动失效。</p>'
+                + '<div class="state-actions">'
+                + '<button type="button" class="primary-btn" data-action="open-filters">调整筛选</button>'
+                + '<button type="button" class="ghost-btn" data-action="open-settings-excl">管理排除项</button>'
+                + '</div>'
+                + '</section>';
+        }
+        return '<section class="hero state-card">'
+            + '<div class="state-emoji" aria-hidden="true">🍽️</div>'
+            + '<h2 class="state-title">没有同时符合这些条件的菜谱</h2>'
+            + '<p class="state-desc">当前筛选「' + esc(filterTextFor(state.filter)) + '」暂无匹配（原型共 ' + RECIPES.length + ' 道合成菜谱）。可以放宽菜系、分类或场景条件后再试。</p>'
+            + '<p class="state-note">口味偏好只调整优先顺序，不会造成无结果；这里只应用了当前筛选与排除项。</p>'
+            + '<div class="state-actions">'
+            + '<button type="button" class="primary-btn" data-action="open-filters">调整筛选</button>'
+            + '<button type="button" class="ghost-btn" data-action="reset-filter">清空筛选</button>'
+            + '</div>'
+            + '</section>';
+    }
+
+    function renderHomePage() {
+        const result = currentResult();
+        const quickHtml = QUICK_FILTERS.map(function (q) {
+            return '<button type="button" class="chip ' + (quickFilterActive(q.key) ? 'selected' : '') + '" data-action="quick-filter" data-key="' + q.key + '">' + esc(q.label) + '</button>';
+        }).join('');
+        const filterLabel = '筛选' + (isFilterActive(state.filter) ? ' · ' + filterTextFor(state.filter) : '');
+        let body;
+        if (result) {
+            body = renderResultCard(result)
+                + '<button type="button" class="direct" data-action="cover">盖上餐盖，重新揭晓</button>';
+        } else if (state.empty) {
+            body = renderEmptyState(state.empty);
+        } else {
+            body = renderMystery();
+        }
+        return '<div class="page-shell">'
+            + '<div class="page-scroll">'
+            + '<div class="brand-row">'
+            + '<div class="brand"><img src="../../../assets/home/logo.png" alt="" onerror="this.style.display=\'none\'"><span class="brand-name">iChi 饭搭子</span></div>'
+            + '<button type="button" class="settings-link" data-action="open-settings">管理我的偏好</button>'
+            + '</div>'
+            + '<div class="greet-row"><div class="greeting">今天下班吃点啥？</div><span class="date-chip">模拟日期 ' + esc(state.today) + '</span></div>'
+            + '<div class="options">' + quickHtml
+            + '<button type="button" class="chip ' + (isFilterActive(state.filter) ? 'selected' : '') + '" data-action="open-filters">' + esc(filterLabel) + '</button>'
+            + '</div>'
+            + renderPrefStrip()
+            + body
+            + '<p class="home-note">偏好只改变推荐顺序与是否出现；不改变库存、收藏与推荐记录，也不是过敏或严格忌口标记。</p>'
+            + '</div>'
+            + '</div>';
+    }
+
+    /* ---------- 渲染：看看能做什么（列表） ---------- */
+    function renderListPage() {
+        const base = filterRecipes(state.filter);
+        const available = base.filter(r => !isExcluded(r.id));
+        const excludedCount = base.length - available.length;
+        const sorted = available.slice().sort(function (a, b) {
+            return prefScore(b) - prefScore(a);
+        });
+        const head = '<header class="wechat-nav">'
+            + '<button type="button" class="nav-back" data-action="back-home" aria-label="返回首页">‹</button>'
+            + '<div class="nav-capsule" aria-hidden="true"><span>•••</span><span>◉</span></div>'
+            + '</header>'
+            + '<div class="page-scroll">'
+            + '<div class="page-head">'
+            + '<h1 class="page-title">看看能做什么</h1>'
+            + '<p class="page-sub">'
+            + (isFilterActive(state.filter) ? '当前筛选：' + esc(filterTextFor(state.filter)) + ' · ' : '')
+            + '可用 ' + available.length + ' 道' + (excludedCount ? ' · 已排除 ' + excludedCount + ' 道' : '')
+            + '</p>'
+            + '</div>';
+        if (!available.length) {
+            return head + renderEmptyState(analyzeEmpty(base)) + '</div></div>';
+        }
+        const prefNote = prefActive()
+            ? '<div class="sort-note">已按偏好优先排序：' + esc(state.prefs.cuisines.concat(state.prefs.styles).join('、')) + '。只改变顺序，不隐藏其他菜；点菜直接选定，仍是 2 步。</div>'
+            : '<div class="sort-note">未设置偏好：按原有顺序展示；点菜直接选定，不增加步骤。</div>';
+        const rows = sorted.map(function (r) {
+            const matched = prefMatchList(r);
+            return '<div class="list-card">'
+                + '<button type="button" class="list-main" data-action="pick-row" data-id="' + esc(r.id) + '">'
+                + '<span class="list-emoji" aria-hidden="true">' + r.emoji + '</span>'
+                + '<span class="list-body">'
+                + '<span class="list-name">' + esc(r.name) + '</span>'
+                + '<span class="list-meta">' + esc(r.cuisineGroup) + ' · ' + esc(r.cuisine) + ' · ' + esc(r.category) + ' · ' + r.time + ' 分钟</span>'
+                + (matched.length ? '<span class="match-badge">符合偏好：' + esc(matched.join('、')) + '</span>' : '')
+                + '</span>'
+                + '</button>'
+                + '<button type="button" class="mini-btn list-skip" data-action="open-feedback-row" data-id="' + esc(r.id) + '">不想吃…</button>'
+                + '</div>';
+        }).join('');
+        return head + prefNote + rows + '</div></div>';
+    }
+
+    /* ---------- 渲染：我的偏好页（独立页面） ---------- */
+    function renderPrefChips(kind, values) {
+        const selected = state.prefs[kind];
+        return values.map(function (value) {
+            const on = selected.includes(value);
+            return '<button type="button" class="chip selectable ' + (on ? 'selected' : '') + '" data-action="toggle-pref" data-kind="' + kind + '" data-value="' + esc(value) + '" aria-pressed="' + on + '">' + (on ? '✓ ' : '') + esc(value) + '</button>';
+        }).join('');
+    }
+
+    function renderTodayList() {
+        const list = effectiveTodaySkips();
+        if (!list.length) return '<p class="empty-line">今天没有排除的菜。可在首页结果卡点「不想吃这道？」添加。</p>';
+        return list.map(function (item) {
+            return '<div class="item-row">'
+                + '<div class="item-main"><div class="item-name">' + esc(item.name) + '</div>'
+                + '<div class="item-meta">仅 ' + esc(item.date) + ' 当天不推荐，明天自动恢复</div></div>'
+                + '<button type="button" class="mini-btn" data-action="restore-today" data-id="' + esc(item.id) + '">撤销</button>'
+                + '</div>';
+        }).join('');
+    }
+
+    function renderDislikeList() {
+        if (!state.dislikes.length) return '<p class="empty-line">还没有长期不推荐的菜。可在首页结果卡点「不想吃这道？」添加。</p>';
+        return state.dislikes.map(function (item) {
+            return '<div class="item-row">'
+                + '<div class="item-main"><div class="item-name">' + esc(item.name) + '</div>'
+                + '<div class="item-meta">长期不推荐，可随时在这里恢复</div></div>'
+                + '<button type="button" class="mini-btn" data-action="restore-dislike" data-id="' + esc(item.id) + '">恢复</button>'
+                + '</div>';
+        }).join('');
+    }
+
+    function renderSettingsPage() {
+        const prefCount = state.prefs.cuisines.length + state.prefs.styles.length;
+        const errorHtml = state.saveError
+            ? '<div class="save-error" id="saveError"><span>' + esc(state.saveError) + '</span>'
+                + (state.pendingSave ? '<button type="button" class="banner-btn" data-action="retry-save">重试</button>' : '')
+                + '</div>'
+            : '';
+        const reset = state.lastReset;
+        const okHtml = reset
+            ? '<div class="save-ok"><strong>已重置偏好：清除 ' + reset.cleared + ' 项记录</strong>'
+                + '未改动：库存 ' + OTHER_DATA.stock + ' 样、收藏 ' + OTHER_DATA.favorites + ' 道、推荐记录 ' + OTHER_DATA.history + ' 条、转盘设置「' + esc(OTHER_DATA.pawStyle) + '」。</div>'
+            : '';
+        return '<div class="page-shell">'
+            + '<header class="wechat-nav">'
+            + '<button type="button" class="nav-back" data-action="back-settings" aria-label="返回上一页">‹</button>'
+            + '<div class="nav-capsule" aria-hidden="true"><span>•••</span><span>◉</span></div>'
+            + '</header>'
+            + '<div class="page-scroll">'
+            + '<div class="page-head"><h1 class="page-title">我的偏好</h1>'
+            + '<p class="page-sub">原型：正式入口为独立的「我的 → 我的偏好」（不放入设置页）；以下设置自动保存到本机。</p></div>'
+            + errorHtml + okHtml
+            + '<section class="card-section">'
+            + '<h2 class="section-h">口味偏好</h2>'
+            + '<p class="section-desc">可选填。只影响推荐时的优先顺序，不隐藏其他菜系；不选则保持原来的随机推荐。不会作为忌口或过敏判断。</p>'
+            + '<div class="pref-group"><div class="pref-label">偏好的菜系（可多选）</div><div class="chips">' + renderPrefChips('cuisines', CUISINES) + '</div></div>'
+            + '<div class="pref-group"><div class="pref-label">偏好的口味/风格（可多选）</div><div class="chips">' + renderPrefChips('styles', PREF_STYLES) + '</div></div>'
+            + '<p class="empty-line">已选 ' + prefCount + ' 项' + (prefActive() ? '：' + esc(state.prefs.cuisines.concat(state.prefs.styles).join('、')) : '；当前与未设置偏好时行为一致') + '。</p>'
+            + '</section>'
+            + '<section class="card-section" id="todaySection">'
+            + '<h2 class="section-h">今天不想吃（' + effectiveTodaySkips().length + '）</h2>'
+            + '<p class="section-desc">只影响今天，次日自动失效并清理；不进入长期偏好。</p>'
+            + renderTodayList()
+            + '</section>'
+            + '<section class="card-section" id="dislikeSection">'
+            + '<h2 class="section-h">不喜欢（' + state.dislikes.length + '）</h2>'
+            + '<p class="section-desc">长期不推荐这些菜；可在这里逐项恢复，也可使用整体重置。</p>'
+            + renderDislikeList()
+            + '</section>'
+            + '<section class="card-section" id="exclusionsBlock">'
+            + '<h2 class="section-h">重置偏好</h2>'
+            + '<p class="section-desc">一次性清除口味偏好、今天不想吃与不喜欢的记录；库存、收藏、推荐记录和转盘设置不会改变。</p>'
+            + '<button type="button" class="danger-btn" data-action="open-reset">重置偏好</button>'
+            + '</section>'
+            + '<p class="page-foot">偏好只保存在本机。成分未知时无法确认是否符合忌口或过敏要求，本功能不能作为过敏或严格忌口保证；清空或保存失败也不会删除或改动库存、收藏、推荐记录与转盘设置。</p>'
+            + '</div>'
+            + '</div>';
+    }
+
+    /* ---------- 渲染：弹层 ---------- */
+    function renderFilterDraftGroups() {
+        const draft = state.sheet.draft;
+        const cuisineChips = ['全部'].concat(CUISINES).map(function (value) {
+            const actual = value === '全部' ? 'all' : value;
+            const on = draft.cuisine === actual;
+            return '<button type="button" class="chip selectable ' + (on ? 'selected' : '') + '" data-action="draft-chip" data-group="cuisine" data-value="' + esc(actual) + '" aria-pressed="' + on + '">' + (on ? '✓ ' : '') + esc(value) + '</button>';
+        }).join('');
+        const categoryChips = ['全部'].concat(CATEGORIES).map(function (value) {
+            const actual = value === '全部' ? 'all' : value;
+            const on = draft.category === actual;
+            return '<button type="button" class="chip selectable ' + (on ? 'selected' : '') + '" data-action="draft-chip" data-group="category" data-value="' + esc(actual) + '" aria-pressed="' + on + '">' + (on ? '✓ ' : '') + esc(value) + '</button>';
+        }).join('');
+        const tagChips = SCENE_TAGS.map(function (value) {
+            const on = draft.tags.includes(value);
+            return '<button type="button" class="chip selectable ' + (on ? 'selected' : '') + '" data-action="draft-chip" data-group="tags" data-value="' + esc(value) + '" aria-pressed="' + on + '">' + (on ? '✓ ' : '') + esc(value) + '</button>';
+        }).join('');
+        const base = filterRecipes(draft);
+        const excludedCount = base.filter(r => isExcluded(r.id)).length;
+        const countText = base.length
+            ? '符合筛选 ' + base.length + ' 道' + (excludedCount ? ' · 其中 ' + excludedCount + ' 道已被排除' : '')
+            : '当前条件没有匹配的菜谱';
+        return '<div class="pick-group"><div class="pick-label">菜系</div><div class="chips">' + cuisineChips + '</div></div>'
+            + '<div class="pick-group"><div class="pick-label">菜品分类</div><div class="chips">' + categoryChips + '</div></div>'
+            + '<div class="pick-group"><div class="pick-label">场景与偏好（可多选）</div><div class="chips">' + tagChips + '</div></div>'
+            + '<div class="filter-count ' + (base.length ? '' : 'warn') + '">' + esc(countText) + (base.length ? '' : '；可调整条件后再确认') + '</div>';
+    }
+
+    function renderFeedbackSheet(sheet) {
+        const recipe = recipeById(sheet.recipeId);
+        if (!recipe) return '';
+        const fromList = state.page === 'list';
+        const errorHtml = sheet.error
+            ? '<div class="sheet-error">' + esc(sheet.error) + '</div>'
+                + '<div class="retry-row"><button type="button" class="primary-btn" data-action="feedback-retry">重试</button></div>'
+            : '';
+        return '<div class="sheet-mask" role="dialog" aria-modal="true" aria-label="不想吃这道">'
+            + '<div class="picker-sheet">'
+            + '<div class="sheet-handle"></div>'
+            + '<div class="sheet-head"><div><h2 class="sheet-title">不想吃「' + esc(recipe.name) + '」？</h2>'
+            + '<div class="sheet-sub">' + (fromList ? '选择后会从推荐与当前列表移除。' : '选择后会自动换一道符合当前条件的菜。') + '</div></div>'
+            + '<button type="button" class="icon-close" data-action="close-sheet" aria-label="关闭">✕</button></div>'
+            + errorHtml
+            + '<button type="button" class="option-btn" data-action="feedback-kind" data-kind="today">'
+            + '<span class="option-title">今天不想吃</span>'
+            + '<span class="option-desc">仅 ' + esc(state.today) + ' 当天不再推荐，明天自动恢复并清理。</span></button>'
+            + '<button type="button" class="option-btn" data-action="feedback-kind" data-kind="dislike">'
+            + '<span class="option-title">以后不喜欢</span>'
+            + '<span class="option-desc">长期不推荐这道菜，可在「我的 → 我的偏好」恢复。</span></button>'
+            + '<p class="sheet-note">只影响推荐，不改动库存、收藏、推荐记录或「做过」；不是过敏或忌口标记，成分未知时无法确认是否符合忌口。</p>'
+            + '<div class="sheet-actions"><button type="button" class="white-btn" data-action="close-sheet">取消</button></div>'
+            + '</div>'
+            + '</div>';
+    }
+
+    function renderResetModal(sheet) {
+        const prefCount = state.prefs.cuisines.length + state.prefs.styles.length;
+        const todayCount = effectiveTodaySkips().length;
+        const total = prefCount + todayCount + state.dislikes.length;
+        const errorHtml = sheet.error
+            ? '<div class="sheet-error">' + esc(sheet.error) + '</div>'
+            : '';
+        return '<div class="sheet-mask center" role="dialog" aria-modal="true" aria-label="重置偏好">'
+            + '<div class="modal-card">'
+            + '<h2 class="modal-title">重置偏好？</h2>'
+            + '<p class="modal-desc">将清除口味偏好 ' + prefCount + ' 项、今天不想吃 ' + todayCount + ' 道、不喜欢 ' + state.dislikes.length + ' 道的全部记录（共 ' + total + ' 项）。<br>不会改动库存、收藏、推荐记录与转盘设置。</p>'
+            + errorHtml
+            + '<div class="modal-actions">'
+            + '<button type="button" class="white-btn" data-action="close-sheet">取消</button>'
+            + '<button type="button" class="danger-btn" style="margin-top:0" data-action="confirm-reset">' + (sheet.error ? '重试重置' : '确认重置') + '</button>'
+            + '</div>'
+            + '<p class="modal-note">重置后主路径仍为：揭晓 1 步 + 选定 1 步。</p>'
+            + '</div></div>';
+    }
+
+    function renderSheet() {
+        const sheet = state.sheet;
+        if (!sheet) return '';
+        if (sheet.type === 'filters') {
+            const draft = sheet.draft;
+            const count = filterRecipes(draft).length;
+            return '<div class="sheet-mask" role="dialog" aria-modal="true" aria-label="筛选">'
+                + '<div class="picker-sheet">'
+                + '<div class="sheet-handle"></div>'
+                + '<div class="sheet-head"><div><h2 class="sheet-title">想吃什么？</h2>'
+                + '<div class="sheet-sub">面板内先编辑草稿，点右上角关闭或取消不生效。</div></div>'
+                + '<button type="button" class="icon-close" data-action="close-sheet" aria-label="关闭">✕</button></div>'
+                + renderFilterDraftGroups()
+                + '<div class="sheet-actions">'
+                + '<button type="button" class="white-btn" data-action="filter-draft-reset">重置</button>'
+                + '<button type="button" class="white-btn" data-action="close-sheet">取消</button>'
+                + '<button type="button" class="primary-btn" data-action="filter-confirm">确认（' + count + ' 道）</button>'
+                + '</div>'
+                + '</div>'
+                + '</div>';
+        }
+        if (sheet.type === 'feedback') return renderFeedbackSheet(sheet);
+        if (sheet.type === 'resetConfirm') return renderResetModal(sheet);
+        return '';
+    }
+
+    /* ---------- 渲染入口 ---------- */
+    function renderPhone() {
+        const prevScroll = phone.querySelector('.page-scroll');
+        const keepScroll = prevScroll ? prevScroll.scrollTop : 0;
+        const prevSheet = phone.querySelector('.picker-sheet');
+        const keepSheetScroll = prevSheet ? prevSheet.scrollTop : 0;
+        const samePage = phone.dataset.page === state.page;
+        let html;
+        if (state.page === 'settings') html = renderSettingsPage();
+        else if (state.page === 'list') html = renderListPage();
+        else html = renderHomePage();
+        if (state.sheet) html += renderSheet();
+        if (state.toast) html += '<div class="phone-toast" role="status">' + esc(state.toast) + '</div>';
+        phone.innerHTML = html;
+        phone.dataset.page = state.page;
+        const nextScroll = phone.querySelector('.page-scroll');
+        if (nextScroll) {
+            nextScroll.scrollTop = (samePage && !state.scrollReset) ? keepScroll : 0;
+            if (state.focusExclusions && state.page === 'settings') {
+                const target = phone.querySelector('#exclusionsBlock');
+                if (target) {
+                    const delta = target.getBoundingClientRect().top - nextScroll.getBoundingClientRect().top;
+                    nextScroll.scrollTop = nextScroll.scrollTop + delta - 8;
+                }
+            }
+        }
+        const nextSheet = phone.querySelector('.picker-sheet');
+        if (nextSheet) nextSheet.scrollTop = keepSheetScroll;
+        state.focusExclusions = false;
+        state.scrollReset = false;
+    }
+
+    function renderAll() {
+        renderPanel();
+        renderPhone();
+    }
+
+    /* ---------- 场景与动作 ---------- */
+    function setScenario(name) {
+        if (toastTimer) {
+            clearTimeout(toastTimer);
+            toastTimer = null;
+        }
+        state = freshState();
+        if (name === 'zero') {
+            state.lastLog = '未设置偏好：点击餐盖揭晓，再点「就吃这个」。主路径共 2 步，不因偏好增加填写或确认。';
+        } else if (name === 'prefs') {
+            state.prefs = { cuisines: ['中餐'], styles: ['家常'] };
+            const picked = computePick();
+            state.resultId = picked.recipe ? picked.recipe.id : null;
+            state.empty = picked.recipe ? null : picked.empty;
+            state.lastLog = '已设置偏好「中餐 · 家常」：当前筛选内匹配偏好的菜优先，主路径仍为 2 步。';
+        } else if (name === 'today') {
+            state.todaySkips = [{ id: 'r1', name: '番茄炒蛋', date: state.today }];
+            const picked = computePick();
+            state.resultId = picked.recipe ? picked.recipe.id : null;
+            state.empty = picked.recipe ? null : picked.empty;
+            state.lastLog = '「番茄炒蛋」已设为今天不想吃；揭晓不会出现它。点击左侧「进入次日」验证自动失效。';
+        } else if (name === 'dislike') {
+            state.dislikes = [{ id: 'r3', name: '宫保鸡丁' }];
+            const picked = computePick();
+            state.resultId = picked.recipe ? picked.recipe.id : null;
+            state.empty = picked.recipe ? null : picked.empty;
+            state.lastLog = '「宫保鸡丁」已设为长期不喜欢；今天和之后都不推荐，可在「我的 → 我的偏好」恢复。';
+        } else if (name === 'conflict') {
+            state.filter = { cuisine: '西餐', category: 'all', tags: [] };
+            state.dislikes = [
+                { id: 'r9', name: '奶油蘑菇汤' },
+                { id: 'r10', name: '香煎牛排' },
+                { id: 'r11', name: '凯撒沙拉' }
+            ];
+            state.todaySkips = [
+                { id: 'r8', name: '意大利肉酱面', date: state.today },
+                { id: 'r16', name: '半成品番茄意面', date: state.today }
+            ];
+            revealInternal();
+            state.lastLog = '筛选「西餐」的 5 道全部被排除（2 道今天不想吃、3 道不喜欢）；不会自动放宽排除项。';
+        } else if (name === 'nomatch') {
+            state.filter = { cuisine: '西餐', category: '早餐', tags: [] };
+            revealInternal();
+            state.lastLog = '筛选「西餐 · 早餐」没有匹配菜谱：展示空结果与调整筛选入口，不自动放宽或改动偏好。';
+        } else if (name === 'reset') {
+            state.prefs = { cuisines: ['中餐'], styles: ['家常'] };
+            state.todaySkips = [{ id: 'r1', name: '番茄炒蛋', date: state.today }];
+            state.dislikes = [{ id: 'r3', name: '宫保鸡丁' }];
+            state.page = 'settings';
+            state.returnPage = 'home';
+            state.lastLog = '「我的偏好」页（入口在「我的 → 我的偏好」）含偏好、今天不想吃与不喜欢记录。点「重置偏好」→ 确认，验证只清偏好、不改库存/收藏/推荐记录/转盘设置。';
+        } else if (name === 'savefail') {
+            state.prefs = { cuisines: ['中餐'], styles: [] };
+            state.failSave = true;
+            const picked = computePick();
+            state.resultId = picked.recipe ? picked.recipe.id : null;
+            state.empty = picked.recipe ? null : picked.empty;
+            state.lastLog = '已开启模拟保存失败：「我的偏好」里改偏好/恢复/重置，或结果卡点「不想吃」都会失败并保留原状态；关闭开关后可重试。';
+        }
+        state.scrollReset = true;
+        renderAll();
+    }
+
+    function handleReveal() {
+        closeSheet();
+        revealInternal();
+        const result = currentResult();
+        if (result) {
+            const matched = prefMatchList(result);
+            state.lastLog = '揭晓：' + result.name + (matched.length ? '（符合偏好：' + matched.join('、') + '）' : '') + '。';
+        } else if (state.empty) {
+            state.lastLog = state.empty.kind === 'conflict'
+                ? '没有可推荐的菜：筛选结果全部被排除，不会自动放宽；可调整筛选或管理排除项。'
+                : '没有同时符合当前筛选的菜谱；可调整筛选后再试。';
+        }
+        renderAll();
+    }
+
+    function chooseCurrent() {
+        const result = currentResult();
+        if (!result || state.selectedId === result.id) return;
+        state.selectedId = result.id;
+        state.lastLog = '已选定「' + result.name + '」：主路径完成（揭晓 1 次 + 选定 1 次 = 2 步）；不会自动记做过或扣库存。';
+        setToast('已选定，不自动扣库存');
+        renderAll();
+    }
+
+    function applyFilter(nextFilter, logText) {
+        state.filter = {
+            cuisine: nextFilter.cuisine,
+            category: nextFilter.category,
+            tags: nextFilter.tags.slice()
+        };
+        state.resultId = null;
+        state.empty = null;
+        state.selectedId = '';
+        closeSheet();
+        state.lastLog = logText;
+        state.scrollReset = true;
+        renderAll();
+    }
+
+    function quickFilter(key) {
+        let next;
+        let label;
+        if (key === 'quick' && !quickFilterActive('quick')) {
+            next = { cuisine: 'all', category: 'all', tags: ['快手'] };
+            label = '15 分钟内';
+        } else if (key === 'clear' && !quickFilterActive('clear')) {
+            next = { cuisine: 'all', category: 'all', tags: ['清库存'] };
+            label = '清库存';
+        } else {
+            next = { cuisine: 'all', category: 'all', tags: [] };
+            label = '随便吃';
+        }
+        applyFilter(next, '快捷筛选：' + label + '。');
+    }
+
+    function openFilters() {
+        state.sheet = {
+            type: 'filters',
+            draft: { cuisine: state.filter.cuisine, category: state.filter.category, tags: state.filter.tags.slice() }
+        };
+        renderAll();
+    }
+
+    function draftChip(group, value) {
+        if (!state.sheet || state.sheet.type !== 'filters') return;
+        const draft = state.sheet.draft;
+        if (group === 'cuisine') draft.cuisine = value;
+        else if (group === 'category') draft.category = value;
+        else if (group === 'tags') {
+            draft.tags = draft.tags.includes(value) ? draft.tags.filter(t => t !== value) : draft.tags.concat(value);
+        }
+        renderAll();
+    }
+
+    function confirmFilter() {
+        if (!state.sheet || state.sheet.type !== 'filters') return;
+        const draft = state.sheet.draft;
+        const count = filterRecipes(draft).length;
+        applyFilter(draft, count
+            ? '已应用筛选「' + filterTextFor(draft) + '」，结果已清空，等待重新揭晓。'
+            : '已应用筛选「' + filterTextFor(draft) + '」（暂无匹配），揭晓时会展示空结果与调整入口。');
+    }
+
+    function openSettings(focusExclusions) {
+        if (state.page !== 'settings') state.returnPage = state.page;
+        state.page = 'settings';
+        closeSheet();
+        state.focusExclusions = !!focusExclusions;
+        state.lastReset = null;
+        renderAll();
+    }
+
+    function backFromSettings() {
+        closeSheet();
+        state.page = state.returnPage === 'list' ? 'list' : 'home';
+        state.focusExclusions = false;
+        renderAll();
+    }
+
+    function openList() {
+        closeSheet();
+        state.page = 'list';
+        state.lastLog = '进入「看看能做什么」：可用 ' + filterRecipes(state.filter).filter(r => !isExcluded(r.id)).length + ' 道；点菜直接选定（直接挑菜路径 2 步）。';
+        renderAll();
+    }
+
+    function pickRow(id) {
+        const recipe = recipeById(id);
+        if (!recipe || isExcluded(recipe.id)) return;
+        closeSheet();
+        state.resultId = recipe.id;
+        state.empty = null;
+        state.selectedId = '';
+        state.page = 'home';
+        state.lastLog = '从列表选中「' + recipe.name + '」（直接挑菜路径：打开列表 + 点菜 = 2 步，未增加步骤）。';
+        renderAll();
+    }
+
+    function openFeedback(recipeId) {
+        if (!recipeId) return;
+        state.sheet = { type: 'feedback', recipeId: recipeId, error: '', pending: '' };
+        renderAll();
+    }
+
+    function submitFeedback(kind) {
+        const sheet = state.sheet;
+        if (!sheet || sheet.type !== 'feedback') return;
+        const recipe = recipeById(sheet.recipeId);
+        if (!recipe) {
+            closeSheet();
+            renderAll();
+            return;
+        }
+        if (state.failSave) {
+            sheet.error = '保存失败，未添加记录；当前结果与已有偏好保持不变。关闭左侧「模拟保存失败」后可重试。';
+            sheet.pending = kind;
+            state.lastLog = '保存失败：「' + recipe.name + '」未加入' + (kind === 'today' ? '今天不想吃' : '不喜欢') + '，原状态保留。';
+            renderAll();
+            return;
+        }
+        closeSheet();
+        if (kind === 'today') {
+            state.todaySkips = state.todaySkips.filter(item => item.id !== recipe.id)
+                .concat({ id: recipe.id, name: recipe.name, date: state.today });
+            state.dislikes = state.dislikes.filter(item => item.id !== recipe.id);
+            state.lastLog = '「' + recipe.name + '」已加入今天不想吃（仅 ' + state.today + ' 生效，次日自动恢复）。';
+        } else {
+            state.dislikes = state.dislikes.filter(item => item.id !== recipe.id)
+                .concat({ id: recipe.id, name: recipe.name });
+            state.todaySkips = state.todaySkips.filter(item => item.id !== recipe.id);
+            state.lastLog = '「' + recipe.name + '」已加入不喜欢（长期不推荐，可在「我的 → 我的偏好」恢复）。';
+        }
+        state.lastReset = null;
+        if (state.resultId === recipe.id) {
+            state.resultId = null;
+            state.selectedId = '';
+            state.empty = null;
+            revealInternal();
+            const next = currentResult();
+            if (next) state.lastLog += ' 已自动换一道：' + next.name + '。';
+            else state.lastLog += ' 当前筛选下没有其他可推荐的菜，显示冲突说明；不会自动放宽。';
+        } else {
+            reconcileHome();
+        }
+        setToast(kind === 'today' ? '已加入今天不想吃 · 明天自动恢复' : '已加入不喜欢 · 可在「我的 → 我的偏好」恢复');
+        renderAll();
+    }
+
+    function restoreItem(listKey, id) {
+        const item = state[listKey].find(x => x.id === id);
+        if (!item) return;
+        const label = listKey === 'todaySkips' ? '今天不想吃' : '不喜欢';
+        const ok = saveWithGuard(function () {
+            state[listKey] = state[listKey].filter(x => x.id !== id);
+            state.lastReset = null;
+            reconcileHome();
+            state.lastLog = '已恢复「' + item.name + '」（从' + label + '移除）；昨天/长期排除不影响其他偏好。';
+        }, '恢复排除项');
+        if (!ok) state.lastLog = '恢复保存失败：「' + item.name + '」仍在' + label + '中；原设置保持不变。';
+        renderAll();
+    }
+
+    function togglePref(kind, value) {
+        if (kind !== 'cuisines' && kind !== 'styles') return;
+        const current = state.prefs[kind].slice();
+        const next = current.includes(value) ? current.filter(v => v !== value) : current.concat(value);
+        const nextPrefs = { cuisines: state.prefs.cuisines.slice(), styles: state.prefs.styles.slice() };
+        nextPrefs[kind] = next;
+        const ok = saveWithGuard(function () {
+            state.prefs = nextPrefs;
+            state.lastReset = null;
+            const hadResult = !!state.resultId;
+            reconcileHome();
+            state.lastLog = '偏好已保存：菜系 ' + (nextPrefs.cuisines.join('、') || '未设置')
+                + ' · 口味 ' + (nextPrefs.styles.join('、') || '未设置') + '。'
+                + (hadResult && state.resultId ? ' 当前结果保留，换一道与下次揭晓按新偏好生效。' : '');
+        }, '偏好');
+        if (!ok) {
+            state.lastLog = '偏好保存失败：保持上一次保存的偏好与当前结果；关闭「模拟保存失败」后可点重试。';
+        }
+        renderAll();
+    }
+
+    function retrySave() {
+        if (!state.pendingSave) return;
+        if (state.failSave) {
+            state.saveError = '仍然保存失败，已保留原设置；请先关闭左侧「模拟保存失败」再重试。';
+            setToast('仍然保存失败，已保留原设置');
+            state.lastLog = '重试失败：偏好仍未改动，原设置保留。';
+            renderAll();
+            return;
+        }
+        const fn = state.pendingSave;
+        state.pendingSave = null;
+        state.saveError = '';
+        fn();
+        setToast('保存成功');
+        renderAll();
+    }
+
+    function openResetConfirm() {
+        state.sheet = { type: 'resetConfirm', error: '' };
+        renderAll();
+    }
+
+    function confirmReset() {
+        const sheet = state.sheet;
+        if (!sheet || sheet.type !== 'resetConfirm') return;
+        if (state.failSave) {
+            sheet.error = '保存失败，偏好未改动；关闭左侧「模拟保存失败」后可重试或取消。';
+            state.lastLog = '重置保存失败：全部偏好与排除项保持不变。';
+            renderAll();
+            return;
+        }
+        const prefCount = state.prefs.cuisines.length + state.prefs.styles.length;
+        const todayCount = effectiveTodaySkips().length;
+        const dislikeCount = state.dislikes.length;
+        const cleared = prefCount + todayCount + dislikeCount;
+        state.prefs = { cuisines: [], styles: [] };
+        state.todaySkips = [];
+        state.dislikes = [];
+        closeSheet();
+        state.saveError = '';
+        state.pendingSave = null;
+        state.lastReset = { cleared: cleared, at: state.today };
+        reconcileHome();
+        state.lastLog = '已重置偏好：清除 ' + cleared + ' 项（口味偏好 ' + prefCount + ' 项、今天不想吃 ' + todayCount + ' 道、不喜欢 ' + dislikeCount + ' 道）。库存、收藏、推荐记录与转盘设置未改动。';
+        setToast('已重置偏好 · 其他数据未改动');
+        renderAll();
+    }
+
+    function goNextDay() {
+        const before = state.todaySkips.length;
+        const activeBefore = effectiveTodaySkips().length;
+        state.today = nextDateStr(state.today);
+        const kept = state.todaySkips.filter(item => item.date === state.today);
+        const removed = before - kept.length;
+        state.todaySkips = kept;
+        state.resultId = null;
+        state.selectedId = '';
+        state.empty = null;
+        state.sheet = null;
+        state.saveError = '';
+        state.pendingSave = null;
+        state.lastReset = null;
+        state.lastLog = '模拟到 ' + state.today + '：' + removed + ' 道「今天不想吃」已失效并清理'
+            + (activeBefore ? '' : '（原本无生效项）')
+            + '；' + state.dislikes.length + ' 道「不喜欢」继续保留。点击揭晓重新验证。';
+        setToast('已到次日 · 今天不想吃已失效');
+        renderAll();
+    }
+
+    /* ---------- 事件绑定 ---------- */
+    phone.addEventListener('click', function (event) {
+        if (event.target.classList && event.target.classList.contains('sheet-mask')) {
+            closeSheet();
+            renderAll();
+            return;
+        }
+        const el = event.target.closest('[data-action]');
+        if (!el || el.disabled) return;
+        const action = el.dataset.action;
+        if (action === 'reveal') {
+            handleReveal();
+        } else if (action === 'choose') {
+            chooseCurrent();
+        } else if (action === 'cover') {
+            closeSheet();
+            state.resultId = null;
+            state.empty = null;
+            state.selectedId = '';
+            state.lastLog = '已盖上餐盖，等待重新揭晓；偏好与排除项保留。';
+            renderAll();
+        } else if (action === 'open-settings') {
+            openSettings(false);
+        } else if (action === 'open-settings-excl') {
+            openSettings(true);
+        } else if (action === 'back-settings') {
+            backFromSettings();
+        } else if (action === 'open-list') {
+            openList();
+        } else if (action === 'back-home') {
+            closeSheet();
+            state.page = 'home';
+            renderAll();
+        } else if (action === 'open-filters') {
+            closeSheet();
+            openFilters();
+        } else if (action === 'close-sheet') {
+            closeSheet();
+            renderAll();
+        } else if (action === 'quick-filter') {
+            quickFilter(el.dataset.key);
+        } else if (action === 'reset-filter') {
+            applyFilter({ cuisine: 'all', category: 'all', tags: [] }, '已清空筛选，偏好与排除项保持不变。');
+        } else if (action === 'draft-chip') {
+            draftChip(el.dataset.group, el.dataset.value);
+        } else if (action === 'filter-draft-reset') {
+            if (state.sheet && state.sheet.type === 'filters') {
+                state.sheet.draft = { cuisine: 'all', category: 'all', tags: [] };
+                renderAll();
+            }
+        } else if (action === 'filter-confirm') {
+            confirmFilter();
+        } else if (action === 'open-feedback') {
+            if (state.resultId) openFeedback(state.resultId);
+        } else if (action === 'open-feedback-row') {
+            openFeedback(el.dataset.id);
+        } else if (action === 'feedback-kind') {
+            submitFeedback(el.dataset.kind);
+        } else if (action === 'feedback-retry') {
+            if (state.sheet && state.sheet.type === 'feedback') {
+                const kind = state.sheet.pending || 'today';
+                if (state.failSave) {
+                    state.sheet.error = '仍保存失败，未添加记录；请先关闭左侧「模拟保存失败」再重试。';
+                    renderAll();
+                } else {
+                    submitFeedback(kind);
+                }
+            }
+        } else if (action === 'pick-row') {
+            pickRow(el.dataset.id);
+        } else if (action === 'restore-today') {
+            restoreItem('todaySkips', el.dataset.id);
+        } else if (action === 'restore-dislike') {
+            restoreItem('dislikes', el.dataset.id);
+        } else if (action === 'toggle-pref') {
+            togglePref(el.dataset.kind, el.dataset.value);
+        } else if (action === 'retry-save') {
+            retrySave();
+        } else if (action === 'open-reset') {
+            openResetConfirm();
+        } else if (action === 'confirm-reset') {
+            confirmReset();
+        }
+    });
+
+    scenarioButtons.addEventListener('click', function (event) {
+        const el = event.target.closest('[data-scenario]');
+        if (el) setScenario(el.dataset.scenario);
+    });
+
+    failToggle.addEventListener('change', function () {
+        state.failSave = failToggle.checked;
+        state.lastLog = state.failSave
+            ? '已开启模拟保存失败：之后的偏好设置/恢复/重置与「不想吃」反馈会失败并保留原状态。'
+            : '已关闭模拟保存失败：可点界面里的重试，或重新操作。';
+        renderAll();
+    });
+
+    nextDayBtn.addEventListener('click', function () {
+        goNextDay();
+    });
+
+    setScenario('zero');
+})();
+</script>
+</body>
+</html>

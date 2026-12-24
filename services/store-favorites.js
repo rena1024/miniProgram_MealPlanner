@@ -131,6 +131,15 @@ class StoreFavoritesService {
         return this.persist(next);
     }
 
+    // 取消收藏后撤销：恢复原记录并保留原 savedAt，重复恢复不产生重复项。
+    restoreFavorite(item) {
+        if (!item || typeof item !== 'object') return false;
+        const record = normalizeRecord(item);
+        if (!record) return false;
+        const next = [record].concat(this.getItems().filter(existing => existing.key !== record.key));
+        return this.persist(next);
+    }
+
     toggleFavorite(candidate) {
         if (candidate && candidate.source && (candidate.storeId || candidate.id)) {
             if (this.isFavorite(candidate.source, candidate.storeId || candidate.id)) {

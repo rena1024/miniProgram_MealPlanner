@@ -269,6 +269,62 @@ test('在家做选定后进入菜谱详情，出去吃暂不跳转', () => {
     page.onUnload();
 });
 
+test('首页选定记录最近尝试的菜与最近吃过的店，记录失败不阻断主流程', () => {
+    inventory.items = [];
+    const { page, storage } = createHome();
+    const first = recipes.localCandidates()[0];
+    const second = recipes.localCandidates()[1];
+    page.current = first;
+    page.setData({ out: false, result: { title: first.title, reason: '', art: '' } });
+    page.choose();
+    assert.equal(storage.recentTriedDishes.length, 1);
+    assert.equal(storage.recentTriedDishes[0].name, first.title);
+    assert.equal(storage.recentTriedDishes[0].id, first.id);
+
+    page.current = second;
+    page.setData({ chosen: '', result: { title: second.title, reason: '', art: '' } });
+    page.choose();
+    assert.deepEqual(storage.recentTriedDishes.map(item => item.name), [second.title, first.title]);
+
+    page.current = first;
+    page.setData({ chosen: '', result: { title: first.title, reason: '', art: '' } });
+    page.choose();
+    assert.deepEqual(storage.recentTriedDishes.map(item => item.name), [first.title, second.title]);
+
+    page.current = { id: 'poi_1', source: 'nearby', name: '示例餐厅1', title: '示例餐厅1', address: '合成路 1 号', latitude: 31.1, longitude: 121.1 };
+    page.setData({ out: true, chosen: '', result: { title: '示例餐厅1', reason: '', art: '' } });
+    page.choose();
+    assert.equal(storage.recentEatenStores.length, 1);
+    assert.equal(storage.recentEatenStores[0].key, 'nearby:poi_1');
+    assert.equal(storage.recentEatenStores[0].name, '示例餐厅1');
+
+    page.current = { id: 'food_0', source: 'food', name: '火锅', title: '火锅' };
+    page.setData({ out: true, chosen: '', result: { title: '火锅', reason: '', art: '' } });
+    page.choose();
+    assert.equal(storage.recentEatenStores.length, 1);
+    assert.equal(storage.mealChoice.key, 'out:火锅');
+
+    const toasts = [];
+    global.wx.showToast = options => toasts.push(options);
+    const originalSet = global.wx.setStorageSync;
+    global.wx.setStorageSync = (key, value) => {
+        if (key === 'recentTriedDishes' || key === 'recentEatenStores') throw new Error('quota');
+        return originalSet(key, value);
+    };
+    page.current = first;
+    page.setData({ out: false, chosen: '', result: { title: first.title, reason: '', art: '' } });
+    page.choose();
+    assert.equal(storage.mealChoice.key, 'home:' + first.title);
+    assert.ok(toasts.some(item => item.title.includes('最近尝试记录未保存')));
+
+    page.current = { id: 'poi_1', source: 'nearby', name: '示例餐厅1', title: '示例餐厅1', latitude: 31.1, longitude: 121.1 };
+    page.setData({ out: true, chosen: '', result: { title: '示例餐厅1', reason: '', art: '' } });
+    page.choose();
+    assert.equal(storage.mealChoice.key, 'out:示例餐厅1');
+    assert.ok(toasts.some(item => item.title.includes('最近吃过的店未保存')));
+    page.onUnload();
+});
+
 test('清库存只用有效库存，优先消耗今天到期的食材', () => {
     inventory.items = [item('米饭', -1), item('番茄', 0), item('青椒', 3)];
     const list = recipes.localCandidates({tags:['清库存']});
@@ -354,5 +410,63 @@ test('首页合并提示全部临期食材，推荐列表可按临期食材多�
     assert.equal(page.data.total, allUrgent.length);
     page.closeSheet();
     assert.equal(page.data.listMode, '');
+    page.onUnload();
+});
+
+test('首页有成品照时优先展示：揭晓主图、最近推荐与搜索列表缩略图，失效或删除后回退', () => {
+    const dishPhotos = require('../services/dish-photos');
+    inventory.items = [];
+    dishPhotos.photos = {};
+    const { page, storage } = createHome();
+    const recipe = recipes.localCandidates({ query: '西红柿炒鸡蛋' })[0];
+    assert.ok(recipe && recipe.id);
+    page.current = recipe;
+    page.setData({ out: false, result: page.decorateResult(recipe, 0) });
+    assert.equal(page.data.result.photo, '');
+    assert.ok(page.data.result.art);
+
+    // 上传成品照后返回首页，onShow 刷新揭晓主图与最近推荐缩略图
+    dishPhotos.photos = { [recipe.id]: { path: 'wxfile://usr/dish_1.jpg', savedAt: 1 } };
+    storage.recipeHistory = [{ id: recipe.id, title: recipe.title, tags: [] }];
+    page.onShow();
+    assert.equal(page.data.result.photo, 'wxfile://usr/dish_1.jpg');
+    const historyRow = page.data.history.find(r => r.title === recipe.title);
+    assert.equal(historyRow.photo, 'wxfile://usr/dish_1.jpg');
+
+    // 搜索/列表结果行同样读取成品照
+    page.openList(tap({ type: 'search' }));
+    page.searchInput({ detail: { value: '西红柿炒鸡蛋' } });
+    const rowIndex = page.data.rows.findIndex(r => r.id === recipe.id);
+    assert.ok(rowIndex >= 0);
+    assert.equal(page.data.rows[rowIndex].photo, 'wxfile://usr/dish_1.jpg');
+
+    // 单个缩略图加载失败只清空该项照片，保留默认插画和其他行
+    page.rowPhotoError({ currentTarget: { dataset: { index: rowIndex } } });
+    assert.equal(page.data.rows[rowIndex].photo, '');
+    assert.ok(page.data.rows[rowIndex].art);
+    const historyIndex = page.data.history.findIndex(r => r.title === recipe.title);
+    page.historyPhotoError({ currentTarget: { dataset: { index: historyIndex } } });
+    assert.equal(page.data.history[historyIndex].photo, '');
+    assert.ok(page.data.history[historyIndex].art);
+
+    // 主图加载失败回退远程图/默认插画；删除或替换后 onShow 同步
+    page.resultPhotoError();
+    assert.equal(page.data.result.photo, '');
+    dishPhotos.photos = { [recipe.id]: { path: 'wxfile://usr/dish_2.jpg', savedAt: 2 } };
+    page.onShow();
+    assert.equal(page.data.result.photo, 'wxfile://usr/dish_2.jpg');
+    dishPhotos.photos = {};
+    page.onShow();
+    assert.equal(page.data.result.photo, '');
+    assert.ok(page.data.result.art);
+
+    // 模板按成品照 → 远程图 → 默认分类插画顺序渲染
+    const homeWxml = fs.readFileSync(path.join(__dirname, '../pages/index/index.wxml'), 'utf8');
+    assert.ok(homeWxml.indexOf('result.photo') > 0);
+    assert.ok(homeWxml.indexOf('result.photo') < homeWxml.indexOf('result.image'));
+    assert.ok(homeWxml.indexOf('result.image') < homeWxml.indexOf('result.art'));
+    assert.ok(homeWxml.includes('historyPhotoError'));
+    assert.ok(homeWxml.includes('rowPhotoError'));
+    dishPhotos.photos = {};
     page.onUnload();
 });

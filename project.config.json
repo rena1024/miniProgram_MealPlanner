@@ -38,6 +38,14 @@
       {
         "type": "folder",
         "value": "tests"
+      },
+      {
+        "type": "file",
+        "value": "assets/home/cat-v2.png"
+      },
+      {
+        "type": "file",
+        "value": "assets/home/cat-out-v2.png"
       }
     ],
     "include": []

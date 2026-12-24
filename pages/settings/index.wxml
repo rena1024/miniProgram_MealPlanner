@@ -2,7 +2,7 @@
 <view class="container">
   <view class="section">
     <view class="section-title">猫爪指针</view>
-    <view class="section-desc">选择转盘顶部猫爪指针样式，可单只居中或五只一起；会保存到本机设置。</view>
+    <view class="section-desc">选择转盘顶部猫爪指针样式，可单只居中或五只一起。</view>
     <view class="paw-style-row">
       <view
         wx:for="{{pawStyles}}"
@@ -80,10 +80,10 @@
 
   <view class="section">
     <view class="section-header">
-      <view class="section-title">我的候选（默认来源）</view>
+      <view class="section-title">我的候选（默认）</view>
       <switch checked="{{customListMode}}" color="#EB502C" bindchange="onCustomListModeChange"/>
     </view>
-    <view class="section-desc">开启后，新会话首次进入附近默认抽取我的候选；之后仍可在附近页三个来源间主动切换。</view>
+    <view class="section-desc">开启后，首次进入「去哪吃」会默认抽取「我的候选」；之后仍可随时切换到附近门店或美食类型。</view>
     
     <view class="custom-list-area" wx:if="{{customListMode}}">
       <textarea 
@@ -93,7 +93,7 @@
         maxlength="-1" 
         bindinput="onCustomListInput"
       />
-      <view class="hint">已识别 {{customItemsCount}} 个选项 · 临时排除只在附近页本次会话生效，不会写入这里</view>
+      <view class="hint">已识别 {{customItemsCount}} 个选项 · 在「去哪吃」暂时排除的候选不会影响这里</view>
     </view>
   </view>
 

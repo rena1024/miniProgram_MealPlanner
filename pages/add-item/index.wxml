@@ -43,29 +43,31 @@
 
   <block wx:elif="{{mode === 'recent'}}">
     <view class="sub-head">
-      <button class="back-to-entry" bindtap="onBackToEntry">‹ 选择其他方式</button>
-      <text class="ui-muted">点击最近食材带入草稿</text>
+      <text class="ui-muted">点击食材单项带入；勾选左侧可批量添加</text>
     </view>
     <view wx:if="{{recentItems.length}}">
-      <button class="recent-item" wx:for="{{recentItems}}" wx:key="name" data-name="{{item.name}}" bindtap="onRecentPick">
-        <text class="recent-icon">{{item.icon}}</text>
-        <view class="recent-main">
-          <text class="recent-name">{{item.name}}</text>
-          <text class="ui-muted">{{item.quantityText}}</text>
-        </view>
-        <text class="method-arrow">›</text>
-      </button>
+      <view class="recent-row" wx:for="{{recentItems}}" wx:key="name">
+        <button class="recent-check {{item.selected ? 'checked' : ''}}" data-index="{{index}}" bindtap="onRecentToggle" aria-label="{{item.selected ? '取消选择' : '选择'}}">{{item.selected ? '✓' : ''}}</button>
+        <button class="recent-item" data-name="{{item.name}}" bindtap="onRecentPick">
+          <text class="recent-icon">{{item.icon}}</text>
+          <view class="recent-main">
+            <text class="recent-name">{{item.name}}</text>
+            <text class="ui-muted">{{item.quantityText}}</text>
+          </view>
+          <text class="method-arrow">›</text>
+        </button>
+      </view>
+      <button class="btn-save recent-batch-btn" disabled="{{recentSelectedCount === 0}}" bindtap="onRecentBatchAdd">批量添加（{{recentSelectedCount}}）</button>
     </view>
     <view wx:else class="ui-empty">
       <text class="ui-empty-icon">🕘</text>
       <text class="ui-empty-title">还没有最近添加记录</text>
-      <text class="ui-empty-hint">可以返回选择手动录入或多行文本。</text>
+      <text class="ui-empty-hint">可以退出后选择手动录入或多行文本。</text>
     </view>
   </block>
 
   <block wx:elif="{{mode === 'multi'}}">
     <view class="multi-wrap">
-      <button wx:if="{{fromEntry}}" class="back-to-entry" bindtap="onBackToEntry">‹ 选择其他方式</button>
       <view class="ui-muted">每行一条，例如“鸡蛋6个”“土豆500g”“牛奶”。无法判断的行会标记待确认，可在下一步复核。</view>
       <textarea class="multi-textarea" placeholder="请输入或粘贴多行食材" value="{{multiText}}" bindinput="onMultiInput" maxlength="-1"/>
       <button class="btn-save" bindtap="onParseMulti">解析并进入复核</button>
@@ -73,9 +75,6 @@
   </block>
 
   <block wx:else>
-    <view wx:if="{{fromEntry}}" class="back-line">
-      <button class="back-to-entry" bindtap="onBackToEntry">‹ 选择其他方式</button>
-    </view>
     <view class="form-group">
       <view wx:if="{{isRecent}}" class="recent-tip">已从最近添加带入，可修改后再保存</view>
       <view class="form-item">
@@ -105,7 +104,7 @@
       <view wx:if="{{quantityMode === 'presence'}}" class="form-item">
         <text class="label">状态</text>
         <view class="control">
-          <text class="presence-note">有 · 数量未记录（不会默认填 1）</text>
+          <text class="presence-note">有 · 数量未记录</text>
         </view>
       </view>
 

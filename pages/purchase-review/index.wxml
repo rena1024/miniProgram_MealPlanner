@@ -15,9 +15,9 @@
       </view>
 
       <view class="review-hint">
-        <text wx:if="{{awaitingSync}}">当前库存已写入，字段已锁定；继续只更新清单，不会重复入库。</text>
+        <text wx:if="{{awaitingSync}}">这些食材已经加入库存，内容暂时不能修改；继续只会更新购物清单，不会重复加入库存。</text>
         <block wx:else>
-          <text>取消勾选暂不入库；“跳过非食材”不写入库存；数量未写明时按「只记有无」保存。</text>
+          <text>取消勾选则暂不加入库存；点“跳过非食材”不会记入库存；没写数量的会按「只记有无」保存。</text>
           <text wx:if="{{hasEstimatedDates}}">日期为按名称估算，请按实际购买情况确认。</text>
         </block>
       </view>
@@ -41,7 +41,7 @@
               <text class="ui-tag ui-tag-blue" wx:for="{{item.recipes}}" wx:for-item="recipeName" wx:key="*this">{{recipeName}}</text>
             </block>
             <text wx:else class="ui-tag">自由添加</text>
-            <text wx:if="{{item.legacyChecked}}" class="ui-tag ui-tag-warn">旧数据</text>
+            <text wx:if="{{item.legacyChecked}}" class="ui-tag ui-tag-warn">旧记录</text>
             <text wx:if="{{item.skip}}" class="ui-tag">无需入库</text>
             <text wx:if="{{item.skip && item.skipReason}}" class="ui-tag ui-tag-warn">{{item.skipReason}}</text>
             <text wx:if="{{!item.skip}}" class="ui-tag ui-tag-orange">待复核入库</text>
@@ -172,7 +172,7 @@
 
       <view class="result-actions">
         <button class="ui-btn ui-btn-primary" bindtap="onViewInventory">查看库存</button>
-        <view wx:if="{{result.recipeActions.length}}" class="recipe-tip ui-muted">回到来源菜谱会按最新库存重新计算缺料：</view>
+        <view wx:if="{{result.recipeActions.length}}" class="recipe-tip ui-muted">回到原菜谱，会按最新库存重新计算还缺什么：</view>
         <button wx:for="{{result.recipeActions}}" wx:key="name" class="ui-btn" data-name="{{item.name}}" bindtap="onBackToRecipe">{{item.label}}</button>
         <button class="ui-btn ui-btn-ghost" bindtap="onBackToShopping">{{result.backLabel}}</button>
       </view>

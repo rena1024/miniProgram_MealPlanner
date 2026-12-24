@@ -68,6 +68,7 @@ node --test tests/*.test.js             # 全量回归（含 tests/recipe-import
 - 不编造用量、步骤或卡路里：源缺少卡路里时 `calories: null`；未知用量（适量/少许/公式/无法拆分）保留 `rawText`，置 `amountUnknown: true`，`amount`/`unit` 为空并附 `confirmReason`，页面显示「用量待确认」；范围/公式/份数换算用量保留原文并带 `confirmReason`。
 - `steps` 为 `{ text, index }` 连续编号；`tips` 由「附加内容」多条以 `；` 拼接；`note` 为标题后的简介段落。
 - `source.path` 为 `dishes/<id>.md`，`source.commit` 固定为上述提交；成品图默认不打包（`image: ""`），页面按分类使用插画兜底。
+- `services/local_recipes.js` 必须保持紧凑单行输出（文件内带 `// prettier-ignore`，不要用 Prettier 展开为多行），以控制小程序源码包体积；`project.config.json` 的 `packOptions.ignore` 同时忽略仓库中保留但不参与运行的新版猫餐盖图 `assets/home/cat-v2.png` 与 `assets/home/cat-out-v2.png`。
 - 原图不打包，步骤展示文本必须能脱离图片独立执行：源步骤中的 `【参见图一】`、`（如图 4, 5, 6）`、`收汁到下图后`、`参考附件链接中的图片` 等指代通过 `stepOverrides` 人工校对清理或改写为文字判断标准；`validate.mjs` 会拒绝步骤文本残留 `参见图/见图/如图/下图/上图/附件链接中的图片/参考图/配图/插图/网图/图X` 等图片指代（不影响“图省事”这类普通用词）。`tips` 当前页面不展示，未纳入该校验。
 - 解析失败或异常（缺标题、无食材、无步骤、未知目录、重名）记录在解析报告/导入报告，不静默丢弃。
 

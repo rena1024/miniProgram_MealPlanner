@@ -371,7 +371,7 @@ test('库存已写但清单更新失败，多次点击与重启继续均不重�
     page.onPrimary();
     assert.equal(page.data.mode, 'review');
     assert.equal(page.data.awaitingSync, true);
-    assert.match(page.data.banner.text, /库存已写入/);
+    assert.match(page.data.banner.text, /已加入库存/);
     assert.equal(/操作号|批次|op_/.test(page.data.banner.text), false);
     assert.equal(store.inventory_data.length, 5);
     const op = stockOperation.getRecoverableOperation();
@@ -388,7 +388,7 @@ test('库存已写但清单更新失败，多次点击与重启继续均不重�
     assert.equal(restarted.data.operationId, opId);
     assert.equal(restarted.data.drafts.length, 2);
     assert.equal(restarted.data.locked, true);
-    assert.match(restarted.data.banner.text, /未完成入库/);
+    assert.match(restarted.data.banner.text, /还没全部完成/);
     writeHook = null;
     restarted.onPrimary();
     assert.equal(restarted.data.mode, 'result');
@@ -584,7 +584,7 @@ test('购物清单页区分四态、自由添加、继续未完成操作与清�
     assert.equal(page.data.counts.purchased, 2);
     page.onToggleCheck({ currentTarget: { dataset: { id: 'd' } } });
     assert.equal(page.data.counts.processed, 1);
-    assert.ok(toasts.some(item => /不能通过取消勾选回退库存/.test(item.title)));
+    assert.ok(toasts.some(item => /不能取消勾选/.test(item.title)));
 
     navs.to.length = 0;
     page.onOpenReview();
@@ -733,7 +733,7 @@ test('全选后批量删除只清已购待处理，菜谱标签数据保留，�
     assert.ok(guardedPage.data.recoverable);
     toasts.length = 0;
     guardedPage.onRemoveSelected();
-    assert.ok(toasts.some(item => /请先完成未完成的入库操作/.test(item.title)));
+    assert.ok(toasts.some(item => /请先完成上次的入库/.test(item.title)));
     assert.equal(store.shoppingList.length, 1);
 });
 

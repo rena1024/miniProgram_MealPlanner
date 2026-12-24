@@ -230,7 +230,7 @@ function buildInventoryPayload(row, operationId) {
 function applyStockChange(operationId, changes) {
     const id = String(operationId || '').trim();
     if (!id || !Array.isArray(changes) || !changes.length) {
-        return { ok: false, status: 'invalid', errors: ['缺少操作号或入库内容'] };
+        return { ok: false, status: 'invalid', errors: ['缺少入库内容，请重试'] };
     }
     const preview = previewStockChange(changes, [], id);
     if (!preview.ok) {
@@ -243,7 +243,7 @@ function applyStockChange(operationId, changes) {
             ok: false,
             status: 'storage_error',
             operationId: id,
-            message: '操作记录读取失败，请重试；原数据未被覆盖。'
+            message: '暂时无法读取入库记录，请重试；原有数据保持不变。'
         };
     }
     const operations = raw.operations;
@@ -252,7 +252,7 @@ function applyStockChange(operationId, changes) {
 
     if (op) {
         if (op.status === 'superseded') {
-            return { ok: false, status: 'superseded', operationId: id, message: '旧操作号已失效，请重新预览后确认。' };
+            return { ok: false, status: 'superseded', operationId: id, message: '入库内容已更新，请重新核对后再确认。' };
         }
         if (!Array.isArray(op.rows)) op.rows = [];
         for (const change of preview.rows) {
@@ -262,7 +262,7 @@ function applyStockChange(operationId, changes) {
                     ok: false,
                     status: 'changed',
                     operationId: id,
-                    message: '操作内容已变化，已拒绝旧操作号；请重新预览后确认。'
+                    message: '内容已变化，请重新核对后再确认。'
                 };
             }
         }
@@ -317,7 +317,7 @@ function applyStockChange(operationId, changes) {
                 ok: false,
                 status: 'storage_error',
                 operationId: id,
-                message: '未完成操作保存失败，请重试。'
+                message: '保存入库进度失败，请重试。'
             };
         }
     }
@@ -381,7 +381,7 @@ function applyStockChange(operationId, changes) {
             skipped: counts.skipped,
             failed: counts.failed,
             pending: counts.pending,
-            message: '操作进度保存失败；已写入库存的批次不会重复。'
+            message: '入库进度保存失败；已加入库存的食材不会重复增加。'
         };
     }
 
@@ -404,7 +404,7 @@ function applyStockChange(operationId, changes) {
                 skipped: counts.skipped,
                 failed: counts.failed,
                 pending: counts.pending,
-                errors: ['库存已写入，但购物清单读取失败，请重试']
+                errors: ['食材已加入库存，但购物清单读取失败，请重试']
             };
         }
         const list = shoppingListService.getItems().slice();
@@ -456,7 +456,7 @@ function applyStockChange(operationId, changes) {
                 skipped: counts.skipped,
                 failed: counts.failed,
                 pending: counts.pending,
-                errors: ['库存已写入，但清单更新失败，请重试']
+                errors: ['食材已加入库存，但购物清单更新失败，请重试']
             };
         }
         syncable.forEach(row => { row.shoppingSynced = true; });
@@ -511,7 +511,7 @@ function applyStockChange(operationId, changes) {
             skipped: counts.skipped,
             failed: 0,
             pending: 0,
-            message: '操作记录保存失败，请重试。'
+            message: '入库记录保存失败，请重试。'
         };
     }
     return {

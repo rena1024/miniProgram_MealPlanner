@@ -151,7 +151,7 @@
               <text>{{recipeText.servings}}</text>
             </view>
             <view wx:if="{{recipeText.note}}" class="hero-note">{{recipeText.note}}</view>
-            <view wx:if="{{isInstant}}" class="note-card info">速食说明：需要自备商品本身与冲泡条件，不推断家里已有该商品。</view>
+            <view wx:if="{{isInstant}}" class="note-card info">速食说明：需要自备该商品和冲泡条件，不会自动算作家里有。</view>
           </view>
         </view>
 
@@ -174,9 +174,7 @@
                   </view>
                 </view>
                 <text wx:if="{{item.amountText}}" class="ing-amount">用量 {{item.amountText}}</text>
-              </view>
-              <view wx:if="{{item.manual}}" class="ing-actions-row">
-                <button class="action-btn" data-index="{{item.index}}" bindtap="clearManualHave">改回还缺</button>
+                <button wx:if="{{item.manual}}" class="action-btn row-action-btn" data-index="{{item.index}}" bindtap="clearManualHave">还缺</button>
               </view>
             </view>
           </view>
@@ -198,11 +196,9 @@
                       <text wx:if="{{item.inList}}" class="ui-tag ui-tag-blue">已在清单</text>
                       <text wx:if="{{item.reason}}" class="ing-hint">{{item.reason}}</text>
                     </view>
-                    <view wx:if="{{item.amountText}}" class="ing-meta-line">
-                      <text class="ing-amount">用量 {{item.amountText}}</text>
-                    </view>
                   </view>
-                  <button class="action-btn have-btn" data-index="{{item.index}}" bindtap="markMissingHave">我有</button>
+                  <text wx:if="{{item.amountText}}" class="ing-amount">用量 {{item.amountText}}</text>
+                  <button class="action-btn row-action-btn" data-index="{{item.index}}" bindtap="markMissingHave">我有</button>
                 </view>
               </view>
             </view>
@@ -238,7 +234,7 @@
             </view>
           </block>
 
-          <view wx:if="{{!haveItems.length && !missingItems.length && !confirmItems.length}}" class="note-card info">这道菜没有结构化的食材清单。</view>
+          <view wx:if="{{!haveItems.length && !missingItems.length && !confirmItems.length}}" class="note-card info">这道菜暂时没有食材清单。</view>
         </view>
 
         <view id="steps-section" class="section">
@@ -277,14 +273,14 @@
               </view>
             </block>
           </view>
-          <view wx:else class="note-card warn">暂无烹饪步骤，资料待补充；这里不会出现无效的“开始做”按钮。</view>
+          <view wx:else class="note-card warn">暂无烹饪步骤，资料待补充。</view>
           <view wx:if="{{optionalStepGroups.length}}" class="optional-groups">
             <view class="optional-group" wx:for="{{optionalStepGroups}}" wx:key="id">
               <view class="optional-group-head">
                 <text class="optional-group-title">{{item.title}}</text>
                 <text class="ui-tag ui-tag-warn">可选搭配</text>
               </view>
-              <text class="optional-group-note">这是可选搭配做法，不属于主步骤，也不会出现在「分步看做法」里。</text>
+              <text class="optional-group-note">这是可选搭配做法，不计入主步骤，也不会出现在「分步看做法」中。</text>
               <view class="optional-step-list">
                 <view class="step-item" wx:for="{{item.steps}}" wx:for-item="step" wx:key="id">
                   <view class="step-num optional">{{step.index}}</view>

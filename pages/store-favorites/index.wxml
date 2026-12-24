@@ -1,0 +1,34 @@
+<!--pages/store-favorites/index.wxml-->
+<view class="ui-page store-favorites-page">
+  <view class="page-head">
+    <text class="ui-page-title">我收藏的店</text>
+    <text class="ui-muted">共 {{totalCount}} 家</text>
+  </view>
+
+  <view wx:if="{{banner}}" class="ui-banner ui-banner-{{banner.type}}">
+    <text>{{banner.text}}</text>
+    <view wx:if="{{banner.undo}}" class="ui-banner-actions">
+      <button class="ui-banner-action" bindtap="onUndoRemove">撤销</button>
+      <button class="ui-banner-action" bindtap="clearBanner">关闭</button>
+    </view>
+  </view>
+
+  <view wx:if="{{stores.length}}" class="store-list">
+    <view wx:for="{{stores}}" wx:key="key" class="store-row">
+      <button class="store-main" data-key="{{item.key}}" bindtap="openStoreLocation">
+        <text class="store-name">{{item.name}}</text>
+        <view class="store-address">{{item.addressText}}</view>
+        <view wx:if="{{!item.hasLocation}}" class="store-warn">缺少位置信息，暂不能导航</view>
+      </button>
+      <button class="store-btn store-btn-remove" data-key="{{item.key}}" bindtap="removeStoreFavorite">取消收藏</button>
+    </view>
+  </view>
+
+  <view wx:else class="ui-empty">
+    <text class="ui-empty-icon">🏪</text>
+    <text class="ui-empty-title">还没有收藏的门店</text>
+    <text class="ui-empty-hint">在首页「出去吃」或去哪吃结果中点击收藏门店后，会显示在这里。</text>
+  </view>
+
+  <view class="page-note ui-muted">点击店名可打开地图导航；这里只显示你收藏的门店，收藏不代表实际到店。</view>
+</view>

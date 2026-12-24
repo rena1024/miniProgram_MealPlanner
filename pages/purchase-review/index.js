@@ -147,7 +147,7 @@ function recoveryBanner(op) {
     if (op.status === 'awaiting_sync') {
         return {
             type: 'error',
-            text: `发现未完成入库：库存已写入 ${counts.applied} 项，清单仍未更新。继续完成只更新清单，不会重复入库。`,
+            text: `上次入库还没全部完成：已有 ${counts.applied} 项加入库存，购物清单还未更新。继续只会更新清单，不会重复加入库存。`,
             action: 'retry',
             actionText: '继续更新清单'
         };
@@ -155,14 +155,14 @@ function recoveryBanner(op) {
     if (op.status === 'partial_failed') {
         return {
             type: 'error',
-            text: `发现未完成入库：已入库 ${counts.applied} 项，失败 ${counts.failed} 项。失败项已保留输入，可直接重试。`,
+            text: `上次入库没有全部完成：已加入库存 ${counts.applied} 项，失败 ${counts.failed} 项。失败项的输入已保留，可以直接重试。`,
             action: '',
             actionText: ''
         };
     }
     return {
         type: 'info',
-        text: '发现未完成入库，可继续完成。',
+        text: '上次入库还没完成，可以继续处理。',
         action: '',
         actionText: ''
     };
@@ -179,7 +179,7 @@ function resultRecords(rows) {
             const location = LOCATIONS.find(entry => entry.id === row.location);
             const locationText = location ? location.name : '位置待确认';
             const recipes = Array.isArray(row.recipes) ? row.recipes : [];
-            const sourceText = recipes.length ? `来源：${recipes.join('、')}` : '自由添加';
+            const sourceText = recipes.length ? `来自菜谱：${recipes.join('、')}` : '自由添加';
             return {
                 key: row.lineId || row.batchId || row.shoppingItemId,
                 name: row.name,
@@ -277,9 +277,9 @@ Page({
         else if (skippedCount) primaryText = `确认跳过（${skippedCount}）`;
         else primaryText = '请选择要处理的食材';
 
-        let footerSub = '库存成功写入后再更新清单';
-        if (saving) footerSub = '保存中，按钮已锁定';
-        else if (awaitingSync) footerSub = '库存已写入，继续只更新清单';
+        let footerSub = '确认后先加入库存，再更新购物清单';
+        if (saving) footerSub = '正在保存，请稍候';
+        else if (awaitingSync) footerSub = '食材已加入库存，继续更新清单';
         else if (failedCount) footerSub = '失败项已保留，可直接重试';
         const hasEstimatedDates = needsDateNotice(drafts);
 
@@ -465,7 +465,7 @@ Page({
         if (hasErrors) {
             this.setData({
                 drafts: drafts.slice(),
-                banner: { type: 'error', text: '有食材字段待确认，请先修正标红项；所有输入已保留。' },
+                banner: { type: 'error', text: '有食材信息待确认，请先修正标红项；所有输入已保留。' },
                 bannerAction: '',
                 bannerActionText: ''
             });
@@ -478,14 +478,14 @@ Page({
         if (forceNew && existingOp) {
             if (existingOp.status === 'awaiting_sync') {
                 this.setData({
-                    banner: { type: 'error', text: '库存已写入，当前只能继续更新清单，不能修改后新建操作。' }
+                    banner: { type: 'error', text: '这些食材已加入库存，当前只能继续更新清单，不能修改后重新提交。' }
                 });
                 this.refreshCounts();
                 return;
             }
             if (!stockOperation.supersedeOperation(existingOp.operationId)) {
                 this.setData({
-                    banner: { type: 'error', text: '旧操作暂时无法结束，请稍后重试；输入已保留。' }
+                    banner: { type: 'error', text: '上次入库暂时无法完成，请稍后重试；输入已保留。' }
                 });
                 this.refreshCounts();
                 return;
@@ -528,7 +528,7 @@ Page({
             });
             this.setData({
                 drafts: drafts.slice(),
-                banner: { type: 'error', text: '有食材字段待确认，请先修正标红项；所有输入已保留。' },
+                banner: { type: 'error', text: '有食材信息待确认，请先修正标红项；所有输入已保留。' },
                 bannerAction: '',
                 bannerActionText: ''
             });
@@ -583,7 +583,7 @@ Page({
         if (result.status === 'awaiting_sync') {
             const message = result.message
                 || (Array.isArray(result.errors) ? result.errors.join('；') : '')
-                || '库存已写入，但清单更新失败，请重试。';
+                || '食材已加入库存，但购物清单更新失败，请重试。';
             this.operationId = result.operationId || this.operationId;
             this.setData({
                 saving: false,
@@ -660,7 +660,7 @@ Page({
         const remainingPurchased = shoppingListService.getPurchasedCount();
         const pendingCount = shoppingListService.getPendingCount();
         const defaultedNotice = defaultedTotal
-            ? `提示：其中 ${defaultedTotal} 项未填写数量，已按“只记有无”保存（未默认填 1）。`
+            ? `提示：其中 ${defaultedTotal} 项未填写数量，已按“只记有无”保存。`
             : '';
         if ((defaultedCount || defaultedTotal) && typeof wx.showToast === 'function') {
             wx.showToast({
@@ -681,7 +681,7 @@ Page({
             recipeActions: recipeNames.map(name => ({ name, label: `回到${name}` })),
             remainingPurchased,
             remainingNotice: remainingPurchased
-                ? `还有 ${remainingPurchased} 项已购待处理保留在清单，未纳入本次操作；可继续复核入库。`
+                ? `还有 ${remainingPurchased} 项已购待处理留在清单里，本次没有处理；可以继续复核入库。`
                 : '',
             todoNotice: `待购数量已更新：待购 ${pendingCount} 样${remainingPurchased ? ` · 已购待处理 ${remainingPurchased} 项` : ''}。取消已购勾选不能撤销已完成入库。`,
             backLabel: remainingPurchased
