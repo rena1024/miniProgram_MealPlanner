@@ -6,6 +6,7 @@ const inventoryService = require('../../services/inventory');
 const shoppingListService = require('../../services/shopping-list');
 const favoritesService = require('../../services/favorites');
 const dishPhotosService = require('../../services/dish-photos');
+const cookedService = require('../../services/cooked');
 
 const PROGRESS_KEY = 'cookingProgress';
 
@@ -277,7 +278,10 @@ Page({
             photoSaving: false,
             photoBanner: null
         });
-        toast(replacing ? '成品照已更换，仅保存在本机' : '成品照已保存，仅保存在本机');
+        const cookedSaved = cookedService.touchCooked(this.recipe);
+        const savedText = replacing ? '成品照已更换，仅保存在本机' : '成品照已保存，仅保存在本机';
+        if (!cookedSaved) console.warn('成品照已保存，但做过记录保存失败');
+        toast(cookedSaved ? savedText : savedText + '，但做过记录未保存');
     },
 
     onRetryPhotoSave() {

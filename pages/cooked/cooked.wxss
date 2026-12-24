@@ -40,7 +40,7 @@
 
 .recipe-card {
   width: calc(100% - 140rpx);
-  padding: 28rpx;
+  padding: 26rpx 24rpx;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -48,45 +48,56 @@
   flex-shrink: 0;
 }
 
-.recipe-info { margin-bottom: 12rpx; }
+.recipe-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8rpx;
+  row-gap: 2rpx;
+  white-space: normal;
+}
 
 .recipe-name {
   font-size: 30rpx;
   font-weight: 650;
   color: #30231e;
   line-height: 1.45;
-  display: block;
-  margin-bottom: 8rpx;
+  flex: 0 1 auto;
+  min-width: 0;
   white-space: normal; /* 长菜名完整换行 */
+  overflow-wrap: anywhere;
+}
+
+.recipe-type {
+  font-size: 22rpx;
+  color: #8a7a6c;
+  line-height: 1.45;
+  flex: 0 1 auto;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .recipe-meta {
   display: flex;
-  flex-wrap: wrap;
-  gap: 16rpx;
-  align-items: center;
+  flex-wrap: nowrap;
+  align-items: baseline;
+  gap: 4rpx;
+  margin-left: auto;
+  white-space: nowrap;
+  flex: 0 0 auto;
 }
 
 .meta-item {
   font-size: 23rpx;
   color: #786e64;
+  line-height: 1.45;
 }
 
-.recipe-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10rpx;
-  align-items: center;
-}
-
-.tag {
-  display: inline-block;
-  background-color: #f4eee5;
-  color: #6f6054;
-  font-size: 21rpx;
-  padding: 6rpx 16rpx;
-  border-radius: 24rpx;
-  line-height: 1.4;
+.meta-dot {
+  font-size: 22rpx;
+  color: #b9ab9c;
+  line-height: 1.45;
 }
 
 .delete-btn {

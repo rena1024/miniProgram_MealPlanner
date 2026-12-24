@@ -14,7 +14,7 @@
   </view>
 
   <view wx:if="{{stores.length}}" class="store-list">
-    <view wx:for="{{stores}}" wx:key="key" class="store-row">
+    <view wx:for="{{stores}}" wx:key="key" class="store-card ui-card">
       <button class="store-main" data-key="{{item.key}}" bindtap="openStoreLocation">
         <text class="store-name">{{item.name}}</text>
         <view class="store-address">{{item.addressText}}</view>

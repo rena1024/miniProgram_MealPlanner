@@ -49,15 +49,25 @@
   align-items: flex-start;
   gap: 12rpx;
 }
-.recipe-name {
+/* 整块菜名/信息区域可点进详情，去掉原生 button 默认外观。 */
+.recipe-main {
   flex: 1;
   min-width: 0;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  text-align: left;
+  line-height: 1.45;
+}
+.recipe-main::after { border: none; }
+.recipe-name {
+  display: block;
   font-size: 31rpx;
   font-weight: 700;
+  color: #30231e;
   line-height: 1.45;
   overflow-wrap: anywhere;
 }
-.card-badge { flex-shrink: 0; margin-top: 4rpx; }
 .recipe-meta {
   display: block;
   margin-top: 10rpx;
@@ -76,11 +86,11 @@
 }
 .recipe-actions {
   display: flex;
-  justify-content: flex-end;
+  flex-shrink: 0;
   gap: 14rpx;
-  margin-top: 20rpx;
 }
 .row-btn {
+  position: relative;
   margin: 0;
   min-height: 60rpx;
   padding: 0 22rpx;
@@ -93,6 +103,7 @@
   box-sizing: border-box;
 }
 .row-btn::after { border: none; }
+.row-btn::before { content: ''; position: absolute; top: -14rpx; right: -7rpx; bottom: -14rpx; left: -7rpx; }
 .row-btn.primary {
   background-color: #fff0e8;
   color: #b5391c;

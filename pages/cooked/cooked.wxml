@@ -29,15 +29,14 @@
       <scroll-view class="item-scroll" scroll-x="true" enable-flex="true">
         <view class="item-container">
           <view class="recipe-card" bindtap="onRecipeTap" data-id="{{item.id}}" data-name="{{item.name}}">
-            <view class="recipe-info">
+            <view class="recipe-line">
               <text class="recipe-name">{{item.title || item.name}}</text>
+              <text class="recipe-type" wx:if="{{item.tagsText}}">{{item.tagsText}}</text>
               <view class="recipe-meta">
-                <text class="meta-item">🍳 做过 {{item.count || 1}} 次</text>
+                <text class="meta-item">做过{{item.count || 1}}次</text>
+                <text class="meta-dot">·</text>
                 <text class="meta-item">{{utils.formatDate(item.cookedAt)}}</text>
               </view>
-            </view>
-            <view class="recipe-tags" wx:if="{{item.tags && item.tags.length > 0}}">
-              <text class="tag" wx:for="{{item.tags}}" wx:for-item="tagItem" wx:key="*this">{{tagItem}}</text>
             </view>
           </view>
           <view class="delete-btn" catchtap="onDeleteTap" data-name="{{item.name}}">删除</view>
@@ -49,6 +48,6 @@
   <view class="empty" wx:else>
     <text class="empty-icon">🍳</text>
     <text class="empty-text">还没有做过任何菜</text>
-    <text class="empty-hint">在菜谱详情页标记为做过</text>
+    <text class="empty-hint">在首页点「就吃这个」或上传成品照后，会自动记录为做过</text>
   </view>
 </view>

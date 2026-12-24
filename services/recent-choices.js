@@ -1,6 +1,6 @@
 // services/recent-choices.js
 // 本地近期选择记录：首页点「就吃这个」的菜（最近尝试的菜）与选定过的真实门店（最近吃过的店）。
-// 只在用户明确点选定时写入，独立存储，不改动收藏、做过记录、库存或转盘设置。
+// 只在用户明确点选定时写入，独立存储；首页在家选定同时写「做过」由页面与服务协同完成，本服务不改动收藏、库存、做过或转盘设置。
 const DISH_STORAGE_KEY = 'recentTriedDishes';
 const STORE_STORAGE_KEY = 'recentEatenStores';
 const MAX_ITEMS = 20;

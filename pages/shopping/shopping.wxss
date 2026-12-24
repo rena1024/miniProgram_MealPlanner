@@ -26,13 +26,18 @@
 }
 .note-card.info { background-color: #f6f1e8; color: #6d5c4d; }
 
-.group { margin-top: 10rpx; }
+.group {
+  margin-top: 20rpx;
+  padding: 4rpx 24rpx 6rpx;
+  border-radius: 34rpx;
+  box-sizing: border-box;
+}
 .group-head {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 12rpx;
-  padding: 14rpx 0 4rpx;
+  padding: 22rpx 0 8rpx;
 }
 .group-hint { text-align: right; }
 .group-head-actions { display: flex; align-items: baseline; justify-content: flex-end; gap: 12rpx; flex-shrink: 0; }
@@ -59,6 +64,7 @@
   padding: 24rpx 0;
   border-bottom: 1rpx solid #eee7dd;
 }
+.shopping-row:last-child { border-bottom: none; }
 .shopping-check,
 .shopping-check-static {
   width: 44rpx;

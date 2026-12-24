@@ -24,7 +24,7 @@
   </scroll-view>
 
   <view wx:if="{{favorites.length}}" class="favorite-list">
-    <view class="favorite-row" wx:for="{{favorites}}" wx:key="key">
+    <view class="favorite-row ui-card" wx:for="{{favorites}}" wx:key="key">
       <button class="favorite-main" data-id="{{item.id}}" data-name="{{item.rawName}}" data-invalid="{{item.invalid ? '1' : ''}}" bindtap="onRecipeTap">
         <view class="favorite-title-line">
           <text class="favorite-name">{{item.name}}</text>

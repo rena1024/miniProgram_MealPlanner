@@ -18,15 +18,15 @@
     </view>
     <view class="recipe-card ui-card" wx:for="{{recipes}}" wx:key="id">
       <view class="recipe-top">
-        <text class="recipe-name">{{item.art}} {{item.name}}</text>
-        <text class="ui-tag ui-tag-orange card-badge">仅本机</text>
-      </view>
-      <text wx:if="{{item.metaText}}" class="recipe-meta">{{item.metaText}}</text>
-      <text wx:if="{{item.note}}" class="recipe-note">{{item.note}}</text>
-      <view class="recipe-actions">
-        <button class="row-btn" data-id="{{item.id}}" bindtap="onView">看详情</button>
-        <button class="row-btn primary" data-id="{{item.id}}" bindtap="onEdit">编辑</button>
-        <button class="row-btn danger" data-id="{{item.id}}" bindtap="onAskDelete">删除</button>
+        <button class="recipe-main" data-id="{{item.id}}" bindtap="onView" aria-label="查看{{item.name}}详情">
+          <text class="recipe-name">{{item.art}} {{item.name}}</text>
+          <text wx:if="{{item.metaText}}" class="recipe-meta">{{item.metaText}}</text>
+          <text wx:if="{{item.note}}" class="recipe-note">{{item.note}}</text>
+        </button>
+        <view class="recipe-actions">
+          <button class="row-btn primary" data-id="{{item.id}}" catchtap="onEdit" aria-label="编辑{{item.name}}">编辑</button>
+          <button class="row-btn danger" data-id="{{item.id}}" catchtap="onAskDelete" aria-label="删除{{item.name}}">删除</button>
+        </view>
       </view>
     </view>
     <view class="bottom-space"></view>

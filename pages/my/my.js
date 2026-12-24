@@ -66,7 +66,7 @@ function removeAvatarFile(filePath) {
     }
 }
 
-function buildMenuItems(shoppingCount, purchasedCount, prefDesc, storeFavoriteCount, userRecipeCount = 0) {
+function buildMenuItems(shoppingCount, purchasedCount, prefDesc, storeFavoriteCount, userRecipeCount = 0, favoriteCount = 0, cookedCount = 0) {
     const shoppingDesc = purchasedCount
         ? `待购 ${shoppingCount} 样 · 已购待处理 ${purchasedCount} 项`
         : `待购 ${shoppingCount} 样`;
@@ -74,7 +74,7 @@ function buildMenuItems(shoppingCount, purchasedCount, prefDesc, storeFavoriteCo
         {
             icon: '❤️',
             title: '我的收藏',
-            desc: '查看收藏的菜谱',
+            desc: favoriteCount ? `已收藏 ${favoriteCount} 道菜谱` : '查看收藏的菜谱',
             type: 'favorites'
         },
         {
@@ -86,7 +86,7 @@ function buildMenuItems(shoppingCount, purchasedCount, prefDesc, storeFavoriteCo
         {
             icon: '🍳',
             title: '做过的菜',
-            desc: '查看烹饪历史',
+            desc: cookedCount ? `已做过 ${cookedCount} 道菜谱` : '查看烹饪历史',
             type: 'cooked'
         },
         {
@@ -257,7 +257,7 @@ Page({
                 favoriteCount,
                 cookedCount,
                 shoppingCount,
-                menuItems: buildMenuItems(shoppingCount, purchasedCount, describePreferences(), storeFavoriteCount, userRecipeCount)
+                menuItems: buildMenuItems(shoppingCount, purchasedCount, describePreferences(), storeFavoriteCount, userRecipeCount, favoriteCount, cookedCount)
             });
         } catch (e) {
             console.warn('我的页面数据读取失败', e && (e.message || e.errMsg));

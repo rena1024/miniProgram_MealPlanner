@@ -13,6 +13,7 @@ Page({
     loadCooked() {
         const cooked = cookedService.getItems().map(item => ({
             ...item,
+            tagsText: Array.isArray(item.tags) ? item.tags.filter(Boolean).join('·') : '',
             x: 0 // Initialize swipe position
         }));
         this.setData({ cooked });

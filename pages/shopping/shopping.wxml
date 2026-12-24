@@ -26,7 +26,7 @@
   </view>
 
   <block wx:else>
-    <view wx:if="{{pendingItems.length}}" class="group">
+    <view wx:if="{{pendingItems.length}}" class="group ui-card">
       <view class="group-head">
         <text class="ui-section-title">待购（{{pendingItems.length}}）</text>
         <view class="group-head-actions">
@@ -51,7 +51,7 @@
 
     <button class="add-free-btn" bindtap="onAddFree">＋ 自由添加食材</button>
 
-    <view wx:if="{{purchasedItems.length}}" class="group">
+    <view wx:if="{{purchasedItems.length}}" class="group ui-card">
       <view class="group-head">
         <text class="ui-section-title">已购待处理（{{purchasedItems.length}}）</text>
         <view class="group-head-actions">
@@ -75,7 +75,7 @@
       </view>
     </view>
 
-    <view wx:if="{{processedItems.length}}" class="group">
+    <view wx:if="{{processedItems.length}}" class="group ui-card">
       <view class="group-head">
         <text class="ui-section-title">已入库（{{processedItems.length}}）</text>
         <text class="ui-muted group-hint">库存已有对应食材</text>
@@ -96,7 +96,7 @@
       </view>
     </view>
 
-    <view wx:if="{{skippedItems.length}}" class="group">
+    <view wx:if="{{skippedItems.length}}" class="group ui-card">
       <view class="group-head">
         <text class="ui-section-title">无需入库（{{skippedItems.length}}）</text>
         <text class="ui-muted group-hint">非食材等仅保留清单记录</text>

@@ -253,6 +253,10 @@ test('详情页默认显示分类插画，可上传、更换并确认删除成�
     assert.equal(files.get(page.data.photo.path), 'wxfile://tmp/one.jpg');
     assert.equal(modals.length, 0);
     assert.equal(toasts[toasts.length - 1].title, '成品照已保存，仅保存在本机');
+    // 上传成品照算做过；记录包含菜谱名称与次数 1。
+    assert.equal(cooked.getItems().length, 1);
+    assert.equal(cooked.isCooked(recipe.id), true);
+    assert.equal(cooked.getItems()[0].count, 1);
 
     const oldPath = page.data.photo.path;
     modalResponses.push({ confirm: false, cancel: true });
@@ -270,6 +274,9 @@ test('详情页默认显示分类插画，可上传、更换并确认删除成�
     assert.notEqual(page.data.photo.path, oldPath);
     assert.equal(files.has(oldPath), false);
     assert.equal(toasts[toasts.length - 1].title, '成品照已更换，仅保存在本机');
+    // 更换成品照不新增做过的次数。
+    assert.equal(cooked.getItems().length, 1);
+    assert.equal(cooked.getItems()[0].count, 1);
 
     const currentPath = page.data.photo.path;
     modalResponses.push({ confirm: false, cancel: true });
@@ -285,6 +292,8 @@ test('详情页默认显示分类插画，可上传、更换并确认删除成�
     assert.equal(dishPhotos.getPhoto(recipe.id), null);
     assert.equal(files.has(currentPath), false);
     assert.equal(toasts[toasts.length - 1].title, '已删除成品照，恢复默认插画');
+    // 删除成品照后保留做过记录。
+    assert.equal(cooked.isCooked(recipe.id), true);
 });
 
 test('详情页选图取消与权限拒绝保留原状态，保存失败可重试', async () => {
@@ -378,7 +387,8 @@ test('详情页照片文件丢失回退默认插画，做饭完成卡片可上�
     await page.onChoosePhoto();
     assert.ok(page.data.photo && page.data.photo.path);
     assert.equal(files.get(page.data.photo.path), 'wxfile://tmp/finish.jpg');
-    assert.equal(cooked.getItems().length, 0);
+    assert.equal(cooked.getItems().length, 1);
+    assert.equal(cooked.isCooked(recipe.id), true);
     page.exitCooking();
     assert.equal(page.data.cookingActive, false);
     assert.equal(page.data.photo.path, files.keys().next().value);
@@ -387,4 +397,27 @@ test('详情页照片文件丢失回退默认插画，做饭完成卡片可上�
     ['默认插画', '上传成品照', '我的成品照', '更换', '删除', 'finish-strip', '重试保存'].forEach(text => {
         assert.ok(wxml.includes(text), `missing ${text}`);
     });
+});
+
+test('成品照保存成功但做过记录写入失败时提示且不阻断', async () => {
+    resetFixture();
+    const recipe = localRecipes.find(item => item.name === '紫菜蛋花汤') || localRecipes[0];
+    const page = createPage(detailConfig);
+    await page.onLoad({ id: recipe.id });
+    await flush();
+
+    const originalSet = global.wx.setStorageSync;
+    global.wx.setStorageSync = (key, value) => {
+        if (key === 'cooked') throw new Error('cooked quota');
+        return originalSet(key, value);
+    };
+    pickReturns('wxfile://tmp/cooked-fail.jpg');
+    await page.onChoosePhoto();
+    global.wx.setStorageSync = originalSet;
+
+    assert.ok(page.data.photo && page.data.photo.path);
+    assert.equal(page.data.photoSaving, false);
+    assert.ok(dishPhotos.getPhoto(recipe.id));
+    assert.equal(cooked.getItems().length, 0);
+    assert.ok(toasts[toasts.length - 1].title.includes('做过记录未保存'));
 });

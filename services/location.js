@@ -1,4 +1,6 @@
 const util = require('../utils/util');
+const mapConfig = require('../config/map.local');
+const TENCENT_MAP_KEY = typeof mapConfig.TENCENT_MAP_KEY === 'string' ? mapConfig.TENCENT_MAP_KEY.trim() : '';
 
 class LocationService {
     constructor() {
@@ -7,30 +9,11 @@ class LocationService {
     }
 
     /**
-     * Get user's current location
-     */
-    getUserLocation() {
-        return new Promise((resolve, reject) => {
-            wx.getFuzzyLocation({
-                type: 'wgs84',
-                success: (res) => {
-                    resolve(res);
-                },
-                fail: (err) => {
-                    reject(err);
-                }
-            });
-        });
-    }
-
-    /**
      * Search for nearby restaurants using Tencent Map API
      * @param {number} latitude 
      * @param {number} longitude 
      */
     searchNearbyRestaurants(latitude, longitude, radius = 1000) {
-        const TENCENT_MAP_KEY = 'NUJBZ-5T3WL-DEDPN-EW6LV-O37KO-WTB74';
-
         // Check cache first
         // Round coordinates to ~100m precision to increase cache hit rate
         const cacheKey = `${latitude.toFixed(3)},${longitude.toFixed(3)},${radius}`;
@@ -40,6 +23,9 @@ class LocationService {
         // Cache valid for 1 hour
         if (cached && (now - cached.timestamp < 3600000)) {
             return Promise.resolve({ list: cached.data, message: '', reason: 'ok' });
+        }
+        if (!TENCENT_MAP_KEY) {
+            return Promise.resolve({ list: [], message: '餐厅查询暂不可用，请改用美食类型', reason: 'error' });
         }
 
         return new Promise((resolve) => {
@@ -92,13 +78,14 @@ class LocationService {
      * Get address from coordinates (Reverse Geocoding)
      */
     reverseGeocoder(latitude, longitude) {
-        const TENCENT_MAP_KEY = 'NUJBZ-5T3WL-DEDPN-EW6LV-O37KO-WTB74';
-
         // Check cache
         const cacheKey = `${latitude.toFixed(4)},${longitude.toFixed(4)}`;
         const cached = this.addressCache[cacheKey];
         if (cached) {
             return Promise.resolve(cached);
+        }
+        if (!TENCENT_MAP_KEY) {
+            return Promise.resolve('定位获取失败');
         }
 
         return new Promise((resolve) => {

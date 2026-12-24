@@ -413,6 +413,20 @@ test('我的页面入口、列表页与新增/编辑页流程', () => {
     assert.match(wxss, /\.field-input\s*\{[^}]*padding:\s*0\s+22rpx/);
     assert.match(wxss, /\.field-input\s*\{[^}]*line-height:\s*80rpx/);
     assert.match(wxss, /\.ing-row\s+\.field-input\s*\{[^}]*padding:\s*0\s+16rpx/);
+
+    // 我的菜谱列表：点击菜谱主体进详情，不再有独立「看详情」按钮或「仅本机」标签；编辑/删除与菜名同行。
+    const listWxml = fs.readFileSync(path.join(__dirname, '../pages/my-recipes/index.wxml'), 'utf8');
+    const listWxss = fs.readFileSync(path.join(__dirname, '../pages/my-recipes/index.wxss'), 'utf8');
+    assert.equal(listWxml.includes('看详情'), false);
+    assert.equal(listWxml.includes('仅本机'), false);
+    assert.equal(listWxml.includes('card-badge'), false);
+    assert.ok(listWxml.includes('<button class="recipe-main" data-id="{{item.id}}" bindtap="onView"'));
+    assert.ok(listWxml.includes('aria-label="查看{{item.name}}详情"'));
+    assert.ok(listWxml.includes('class="recipe-actions"'));
+    assert.ok(listWxml.includes('catchtap="onEdit"') && listWxml.includes('catchtap="onAskDelete"'));
+    assert.match(listWxss, /\.recipe-top\s*\{[^}]*display:\s*flex;\s*align-items:\s*flex-start/);
+    assert.match(listWxss, /\.recipe-actions\s*\{[^}]*flex-shrink:\s*0/);
+    assert.equal(listWxss.includes('.card-badge'), false);
 });
 
 test('删除本地菜谱后的收藏、做过与详情降级提示', async () => {

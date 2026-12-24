@@ -793,7 +793,7 @@ test('快捷生成按单一来源替换我的候选并展示，三个来源互�
     page.replaceCustomFromSource(tap({ source: 'recentDishes' }));
     assert.deepEqual(store.turntableSettings.customItems, ['番茄炒蛋', '红烧肉']);
     assert.ok(page.data.notice.includes('最近尝试的菜'));
-    assert.ok(page.data.notice.includes('不代表实际做过或吃过'));
+    assert.ok(page.data.notice.includes('来自首页在家点「就吃这个」的菜谱记录'));
 
     page.replaceCustomFromSource(tap({ source: 'recentStores' }));
     assert.deepEqual(store.turntableSettings.customItems, ['街角咖啡', '楼下拉面']);
@@ -1144,6 +1144,10 @@ test('我的页面提供我收藏的店入口，独立页点击店名导航、�
     const pageWxml = fs.readFileSync(path.join(__dirname, '../pages/store-favorites/index.wxml'), 'utf8');
     assert.ok(pageWxml.includes('我收藏的店') && pageWxml.includes('还没有收藏的门店'));
     assert.ok(pageWxml.includes('<button class="store-main" data-key="{{item.key}}" bindtap="openStoreLocation">'));
+    assert.ok(pageWxml.includes('class="store-card ui-card"'), '我收藏的店使用与常用入口一致的卡片式店铺行');
+    assert.equal(pageWxml.includes('store-row'), false);
+    const pageWxss = fs.readFileSync(path.join(__dirname, '../pages/store-favorites/index.wxss'), 'utf8');
+    assert.match(pageWxss, /\.store-card\s*\{[^}]*border-radius:\s*34rpx/);
     assert.ok(pageWxml.includes('<text class="store-name">{{item.name}}</text>'));
     assert.equal(pageWxml.includes('store-btn-nav'), false, '门店收藏页不再提供独立地图导航按钮');
     assert.equal(pageWxml.includes('地图导航</button>'), false);

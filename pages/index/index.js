@@ -6,6 +6,7 @@ const outing = require('../../services/outing-session');
 const turntableSettings = require('../../services/turntable-settings');
 const storeFavorites = require('../../services/store-favorites');
 const recentChoices = require('../../services/recent-choices');
+const cookedService = require('../../services/cooked');
 const shoppingListService = require('../../services/shopping-list');
 const preferencesService = require('../../services/preferences');
 const dishPhotosService = require('../../services/dish-photos');
@@ -455,9 +456,21 @@ Page({
         if (!out) {
             const id = this.current && this.current.id ? this.current.id : (this.data.result && this.data.result.id) || '';
             const saved = recentChoices.recordTriedDish({ id, name: title });
+            const recipe = this.current && typeof this.current === 'object' ? this.current : {};
+            const cookedSaved = cookedService.addCooked({
+                id,
+                name: title,
+                title,
+                tags: recipe.tags,
+                calories: recipe.calories,
+                time: recipe.time
+            });
             if (!saved) {
                 console.warn('最近尝试的菜保存失败');
                 toast('已选定，但最近尝试记录未保存');
+            } else if (!cookedSaved) {
+                console.warn('做过记录保存失败');
+                toast('已选定，但做过记录未保存');
             }
             const query = [id ? 'id=' + encodeURIComponent(id) : '', 'name=' + encodeURIComponent(title)].filter(Boolean).join('&');
             wx.navigateTo({

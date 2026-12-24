@@ -7,9 +7,9 @@ const turntableSettings = require('../../services/turntable-settings');
 const SOURCE_LABEL = { food: '美食类型', nearby: '附近门店', custom: '我的候选' };
 const CUSTOM_SOURCE_META = {
     recentDishes: {
-        emptyNotice: '还没有最近尝试的菜：先在首页点「就吃这个」，之后会记录在这里；记录的是选定，不代表实际做过或吃过。',
+        emptyNotice: '还没有最近尝试的菜：先在首页点「就吃这个」，之后会记录在这里。',
         noticePrefix: '已用「最近尝试的菜」替换我的候选，共 ',
-        noticeSuffix: ' 项；来自首页点「就吃这个」的记录，不代表实际做过或吃过。'
+        noticeSuffix: ' 项；来自首页在家点「就吃这个」的菜谱记录。'
     },
     recentStores: {
         emptyNotice: '还没有最近吃过的店：在首页「出去吃」或去哪吃结果里选定门店后，会记录在这里。',

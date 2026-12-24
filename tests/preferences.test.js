@@ -466,7 +466,7 @@ test('首页偏好生效后优先推荐并在结果与摘要中展示，零设�
     assert.equal(zero.data.result.prefReason, '');
     zero.choose();
     assert.ok(store.mealChoice && store.mealChoice.key.startsWith('home:'));
-    assert.equal(store.cooked, undefined);
+    assert.ok(store.cooked && store.cooked.some(item => item.name === zero.data.result.title));
     assert.equal(store.inventory_data, undefined);
     zero.onUnload();
 
@@ -650,4 +650,47 @@ test('首页列表按偏好排除与优先排序，列表反馈移除条目且�
     assert.ok(page.data.rows.some(row => row.title === disliked.title));
     page.closeSheet();
     page.onUnload();
+});
+
+test('我的页面常用入口在有记录时显示收藏与做过数量', () => {
+    clearState();
+    const favoritesService = require('../services/favorites');
+    const cookedService = require('../services/cooked');
+    favoritesService.loadFromStorage();
+    cookedService.loadFromStorage();
+
+    const page = createPage(myConfig);
+    page.onLoad();
+    page.onShow();
+    assert.equal(page.data.menuItems.find(item => item.type === 'favorites').desc, '查看收藏的菜谱');
+    assert.equal(page.data.menuItems.find(item => item.type === 'cooked').desc, '查看烹饪历史');
+
+    store.favorites = [
+        { id: 'fav_1', name: '番茄炒蛋', title: '番茄炒蛋' },
+        { id: 'fav_2', name: '宫保鸡丁', title: '宫保鸡丁' }
+    ];
+    store.cooked = [
+        { id: 'dish_1', name: '番茄炒蛋', title: '番茄炒蛋', tags: [], cookedAt: 100, count: 2 },
+        { id: 'dish_2', name: '宫保鸡丁', title: '宫保鸡丁', tags: [], cookedAt: 200, count: 1 },
+        { id: 'dish_3', name: '回锅肉', title: '回锅肉', tags: [], cookedAt: 300, count: 3 }
+    ];
+    favoritesService.loadFromStorage();
+    cookedService.loadFromStorage();
+
+    const page2 = createPage(myConfig);
+    page2.onLoad();
+    page2.onShow();
+    assert.equal(page2.data.favoriteCount, 2);
+    assert.equal(page2.data.cookedCount, 3);
+    assert.equal(page2.data.menuItems.find(item => item.type === 'favorites').desc, '已收藏 2 道菜谱');
+    assert.equal(page2.data.menuItems.find(item => item.type === 'cooked').desc, '已做过 3 道菜谱');
+
+    // 清空记录后恢复默认引导文案。
+    store.favorites = [];
+    store.cooked = [];
+    favoritesService.loadFromStorage();
+    cookedService.loadFromStorage();
+    page2.onShow();
+    assert.equal(page2.data.menuItems.find(item => item.type === 'favorites').desc, '查看收藏的菜谱');
+    assert.equal(page2.data.menuItems.find(item => item.type === 'cooked').desc, '查看烹饪历史');
 });

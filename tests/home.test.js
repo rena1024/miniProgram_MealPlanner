@@ -7,6 +7,7 @@ const inventory = require('../services/inventory');
 const recipes = require('../services/recipes');
 const api = require('../services/api');
 const location = require('../services/location');
+const cooked = require('../services/cooked');
 const { matchIngredients, prepareStock } = require('../services/ingredient-match');
 
 function item(name, days) {
@@ -93,6 +94,35 @@ test('在线菜谱补充已停用，本地候选保持不变且不发起外部�
     await assert.rejects(api.fetchFoodMenu('甜点'), /停用/);
 });
 
+test('腾讯地图 key 从本地忽略配置读取，业务源码不硬编码密钥', () => {
+    const locationSource = fs.readFileSync(path.join(__dirname, '../services/location.js'), 'utf8');
+    assert.ok(locationSource.includes("require('../config/map.local')"));
+    assert.equal(/TENCENT_MAP_KEY\s*=\s*['"][^'"]+['"]/.test(locationSource), false);
+    assert.equal(/key:\s*['"][^'"]+['"]/.test(locationSource), false);
+    const example = fs.readFileSync(path.join(__dirname, '../config/map.example.js'), 'utf8');
+    assert.match(example, /TENCENT_MAP_KEY:\s*''/);
+    assert.ok(fs.readFileSync(path.join(__dirname, '../.gitignore'), 'utf8').split(/\r?\n/).includes('config/map.local.js'));
+});
+
+test('定位配置与实际调用一致：仅声明 chooseLocation，不引用缺失的 sitemap', () => {
+    const appConfig = JSON.parse(fs.readFileSync(path.join(__dirname, '../app.json'), 'utf8'));
+    const locationSource = fs.readFileSync(path.join(__dirname, '../services/location.js'), 'utf8');
+    assert.deepEqual(appConfig.requiredPrivateInfos, ['chooseLocation']);
+    assert.equal(appConfig.sitemapLocation, undefined);
+    assert.equal(locationSource.includes('getFuzzyLocation'), false);
+    assert.ok(locationSource.includes('searchNearbyRestaurants'));
+});
+
+test('打包忽略规则排除开发残留，并保留本地地图配置供运行时读取', () => {
+    const project = JSON.parse(fs.readFileSync(path.join(__dirname, '../project.config.json'), 'utf8'));
+    const ignored = project.packOptions.ignore.map(item => item.value);
+    ['docs', 'tools', 'tests', 'pages/recipes', '.DS_Store', 'assets/.DS_Store', '.vscode', 'models',
+        'AGENTS.md', 'DESIGN.md', 'generate_icons.py', 'project.private.config.json', 'config/map.example.js']
+        .forEach(value => assert.ok(ignored.includes(value), `缺少忽略项 ${value}`));
+    assert.equal(ignored.includes('config'), false);
+    assert.equal(ignored.includes('config/map.local.js'), false);
+});
+
 test('附近查找失败不虚构距离，真实餐厅保留地址和坐标', async () => {
     assert.ok(location.foodTypes().every(r => !r.distance));
     wx.request = o => o.fail({errMsg: 'offline'});
@@ -121,6 +151,7 @@ function createHome() {
         showToast: noop, vibrateShort: noop,
         navigateTo: options => nav.push(options.url)
     };
+    cooked.items = [];
     const page = {
         ...config, data: JSON.parse(JSON.stringify(config.data)),
         setData(patch) { Object.assign(this.data, patch); }
@@ -232,7 +263,9 @@ test('传感器触发、首抽与换菜时长、选定和历史分离、退出�
     assert.equal(storage.mealChoice, undefined);
     page.choose();
     assert.equal(storage.mealChoice.key, 'home:' + first);
-    assert.equal(storage.cooked, undefined);
+    assert.equal(storage.cooked.length, 1);
+    assert.equal(storage.cooked[0].name, first);
+    assert.equal(storage.cooked[0].count, 1);
     assert.equal(storage.inventory_data, undefined);
     await page.reveal();
     t.mock.timers.tick(301);
@@ -280,16 +313,23 @@ test('首页选定记录最近尝试的菜与最近吃过的店，记录失败�
     assert.equal(storage.recentTriedDishes.length, 1);
     assert.equal(storage.recentTriedDishes[0].name, first.title);
     assert.equal(storage.recentTriedDishes[0].id, first.id);
+    assert.equal(storage.cooked.length, 1);
+    assert.equal(storage.cooked[0].id, first.id);
+    assert.equal(storage.cooked[0].count, 1);
 
     page.current = second;
     page.setData({ chosen: '', result: { title: second.title, reason: '', art: '' } });
     page.choose();
     assert.deepEqual(storage.recentTriedDishes.map(item => item.name), [second.title, first.title]);
+    assert.ok(storage.cooked.some(item => item.name === second.title));
 
     page.current = first;
     page.setData({ chosen: '', result: { title: first.title, reason: '', art: '' } });
     page.choose();
     assert.deepEqual(storage.recentTriedDishes.map(item => item.name), [first.title, second.title]);
+    // 同一道菜重复点「就吃这个」不新增行，累加次数并更新时间。
+    assert.equal(storage.cooked.filter(item => item.name === first.title).length, 1);
+    assert.equal(storage.cooked.find(item => item.name === first.title).count, 2);
 
     page.current = { id: 'poi_1', source: 'nearby', name: '示例餐厅1', title: '示例餐厅1', address: '合成路 1 号', latitude: 31.1, longitude: 121.1 };
     page.setData({ out: true, chosen: '', result: { title: '示例餐厅1', reason: '', art: '' } });
@@ -322,6 +362,18 @@ test('首页选定记录最近尝试的菜与最近吃过的店，记录失败�
     page.choose();
     assert.equal(storage.mealChoice.key, 'out:示例餐厅1');
     assert.ok(toasts.some(item => item.title.includes('最近吃过的店未保存')));
+
+    // 做过记录写入失败只提示，不影响选定与后续动作。
+    global.wx.setStorageSync = (key, value) => {
+        if (key === 'cooked') throw new Error('quota');
+        return originalSet(key, value);
+    };
+    page.current = first;
+    page.setData({ out: false, chosen: '', result: { title: first.title, reason: '', art: '' } });
+    page.choose();
+    assert.equal(page.data.chosen, 'home:' + first.title);
+    assert.ok(toasts[toasts.length - 1].title.includes('做过记录未保存'));
+    assert.equal(storage.cooked.find(item => item.name === first.title).count, 3);
     page.onUnload();
 });
 

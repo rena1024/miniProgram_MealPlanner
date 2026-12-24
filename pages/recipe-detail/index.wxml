@@ -32,7 +32,7 @@
               <view wx:if="{{cookingVersionTitle}}" class="complete-kicker">版本：{{cookingVersionTitle}} · 步骤 {{cookingTotal}} 步</view>
             </view>
           </view>
-          <view class="complete-desc">查看步骤不会自动记为做过，也不扣减库存。可以拍一张成品照，留作自己的成品展示；每道菜只保留一张，仅保存在本机。</view>
+          <view class="complete-desc">查看步骤不会自动记为做过，也不扣减库存。上传成品照后会记为做过；每道菜只保留一张成品照，仅保存在本机。</view>
           <view class="photo-strip finish-strip {{photo ? 'has-photo' : ''}}">
             <block wx:if="{{photo}}">
               <view class="photo-info">

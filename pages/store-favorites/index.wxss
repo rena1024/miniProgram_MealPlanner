@@ -15,14 +15,15 @@
 }
 
 .store-list { margin-top: 24rpx; }
-.store-row {
+.store-card {
   display: flex;
   align-items: center;
   gap: 16rpx;
-  padding: 24rpx 0;
-  border-bottom: 1rpx solid #eee7dd;
+  padding: 26rpx;
+  margin-bottom: 18rpx;
+  border-radius: 34rpx;
+  box-sizing: border-box;
 }
-.store-row:last-child { border-bottom: none; }
 
 /* 与「我的收藏」条目主区域一致：整块可点，去掉原生 button 默认外观。 */
 .store-main {

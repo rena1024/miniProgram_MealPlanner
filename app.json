@@ -71,6 +71,5 @@
       "desc": "需要访问你的相册选择图片"
     }
   },
-  "sitemapLocation": "sitemap.json",
   "lazyCodeLoading": "requiredComponents"
 }

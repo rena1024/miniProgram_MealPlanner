@@ -32,7 +32,6 @@
 
   <view class="section-head">
     <text class="ui-section-title">常用入口</text>
-    <text class="ui-muted section-hint">直接进入任务</text>
   </view>
   <view class="menu-card ui-card">
     <button class="menu-row" wx:for="{{menuItems}}" wx:key="type" bindtap="onMenuTap" data-type="{{item.type}}">
@@ -48,7 +47,7 @@
   </view>
 
   <view class="about">
-    <text class="about-title">iChi 饭搭子 v1.0.0</text>
+    <text class="about-title">iChi 饭搭子 v1.2.0</text>
     <text class="about-desc">让每一餐都充满惊喜</text>
   </view>
 </view>

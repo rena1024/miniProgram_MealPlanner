@@ -812,3 +812,30 @@ test('库存管理页 FAB 预留底部空间，关键勾选与小按钮命中区
     assert.ok(addWxml.includes('ui-btn ui-btn-primary'));
     assert.equal(addWxml.includes('btn-save'), false);
 });
+
+test('常用入口列表统一卡片式：我的收藏与购物清单分组卡片', () => {
+    const favWxml = fs.readFileSync(path.join(__dirname, '../pages/favorites/favorites.wxml'), 'utf8');
+    const favWxss = fs.readFileSync(path.join(__dirname, '../pages/favorites/favorites.wxss'), 'utf8');
+    assert.ok(favWxml.includes('class="favorite-row ui-card"'));
+    assert.match(favWxss, /\.favorite-row\s*\{[^}]*padding:\s*26rpx;[^}]*border-radius:\s*34rpx/);
+    assert.equal(favWxss.includes('border-bottom'), false);
+
+    const shoppingWxml = fs.readFileSync(path.join(__dirname, '../pages/shopping/shopping.wxml'), 'utf8');
+    const shoppingWxss = fs.readFileSync(path.join(__dirname, '../pages/shopping/shopping.wxss'), 'utf8');
+    const groupCount = (shoppingWxml.match(/class="group ui-card"/g) || []).length;
+    assert.ok(groupCount >= 4, '待购/已购待处理/已入库/无需入库分组使用卡片容器');
+    assert.equal(shoppingWxml.includes('class="group"'), false);
+    assert.match(shoppingWxss, /\.group\s*\{[^}]*padding:\s*4rpx 24rpx 6rpx;[^}]*border-radius:\s*34rpx/);
+    assert.match(shoppingWxss, /\.shopping-row:last-child\s*\{\s*border-bottom:\s*none;\s*\}/);
+
+    // 其余常用入口页保持既有卡片样式，防止回退为平铺行。
+    const cardRules = [
+        ['pages/cooked/cooked.wxss', /\.item-wrapper\s*\{[^}]*border-radius:\s*28rpx/],
+        ['pages/my-recipes/index.wxss', /\.recipe-card\s*\{[^}]*border-radius:\s*34rpx/],
+        ['pages/preferences/index.wxml', /ui-card pref-card/],
+        ['pages/settings/index.wxss', /\.section\s*\{[^}]*border-radius:\s*32rpx/]
+    ];
+    cardRules.forEach(([relative, pattern]) => {
+        assert.match(fs.readFileSync(path.join(__dirname, '..', relative), 'utf8'), pattern, relative);
+    });
+});
