@@ -1,1 +1,4 @@
 config/map.local.js
+.internal-docs/
+project.private.config.json
+.DS_Store

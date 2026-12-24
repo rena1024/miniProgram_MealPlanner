@@ -116,8 +116,8 @@ test('定位配置与实际调用一致：仅声明 chooseLocation，不引用�
 test('打包忽略规则排除开发残留，并保留本地地图配置供运行时读取', () => {
     const project = JSON.parse(fs.readFileSync(path.join(__dirname, '../project.config.json'), 'utf8'));
     const ignored = project.packOptions.ignore.map(item => item.value);
-    ['docs', 'tools', 'tests', 'pages/recipes', '.DS_Store', 'assets/.DS_Store', '.vscode', 'models',
-        'AGENTS.md', 'DESIGN.md', 'generate_icons.py', 'project.private.config.json', 'config/map.example.js']
+    ['docs', 'tools', 'tests', '.internal-docs', 'pages/recipes', '.DS_Store', 'assets/.DS_Store', '.vscode', 'models',
+        'AGENTS.md', 'README.md', 'DESIGN.md', 'generate_icons.py', 'project.private.config.json', 'config/map.example.js']
         .forEach(value => assert.ok(ignored.includes(value), `缺少忽略项 ${value}`));
     assert.equal(ignored.includes('config'), false);
     assert.equal(ignored.includes('config/map.local.js'), false);
